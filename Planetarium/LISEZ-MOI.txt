@@ -1,0 +1,53 @@
+PLANÉTARIUM ASTÉROÏDES — VERSION SITE WEB
+Déposé le 3 décembre 2026. Même contenu que l'artefact Claude (version du 3 décembre,
+9 h 30), plus ce qu'il faut pour fonctionner hors de Claude (point 2).
+
+
+1. CE QU'IL FAUT METTRE EN LIGNE
+
+Ces trois fichiers, tels quels, dans un même dossier du site :
+
+  index.html             la page entière, données comprises (2,8 Mo)
+  thumb.jpg              image d'aperçu quand on partage l'adresse
+  apple-touch-icon.png   icône pour l'écran d'accueil d'un iPhone ou d'un iPad
+
+LISEZ-MOI.txt n'a pas besoin d'être en ligne.
+
+Un hébergement de fichiers statiques suffit : pas de base de données, pas de
+programme côté serveur. Préfère une adresse en https : le bouton « Copier le
+lien » en a besoin.
+
+
+2. CE QUI CHANGE PAR RAPPORT À LA PAGE DANS CLAUDE
+
+  - ISS, Tiangong, Hubble : la page relève elle-même leurs éléments orbitaux
+    sur CelesTrak, au plus une fois toutes les douze heures par appareil. Si
+    CelesTrak ne répond pas, la saisie à la main reste possible
+    (Dates remarquables › ISS).
+  - « Lien vers cette vue » donne une adresse complète, à copier et à envoyer.
+  - Carnet d'observation et lieux enregistrés : gardés dans le navigateur de
+    chaque visiteur, sans synchronisation entre appareils.
+  - La carte de la soirée a un bouton Imprimer (dans Claude : PDF seulement).
+  - Tout le reste est identique.
+
+
+3. CE QUI NE SE MET PAS À JOUR TOUT SEUL
+
+Ces données sont figées dans index.html, à la date indiquée :
+
+  - photos de Hubble, de Webb, de l'ESO et de NOIRLab : relevé du 2 décembre 2026 ;
+  - astéroïdes qui passent près de la Terre : table du JPL du 2 décembre 2026
+    (la page prévient quand elle a plus de 45 jours) ;
+  - trajectoire de Webb : relevé du 2 décembre 2026.
+
+Pour les rafraîchir : demander à Claude la mise à jour, puis remplacer
+index.html (et thumb.jpg) par les nouveaux fichiers.
+
+
+4. CE QUE LA PAGE DEMANDE À D'AUTRES SITES
+
+  - fonts.googleapis.com et fonts.gstatic.com : la police de caractères Jost ;
+  - celestrak.org : les éléments orbitaux (voir point 2).
+
+Rien d'autre : ni mesure d'audience, ni cookie. Les réglages, le carnet et les
+catalogues importés restent dans le navigateur du visiteur.
