@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuage électronique</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Red+Hat+Mono:wght@400;500&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bandeau">
+  <div class="marque">
+    <h1>Nuage</h1>
+    <p>Découvrir l’atome par l’expérience, de Rutherford au calcul numérique</p>
+  </div>
+  <div class="jauges" id="jauges">
+    <div class="jauge" id="jauge-energie">
+      <div class="jauge-ligne"><span>Réserve d’énergie</span><strong id="val-energie">60 eV</strong></div>
+      <div class="barre"><i id="barre-energie"></i></div>
+      <div class="jauge-note" id="note-energie"></div>
+    </div>
+    <div class="jauge etroite" id="jauge-savoir">
+      <div class="jauge-ligne"><span>Savoir</span><strong id="val-savoir">0</strong></div>
+      <div class="jauge-note">gagné par les expériences, les prédictions et les raies nouvelles</div>
+    </div>
+  </div>
+  <div class="reglages">
+    <div class="choix" role="group" aria-label="Mode">
+      <button type="button" id="mode-partie" aria-pressed="true">Partie</button>
+      <button type="button" id="mode-libre" aria-pressed="false">Mode libre</button>
+    </div>
+    <div class="choix" role="group" aria-label="Vitesse du temps atomique">
+      <button type="button" data-vitesse="1" aria-pressed="true">×1</button>
+      <button type="button" data-vitesse="5" aria-pressed="false">×5</button>
+      <button type="button" data-vitesse="25" aria-pressed="false">×25</button>
+    </div>
+    <button type="button" class="bascule" id="champ" aria-pressed="false" title="Effet Stark : mélange les sous-couches de même n et lève l’interdiction Δl = 0">Champ électrique</button>
+  </div>
+</header>
+
+<main class="scene">
+  <section class="carnet" aria-label="Carnet de laboratoire">
+    <div class="onglets" role="tablist">
+      <button type="button" role="tab" id="tab-chapitre" data-onglet="chapitre" aria-selected="true">Chapitre</button>
+      <button type="button" role="tab" id="tab-carnet" data-onglet="carnet" aria-selected="false">Carnet</button>
+      <button type="button" role="tab" id="tab-frise" data-onglet="frise" aria-selected="false">Frise</button>
+      <button type="button" role="tab" id="tab-atelier" data-onglet="atelier" aria-selected="false">Atelier</button>
+      <button type="button" role="tab" id="tab-elements" data-onglet="elements" aria-selected="false">Éléments</button>
+      <button type="button" role="tab" id="tab-raies" data-onglet="raies" aria-selected="false">Raies</button>
+      <button type="button" role="tab" id="tab-modele" data-onglet="modele" aria-selected="false">Modèle</button>
+    </div>
+    <div class="feuille" id="feuille-chapitre"></div>
+    <div class="feuille" id="feuille-carnet" hidden></div>
+    <div class="feuille" id="feuille-frise" hidden></div>
+    <div class="feuille" id="feuille-atelier" hidden></div>
+    <div class="feuille" id="feuille-elements" hidden></div>
+    <div class="feuille" id="feuille-raies" hidden></div>
+    <div class="feuille prose" id="feuille-modele" hidden>
+      <h3>Ce qui est exact, mesuré ou approché</h3>
+      <p>Chaque énergie affichée porte l’une de ces étiquettes.</p>
+      <dl class="legende">
+        <dt><span class="src exact">exact</span></dt>
+        <dd>Un seul électron (H, He⁺, Li²⁺ … Kr³⁵⁺). Niveaux E<sub>n</sub> = −Ry·Z²/n², avec la masse réduite du noyau. Probabilités de transition et durées de vie calculées à partir des fonctions d’onde de l’hydrogène. Corrections relativistes négligées : 0,001 % pour H, environ 0,5 % pour Ca¹⁹⁺, davantage pour les ions plus lourds.</dd>
+        <dt><span class="src mesure">mesuré</span></dt>
+        <dd>Électron de valence du lithium, du sodium et du potassium : niveaux et probabilités de transition des tables du NIST. Les doublets de structure fine sont ramenés à leur moyenne pondérée ; les deux composantes sont rappelées dans le journal.</dd>
+        <dt><span class="src lda">≈ calcul LDA</span></dt>
+        <dd>Calcul numérique auto-cohérent de Kohn et Sham : chaque électron obéit à l’équation de Schrödinger dans le potentiel moyen du noyau et des autres électrons, résolue sur une grille radiale (méthode de Numerov). Échange de Dirac-Slater, corrélation de Perdew et Zunger (1981), densité sphérique sans polarisation de spin, coupure de Latter pour les états excités. Imposé au-delà du calcium ; au choix jusqu’au calcium.</dd>
+        <dt><span class="src slater">≈ Slater</span></dt>
+        <dd>Règles de Slater (1930) : chaque électron voit une charge Z* = Z − σ et porte l’énergie ε = −Ry·(Z*/n*)². Un coût est une différence entre deux énergies totales.</dd>
+      </dl>
+      <h3>Limites des modèles</h3>
+      <ul>
+        <li>Slater confond ns et np : exciter 2s vers 2p y coûte 0 eV. Ses premières ionisations s’écartent de la mesure de 2 % à près de 80 % (aluminium). Il se trompe d’état fondamental dès le scandium.</li>
+        <li>Le calcul LDA sépare ns et np, place 3d et 4s dans le bon ordre et retrouve les exceptions du chrome et du cuivre. Ses premières ionisations s’écartent en général de moins de 15 % (jusqu’à 22 % pour l’oxygène, le cobalt et le nickel). Sans polarisation de spin, il ignore la règle de Hund et rate l’inversion azote–oxygène. Pour un état excité, il donne l’énergie moyenne de la configuration, pas celle d’un niveau précis.</li>
+        <li>Ses raies Kα s’écartent de la mesure de 1,2 % en moyenne, sans correction relativiste.</li>
+        <li>Les états fondamentaux de référence sont ceux du NIST : atomes neutres, ions +1 et +2 du bloc 3d.</li>
+        <li>Les anions ne sont pas simulés.</li>
+      </ul>
+      <h3>Ce qui relève de la mise en scène</h3>
+      <ul>
+        <li>Le temps est ralenti : 1 ns réelle dure 0,15 s à l’écran pour l’hydrogène, et les durées de vie des ions à un électron (qui varient comme 1/Z⁴) sont ramenées à la même échelle.</li>
+        <li>Pour les états à plusieurs électrons sans données du NIST, la durée de vie n’est pas calculée : le délai avant l’émission est arbitraire, et la voie de désexcitation est tirée au sort avec un poids ΔE³.</li>
+        <li>L’excitation se fait par choc électronique, sans règle de sélection. L’émission respecte Δl = ±1. Le champ électrique lève cette règle de façon qualitative.</li>
+        <li>Le niveau 2s d’un ion à un électron se vide en réalité par émission de deux photons en 0,12 s/Z⁶ : à l’échelle de l’écran, il faudrait des mois.</li>
+        <li>Le nuage est tracé sur une échelle radiale logarithmique. Les orbitales du calcul LDA et des ions à un électron ont leurs vraies distributions radiales ; celles de Slater n’ont pas de nœud radial.</li>
+        <li>Les instruments Rutherford, Franck-Hertz, Laser et Spectres simplifient la forme des courbes et les intensités : ce qui est mesuré ou calculé est indiqué sur chaque instrument.</li>
+        <li>Réserve, générateur, collecteur et points de savoir sont des règles de jeu.</li>
+      </ul>
+      <h3>Sources</h3>
+      <ul class="sources">
+        <li><a href="https://www.nist.gov/pml/data/ion_energy">NIST, Ground Levels and Ionization Energies for the Neutral Atoms</a> : énergies de première ionisation et termes fondamentaux.</li>
+        <li>NIST, Handbook of Basic Atomic Spectroscopic Data : niveaux de <a href="https://physics.nist.gov/PhysRefData/Handbook/Tables/lithiumtable5.htm">Li I</a>, <a href="https://physics.nist.gov/PhysRefData/Handbook/Tables/sodiumtable5.htm">Na I</a>, <a href="https://physics.nist.gov/PhysRefData/Handbook/Tables/potassiumtable5_a.htm">K I</a> ; raies de <a href="https://physics.nist.gov/PhysRefData/Handbook/Tables/hydrogentable2.htm">l’hydrogène</a>, qui servent de contrôle (écart inférieur à 0,02 nm dans le visible).</li>
+        <li>J. C. Slater, <i>Atomic Shielding Constants</i>, Physical Review 36, 57 (1930) ; <a href="https://en.wikipedia.org/wiki/Slater%27s_rules">résumé des règles</a>.</li>
+        <li><a href="https://www.physics.nist.gov/cuu/pdf/wall_2022.pdf">CODATA 2022</a> : Ry = 13,605 693 eV, a₀ = 52,9177 pm.</li>
+        <li>U. D. Jentschura, <a href="https://arxiv.org/abs/physics/0410057">arXiv:physics/0410057</a> : désintégration à deux photons de 2s, 8,229·Z⁶ s⁻¹. Durée de vie de 2p, 1,596 ns : <a href="https://arxiv.org/abs/1107.6006">arXiv:1107.6006</a> (le calcul fait ici donne 1,595 ns).</li>
+        <li><a href="https://physics.nist.gov/PhysRefData/ASD/Html/help.html">NIST ASD</a> : conversion vide–air par la formule de Peck et Reeder (1972).</li>
+      </ul>
+      <div id="sources-auto"></div>
+    </div>
+  </section>
+
+  <section class="centre" aria-label="Paillasse">
+    <nav class="instruments" id="instruments" aria-label="Instruments"></nav>
+    <div class="vue" id="vue-xp" hidden></div>
+    <div class="vue" id="vue-atome">
+    <div class="atome-tete">
+      <div class="symbole" id="symbole">H</div>
+      <div class="atome-texte">
+        <h2 id="atome-nom">Hydrogène</h2>
+        <p class="config" id="atome-config">1s¹</p>
+        <p class="pastilles" id="atome-etat"></p>
+      </div>
+      <div class="choix isotopes" id="isotopes" role="group" aria-label="Isotope" hidden>
+        <button type="button" data-iso="H">H</button><button type="button" data-iso="D">D</button><button type="button" data-iso="T">T</button>
+      </div>
+    </div>
+    <div class="oculaire">
+      <canvas id="nuage" aria-label="Nuage électronique de l’atome"></canvas>
+      <ul class="cle-couleurs" aria-label="Couleur des sous-couches">
+        <li><i class="t0"></i>s</li><li><i class="t1"></i>p</li><li><i class="t2"></i>d</li><li><i class="t3"></i>f</li>
+      </ul>
+      <p class="echelle-note">échelle radiale logarithmique</p>
+    </div>
+    <div class="spectre">
+      <div class="spectre-tete"><h3>Spectre émis</h3><span id="spectre-note">visible, de 380 à 750 nm</span><button type="button" class="bascule petite" id="loupe" aria-pressed="false" title="Agrandit le spectre autour de la dernière raie observée">Loupe</button></div>
+      <canvas id="spec-vis"></canvas>
+      <canvas id="spec-pan"></canvas>
+      <ol class="journal" id="journal" aria-live="polite"></ol>
+    </div>
+    </div>
+  </section>
+
+  <section class="plateau" aria-label="Commandes">
+    <div class="panneau" id="panneau-xp" hidden></div>
+    <div class="panneau" id="panneau-atome">
+    <div class="plateau-tete">
+      <h3>Cases quantiques</h3>
+      <span>Les numéros donnent l’ordre de Klechkowski.</span>
+    </div>
+    <div class="triangle-cadre"><div class="triangle" id="triangle"></div></div>
+    <div class="gestes" id="gestes"></div>
+    <div class="bilan" id="bilan"></div>
+    </div>
+  </section>
+</main>
+<div class="annonces" id="annonces" aria-live="polite"></div>
+
+<script src="js/donnees.js"></script>
+<script src="js/lda.js"></script>
+<script src="js/physique.js"></script>
+<script src="js/outils.js"></script>
+<script src="js/rendu.js"></script>
+<script src="js/parcours.js"></script>
+<script src="js/xp-rutherford.js"></script>
+<script src="js/xp-orbitales.js"></script>
+<script src="js/xp-tableau.js"></script>
+<script src="js/xp-rayonsx.js"></script>
+<script src="js/xp-franckhertz.js"></script>
+<script src="js/xp-magnetique.js"></script>
+<script src="js/xp-pes.js"></script>
+<script src="js/xp-spectres.js"></script>
+<script src="js/xp-laser.js"></script>
+<script src="js/xp-liaison.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

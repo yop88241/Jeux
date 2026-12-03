@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Terre en mouvement</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" media="print" data-fonts onload="this.media='all'">
+<style>
+/* VOICE: sobre, scientifique, une seule scène qui raconte 4,8 milliards d'années
+   IDEA: un globe de planétarium posé sur la frise chronostratigraphique officielle
+   PICTURE: la Terre en relief réel qui dérive, plein cadre, sur fond spatial
+   COLOUR and TYPE: nuit spatiale, couleurs des éons de la charte internationale (ICS), accent magma; Fraunces + Inter
+   LAYOUT: scène à gauche, carnet d'observation à droite ; frise pleine largeur sous la scène ; tout s'empile sous 860px */
+:root{color-scheme:dark;--bg:#05070d;--panel:#0c111c;--line:#1f2838;--ink:#e8ecf4;--mute:#97a2b6;--acc:#ff8a3d;--ec:#99c08d}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 352px;grid-template-rows:minmax(0,1fr) auto;height:100vh;height:100dvh}
+.stage{position:relative;grid-column:1;grid-row:1;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#cv:active{cursor:grabbing}
+#ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#trail{fill:none;stroke:#ff8a3d;stroke-width:2;stroke-dasharray:1 5;stroke-linecap:round;opacity:.9}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#labels .lb{position:absolute;left:0;top:0;white-space:nowrap;font:600 13px Inter,sans-serif;color:#fff;text-shadow:0 0 4px #000,0 0 8px #000,0 1px 2px #000;border:0;background:none;min-height:0}
+#labels .lb.o{font:500 italic 14px Fraunces,Georgia,serif;color:#bfe3ff}
+#sites{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.sd{position:absolute;left:0;top:0;width:24px;height:24px;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto}
+.sd::before{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--c);border:1.5px solid #05070d;box-shadow:0 0 0 1px #ffffff55}
+.sd:hover::before,.sd.on::before{inset:3px;box-shadow:0 0 0 2px #fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{min-height:32px;padding:0 10px 0 8px;border-radius:99px;border:1px solid #2c3850;background:#141c2b;color:#fff;font:500 12px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
+.chip[aria-pressed=false]{opacity:.45}
+#sitesel{width:100%;min-height:44px;font:15px Inter,sans-serif;padding:0 10px;border-radius:8px;border:1px solid #2c3850;background:#05070d;color:#fff}
+#site{margin-top:14px;padding:12px;border-radius:10px;background:#141c2b;border:1px solid #2c3850}
+#site h4{margin:0;font:600 17px/1.2 Fraunces,Georgia,serif;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+#smeta{font-size:13px;color:var(--acc);margin:4px 0 8px}
+#stext{margin:0 0 10px;font-size:14px;color:#d5dbe7}
+#site .lk{display:flex;flex-wrap:wrap;gap:8px}
+#site a.bt{display:inline-flex;align-items:center;text-decoration:none;min-height:40px}
+#sclose{border:0;background:none;color:var(--mute);cursor:pointer;font:13px Inter,sans-serif;min-height:32px;flex:none}
+#head{position:absolute;left:clamp(16px,3vw,32px);top:clamp(14px,2.5vw,26px);pointer-events:none;max-width:70%}
+#loadbar{margin-top:12px;display:grid;gap:6px;width:min(320px,100%);font-size:13px;line-height:1.35;color:#c4ccda;text-shadow:0 1px 3px #000,0 0 6px #000}
+#loadtrack{height:4px;background:#ffffff1f;border-radius:2px;overflow:hidden}
+#loadfill{height:100%;width:0;background:var(--acc);transition:width .25s}
+#head h1{margin:0 0 6px;font:600 15px/1.2 Inter,sans-serif;letter-spacing:.01em;color:var(--mute)}
+#tbig{font:600 clamp(36px,5.2vw,56px)/1.02 Fraunces,Georgia,serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+#tsub{font-size:15px;color:var(--ink);opacity:.86;margin-top:4px}
+#tper{display:inline-block;margin-top:10px;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:color-mix(in srgb,var(--ec) 22%,transparent);border:1px solid color-mix(in srgb,var(--ec) 60%,transparent);color:#fff}
+.legend{position:absolute;left:clamp(16px,3vw,32px);bottom:20px;display:flex;gap:8px;align-items:stretch;height:min(220px,34%);pointer-events:none}
+#lgbar{width:12px;border-radius:3px;border:1px solid #ffffff30}
+#lglab{position:relative;width:70px;font-size:12px;color:var(--mute)}
+#lglab span{position:absolute;left:0;transform:translateY(-50%);white-space:nowrap;font-variant-numeric:tabular-nums}
+.keys{position:absolute;right:16px;bottom:14px;display:grid;gap:6px;justify-items:end;pointer-events:none;font-size:13px;color:var(--mute)}
+.key{display:flex;gap:10px;align-items:center;background:#0c111ccc;padding:5px 10px;border-radius:8px}
+.key i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:5px;vertical-align:middle}
+#agelg i{width:120px;height:8px;background:linear-gradient(90deg,#db1f1a,#f58c1f,#f2e040,#59b859,#2980bf,#5c3899)}
+#load{position:absolute;inset:0;display:grid;place-items:center;background:var(--bg);font-size:16px;color:var(--mute);text-align:center;padding:24px}
+.time{grid-column:1;grid-row:2;display:flex;gap:14px;align-items:center;padding:10px clamp(14px,2.4vw,24px) 14px;border-top:1px solid var(--line);background:#070a12}
+#play{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:var(--acc);color:#1a0d04;display:grid;place-items:center;cursor:pointer}
+#play svg{width:22px;height:22px;fill:currentColor}
+#play:focus-visible,button:focus-visible,input:focus-visible,#track:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.tl{flex:1;position:relative}
+#track{position:relative;height:58px;cursor:pointer;touch-action:none}
+#bar{position:absolute;left:0;right:0;top:16px;height:22px;display:flex;border-radius:4px;overflow:hidden}
+.seg{background:color-mix(in srgb,var(--c) 70%,#0b0f18);border-right:1px solid #05070d;display:flex;align-items:center;padding:0 6px;overflow:hidden}
+.seg span{font-size:12px;font-weight:600;color:#0b0f18;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#marks,#life{position:absolute;left:0;right:0;height:14px}
+#marks{top:0}#life{top:42px}
+.mk,.lf{position:absolute;top:2px;width:10px;height:10px;margin-left:-5px;border:2px solid #0b0f18;padding:0;cursor:pointer}
+.mk{border-radius:50%;background:#cfd6e4}
+.lf{transform:rotate(45deg);background:#7fd38a;top:3px;width:9px;height:9px}
+.lf.x{background:#ff5d6c}
+.mk:hover,.lf:hover{background:var(--acc)}
+#ph{position:absolute;top:10px;bottom:10px;width:3px;margin-left:-1.5px;background:#fff;border-radius:2px;box-shadow:0 0 0 2px #05070d,0 0 12px var(--acc);pointer-events:none}
+.ctl{display:flex;gap:6px;flex:none}
+.segb{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.segb button{min-height:36px;min-width:40px;padding:0 10px;border:0;background:transparent;color:var(--mute);font:500 13px Inter,sans-serif;cursor:pointer}
+.segb button[aria-pressed=true]{background:#1b2436;color:#fff}
+.segb button:disabled{opacity:.4;cursor:not-allowed}
+aside{grid-column:2;grid-row:1/3;background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:22px 20px 28px}
+aside h2{font:600 22px/1.15 Fraunces,Georgia,serif;margin:0 0 8px}
+aside h3{font:600 13px/1.3 Inter,sans-serif;color:var(--mute);margin:22px 0 10px}
+#evx{margin:0;color:#cfd6e4;font-size:15px}
+.life{margin:10px 0 0;font-size:14px;color:#bfe8c5;display:flex;gap:8px;align-items:baseline}
+.life b{font-weight:600;color:var(--mute);flex:none}
+#lifex.x{color:#ff8f9a}
+#peaks{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+#peaks li{position:relative;display:flex;justify-content:space-between;gap:10px;padding-bottom:6px;font-size:14px}
+#peaks li i{position:absolute;left:0;bottom:0;height:3px;border-radius:2px;background:linear-gradient(90deg,#8e7458,#e9ecf1)}
+#peaks .pv{font-variant-numeric:tabular-nums;white-space:nowrap;color:#fff;font-weight:600}
+#peaks .empty{color:var(--mute)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:14px}
+dt{color:var(--mute)} dt small{font-size:12px} dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0;flex-wrap:wrap}
+.row label,.row>span{color:var(--mute);font-size:14px}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+#exagv{font-weight:600;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--mute);margin:4px 0 0}
+.sw{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);min-height:36px}
+.sw input{width:18px;height:18px;accent-color:var(--acc)}
+details{margin-top:22px;border-top:1px solid var(--line);padding-top:14px;font-size:14px;color:#c4ccda}
+summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:32px}
+details a{color:#9cc7ff}
+details li{margin:4px 0}
+.sbtns{position:absolute;right:16px;top:16px;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#locbtn,#rotbtn{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 12px;border-radius:99px;border:1px solid #ffffff33;background:#0c111ccc;color:#fff;font:600 14px Inter,sans-serif;cursor:pointer;backdrop-filter:blur(6px)}
+#locbtn svg,#rotbtn svg{width:20px;height:20px;fill:var(--acc)}
+#rotbtn[aria-pressed=true]{border-color:var(--acc);background:#2a160acc}
+#locpop{position:absolute;right:16px;top:120px;width:min(320px,calc(100% - 32px));background:#0c111cf2;border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:10px;z-index:3;backdrop-filter:blur(8px)}
+#locpop label{font-size:13px;color:var(--mute)}
+#city{width:100%;min-height:44px;font:16px Inter,sans-serif;padding:0 12px;border-radius:8px;border:1px solid #2c3850;background:#05070d;color:#fff}
+.bt{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid #2c3850;background:#141c2b;color:#fff;font:500 14px Inter,sans-serif;cursor:pointer}
+.bt[aria-pressed=true]{background:var(--acc);color:#1a0d04;border-color:var(--acc)}
+.bt:disabled{opacity:.5}
+#mklabel{position:absolute;left:0;top:0;pointer-events:none;margin:-34px 0 0 12px;font:600 13px Inter,sans-serif;color:#fff;background:#000000aa;padding:2px 8px;border-radius:6px;white-space:nowrap;border-left:3px solid var(--acc)}
+#me{margin-top:14px;padding:12px;border-radius:10px;background:#141c2b;border:1px solid #2c3850}
+#me .mn{font-weight:600;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px}
+#meclear{border:0;background:none;color:var(--mute);cursor:pointer;font:13px Inter,sans-serif;min-height:32px}
+#latc{display:block;width:100%;height:auto;margin-top:10px;background:#0c111c;border-radius:6px}
+#latc text{font:9px Inter,sans-serif;fill:#97a2b6}
+@media(max-width:860px){
+ html,body{height:auto}
+ .app{grid-template-columns:1fr;grid-template-rows:auto auto auto;height:auto}
+ .stage{height:66vh;min-height:360px}
+ .time{flex-wrap:wrap}
+ .tl{order:3;flex-basis:100%}
+ aside{grid-column:1;grid-row:3;border-left:0;border-top:1px solid var(--line)}
+ .legend{height:150px}
+ .seg span{font-size:11px}
+}
+@media(max-width:520px){ .seg span{display:none} #tbig{font-size:34px} #rotbtn{width:44px;padding:0;justify-content:center} #rottxt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} #locpop{top:120px} }
+</style>
+</head>
+<body>
+<div class="app">
+ <section class="stage" aria-label="Globe animé">
+  <canvas id="cv"></canvas>
+  <svg id="ov" aria-hidden="true"><path id="trail" d=""/></svg>
+  <div id="labels" aria-hidden="true"></div>
+  <div id="sites"></div>
+  <div id="head"><h1>La Terre en mouvement</h1><div id="tbig">4,57 Ga</div><div id="tsub">il y a 4,57 milliards d'années</div><div id="tper">Hadéen</div><div id="loadbar" role="status" aria-live="polite"><div id="loadtrack"><div id="loadfill"></div></div><span id="loadtxt">Chargement des données…</span></div></div>
+  <div class="legend" aria-hidden="true"><div id="lgbar"></div><div id="lglab"></div></div>
+  <div class="keys">
+   <div class="key" id="agelg" hidden><span>0 Ma</span><i></i><span>180 Ma et plus</span></div>
+   <div class="key" id="lineslg" hidden><span><i style="background:#ff4720"></i>dorsale</span><span><i style="background:#fa59f2"></i>fosse</span><span><i style="background:#ffeb4d"></i>limite coulissante</span></div>
+  </div>
+  <div class="sbtns">
+   <button id="locbtn" aria-expanded="false" aria-controls="locpop"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>Me situer</button>
+   <button id="rotbtn" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 5V2L8 6l4 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg><span id="rottxt">Faire tourner</span></button>
+  </div>
+  <div id="locpop" hidden>
+   <label for="city">Choisir une ville</label><input id="city" list="cities" placeholder="Ex. Épinal, Tokyo, Lima…" autocomplete="off"><datalist id="cities"></datalist>
+   <button class="bt" id="pick" aria-pressed="false">Poser un repère d'un clic</button>
+   <button class="bt" id="gps">Essayer la position GPS</button>
+   <p id="locmsg" class="note"></p>
+  </div>
+  <div id="mklabel" hidden>Repère</div>
+  <div id="load"><p id="loadmsg">Préparation du rendu 3D…</p></div>
+ </section>
+ <div class="time">
+  <button id="play" aria-label="Lecture / pause" aria-pressed="true"></button>
+  <div class="tl"><div id="track" role="slider" tabindex="0" aria-label="Temps géologique" aria-valuemin="-250" aria-valuemax="4567"><div id="marks"></div><div id="bar"></div><div id="life"></div><div id="ph"></div></div></div>
+  <div class="ctl"><div class="segb" id="speed" role="group" aria-label="Vitesse"><button aria-pressed="false">×½</button><button aria-pressed="true">×1</button><button aria-pressed="false">×2</button><button aria-pressed="false">×4</button></div></div>
+ </div>
+ <aside>
+  <h2 id="evt">Naissance de la Terre</h2>
+  <p id="evx"></p>
+  <p class="life"><b>Vie</b><span id="lifex"></span></p>
+  <div id="site" hidden><h4><span id="sname"></span><button id="sclose">Fermer</button></h4><p id="smeta"></p><p id="stext"></p>
+   <div class="lk"><a class="bt" id="sph" target="_blank" rel="noopener">Photos (Wikimedia Commons)</a><a class="bt" id="swk" target="_blank" rel="noopener">Article Wikipédia</a><button class="bt" id="sgo">Voir l'époque de formation</button></div></div>
+  <div id="me" hidden><div class="mn"><span id="mename"></span><button id="meclear">Retirer</button></div>
+   <dl><dt>Aujourd'hui</dt><dd id="menow"></dd><dt>À cette époque</dt><dd id="methen"></dd><dt>Zone</dt><dd id="mezone"></dd><dt>Sol</dt><dd id="meground"></dd></dl>
+   <svg id="latc" viewBox="0 0 300 104" role="img" aria-label="Latitude du repère au cours du temps"><line x1="0" x2="300" y1="45" y2="45" stroke="#2c3850"/><line x1="0" x2="300" y1="22.5" y2="22.5" stroke="#1f2838" stroke-dasharray="2 3"/><line x1="0" x2="300" y1="67.5" y2="67.5" stroke="#1f2838" stroke-dasharray="2 3"/>
+    <path id="latpath" d="" fill="none" stroke="#ff8a3d" stroke-width="1.6"/><line id="latcur" x1="0" x2="0" y1="0" y2="90" stroke="#fff"/><text x="3" y="10">90° N</text><text x="3" y="43">équateur</text><text x="3" y="88">90° S</text><text x="3" y="101">latitude du repère, de −4,57 Ga à +250 Ma (même échelle que la frise)</text></svg>
+   <label class="sw"><input id="follow" type="checkbox" checked> Suivre le repère sur le globe</label></div>
+  <h3>Plus hauts reliefs du moment</h3>
+  <ul id="peaks"></ul>
+  <h3>Indicateurs</h3>
+  <dl><dt>Niveau marin</dt><dd id="sea">0 m</dd><dt>Température moyenne</dt><dd id="temp">—</dd><dt>Glace</dt><dd id="ice">—</dd><dt>Bloc le plus rapide</dt><dd id="vel">—</dd></dl>
+  <p class="note">Vitesse mesurée par rapport au mouvement moyen des continents.</p><p class="note" id="seanote" hidden>Rivages de cette époque : cartes de Golonka (terres émergées reconstituées).</p>
+  <h3>Sites géologiques visibles aujourd'hui</h3>
+  <label class="sw"><input id="sitesT" type="checkbox" checked> Afficher les 100 sites sur le globe</label>
+  <select id="sitesel" aria-label="Choisir un site"><option value="">Choisir un site (du plus ancien au plus récent)…</option></select>
+  <div class="chips" id="stypes"></div>
+  <p class="note">Un site apparaît sur le globe à partir de l'époque où sa roche ou sa structure s'est formée, puis suit sa plaque.</p>
+  <h3>Futur</h3>
+  <div class="segb" id="scen" role="group" aria-label="Scénario du futur"><button aria-pressed="true">Pangée Proxima</button><button aria-pressed="false">Novopangée</button><button aria-pressed="false">Aurica</button><button aria-pressed="false">Amasia</button></div>
+  <h3>Affichage</h3>
+  <div class="row"><label for="exag">Exagération du relief</label><span id="exagv">×25</span></div>
+  <input id="exag" type="range" min="1" max="60" step="1" value="25">
+  <p class="note">×1 = échelle réelle : l'Everest ne fait que 0,14 % du rayon terrestre. Les couleurs suivent toujours les altitudes vraies.</p>
+  <div class="row"><span>Vue</span><div class="segb" id="view" role="group" aria-label="Vue"><button aria-pressed="true">Globe</button><button aria-pressed="false">Carte</button></div></div>
+  <div class="row"><span>Océans</span><div class="segb" id="ocean" role="group" aria-label="Océans"><button aria-pressed="true">Remplis</button><button aria-pressed="false">Vidés</button><button aria-pressed="false">Âge des fonds</button></div></div>
+  <label class="sw"><input id="lines" type="checkbox"> Limites de plaques du modèle (dorsales, fosses, failles)</label>
+  <label class="sw"><input id="names" type="checkbox" checked> Noms des continents et des océans</label>
+  <label class="sw"><input id="clouds" type="checkbox"> Nuages (décoratifs)</label>
+  <div class="row"><span>Qualité</span><div class="segb" id="qual" role="group" aria-label="Qualité"><button aria-pressed="true">Auto</button><button aria-pressed="false">Légère</button><button aria-pressed="false">Normale</button><button aria-pressed="false">Fine</button></div></div>
+  <p class="note" id="qnote"></p>
+  <div id="export" hidden><h3>Exporter</h3><div class="row" style="justify-content:flex-start"><button class="bt" id="shot">Image (PNG)</button><button class="bt" id="rec">Vidéo de 15 s (WebM)</button></div><p class="note" id="expmsg"></p></div>
+  <details>
+   <summary>Méthode, limites et sources</summary>
+   <p><strong>Données réelles.</strong> Relief et fonds marins actuels : ETOPO5 (NOAA), à ~20 km par point en qualité normale et ~10 km (maille d'origine) en qualité « Fine ». Plaques et rotations de 1 000 Ma à aujourd'hui : modèle de Merdith et coll. (2021), 231 blocs continentaux. De 2 100 à 1 275 Ma : modèle de Pehrsson et coll. (2015) pour Nuna. Rivages de 148 à 2 Ma : cartes de Golonka numérisées par Heine et coll. (2015). Âge de la croûte : âges des polygones de Merdith et coll.</p>
+   <p><strong>Calculé par ce modèle.</strong> Âge des fonds océaniques : simulation qui fait naître la croûte entre deux continents qui s'écartent, la déplace avec sa plaque et la détruit sous le continent qui avance ; la profondeur suit la racine de l'âge (grille de 1°). Les zones de fracture sont dessinées le long des lignes de flux du mouvement relatif des deux plaques ; ce sont des textures, pas des failles cartographiées. Altitudes passées : chaque chaîne reçoit des impulsions de soulèvement, puis s'érode (une part rapide en ~40 Ma, une part lente en ~450 Ma) ; le relief réel est abaissé avant la surrection et un relief synthétique est ajouté quand la chaîne était plus haute qu'aujourd'hui.</p>
+   <ul>
+    <li><strong>Entre 1 275 et 1 000 Ma</strong>, raccord interpolé entre deux modèles différents. <strong>Avant 2 100 Ma</strong>, positions inconnues : la configuration de 2 100 Ma est conservée.</li>
+    <li><strong>Avant 148 Ma</strong>, les rivages viennent du relief actuel et d'une courbe schématique du niveau marin.</li>
+    <li>Les contours des blocs sont ceux d'aujourd'hui : les marges disparues (subduites ou plissées) ne sont pas restituées.</li>
+    <li>Les plaques océaniques ne sont pas modélisées séparément : chaque fond océanique est rattaché à un continent voisin. Dorsales du Pacifique ancien, arcs insulaires et points chauds manquent.</li>
+    <li>Les dates de soulèvement des chaînes sont saisies à la main ; les altitudes passées sont des ordres de grandeur.</li>
+    <li>Socle sous les calottes de l'Antarctique et du Groenland : estimé (ETOPO5 donne la surface de la glace). Les plates-formes de glace flottantes (Ross, Ronne-Filchner) sont figurées comme de la glace posée.</li>
+    <li>Température : courbe schématique bornée par Judd et coll. (2024), 11 à 36 °C sur 485 Ma ; le climat affiché (déserts, forêts, toundra) en est déduit par latitude, altitude et distance à la mer.</li>
+    <li><strong>Sites géologiques</strong> : âges arrondis et explications rédigés de mémoire, sans vérification site par site ; les liens ouvrent une recherche d'images sur Wikimedia Commons et l'article Wikipédia pour contrôler.</li>
+    <li><strong>Futur</strong> : quatre scénarios publiés, placés à la main à +250 Ma ; tous spéculatifs.</li>
+    <li>Juste autour d'aujourd'hui (±2,5 Ma), les fonds marins passent en fondu vers le relief réel.</li>
+    <li><strong>Rendu</strong> : l'épaisseur de l'atmosphère est exagérée pour rester visible ; les nuages (option) sont décoratifs et ne suivent pas le climat de l'époque ; le grain des chaînes anciennes, des collines abyssales et des côtes vues de près est un bruit calculé, pas un relief mesuré.</li>
+    <li>Pour alléger la page, le relief est arrondi à 2 m au-dessus du niveau de la mer et à 8 m en dessous, et l'âge simulé des fonds est compressé avec une légère perte.</li>
+   </ul>
+   <p>Sources :</p>
+   <ul>
+    <li><a href="https://zenodo.org/records/12525525">Merdith et coll. 2021, modèle de plaques sur 1 Ga (Earth-Science Reviews)</a></li>
+    <li><a href="https://github.com/GPlates/gplates-web-service">Fichiers des modèles Merdith 2021 et Pehrsson 2015 (GPlates Web Service)</a></li>
+    <li><a href="https://github.com/chhei/Heine_AJES_15_GlobalPaleoshorelines">Heine, Yeo et Müller 2015, paléo-rivages (Golonka)</a></li>
+    <li><a href="https://github.com/NOAA-PMEL/FerretDatasets">ETOPO5, NOAA (jeu de données Ferret)</a></li>
+    <li><a href="https://doi.org/10.1126/science.adk3705">Judd et coll. 2024, 485 Ma de température (Science)</a></li>
+    <li><a href="https://www.geosociety.org/GSA/News/pr/2024/24-02.aspx">Duarte et coll. 2024, subduction de Gibraltar</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Pangaea_Proxima">Pangée Proxima (Scotese)</a></li>
+   </ul>
+  </details>
+ </aside>
+</div>
+<script>
+const SUPER=["Amérique du Nord","Groenland","Amérique du Sud","Afrique","Arabie","Madagascar","Inde","Europe (Baltica)","Sibérie","Asie centrale","Cimmérie (Iran–Tibet)","Chine du Nord","Chine du Sud","Indochine–Sonde","Japon","Australie","Antarctique","Zélandia"];
+const OROGENS=[{"n":"Himalaya","ty":"r","k":[[58,0],[50,1],[35,3],[20,5.5],[10,7.5],[0,8.85],[-20,9],[-60,6],[-150,2.5],[-250,1.2]],"pts":[[72.5,35.2],[74.5,34.6],[77,33],[79.5,31],[81.5,30],[84,28.8],[86.5,28],[89,27.9],[92,27.8],[95,28.6],[96.5,28.3]],"w":2.2},{"n":"Plateau tibétain","ty":"p","k":[[55,0],[45,1.5],[35,3],[20,4.2],[10,4.8],[0,5],[-30,5],[-100,3],[-250,1.2]],"c":[86,33],"a":12,"b":4.5,"rot":5},{"n":"Karakoram – Pamir","ty":"r","k":[[50,0],[30,3],[15,6],[0,8.6],[-60,6],[-250,1.2]],"pts":[[68,35],[70.5,36],[73,37],[75,36.3],[77,35.5],[79,34.8]],"w":1.8},{"n":"Kunlun","ty":"r","k":[[40,0],[20,4],[0,7.2],[-100,3],[-250,1]],"pts":[[78,36.5],[82,36.3],[86,36.5],[90,36.3],[94,35.8],[98,35]],"w":1.5},{"n":"Hengduan","ty":"r","k":[[30,0],[10,4],[0,7.5],[-150,2],[-250,1]],"pts":[[98,32],[99,29],[99.5,26.5],[100.5,24]],"w":1.5},{"n":"Tian Shan","ty":"r","k":[[320,0],[300,5],[250,3],[150,1.2],[50,1],[25,2],[10,4.5],[0,7.4],[-100,4],[-250,1.5]],"pts":[[68,41.5],[72,41.5],[76,41.8],[80,42.3],[84,43],[88,43.3],[92,43]],"w":1.8},{"n":"Altaï","ty":"r","k":[[400,0],[350,4],[300,3],[150,1.5],[30,1.5],[10,3],[0,4.5],[-150,1.5]],"pts":[[84,50],[88,49.8],[91,49.5],[95,47.5],[97,46]],"w":2},{"n":"Saïan","ty":"r","k":[[400,0],[350,3.5],[300,2.5],[100,1.2],[10,2.5],[0,3.5],[-150,1.2]],"pts":[[92,52.5],[97,52],[101,51.5]],"w":1.5},{"n":"Khangaï","ty":"p","k":[[30,0.8],[0,3.5],[-100,1.5]],"c":[99,47.5],"a":5,"b":2.5,"rot":0},{"n":"Qinling – Dabie","ty":"r","k":[[245,0],[225,5],[200,4],[150,2.5],[100,2],[0,3.7],[-150,1.5]],"pts":[[104,34.5],[107,34],[110,33.8],[113,33.2],[116,31.5]],"w":1.5},{"n":"Qilian","ty":"r","k":[[30,0],[0,5.5],[-150,2]],"pts":[[95,39],[98,38.5],[101,37.5],[103,36.5]],"w":1.5},{"n":"Plateau du Yunnan","ty":"p","k":[[30,0.5],[0,2],[-150,1]],"c":[104,26],"a":4,"b":3,"rot":0},{"n":"Andes","ty":"r","k":[[220,0],[180,1.5],[100,2.5],[50,3],[25,3.8],[10,5.5],[0,6.96],[-50,6],[-150,4],[-250,3]],"pts":[[-72.5,11],[-74.5,7],[-76,4],[-77.5,1],[-78.6,-1.5],[-78.5,-5],[-77.5,-8],[-75.5,-11.5],[-73,-14.5],[-70,-16.5],[-68.5,-19],[-68,-22.5],[-68.5,-26],[-69.8,-30],[-70,-33],[-70.5,-36],[-71.2,-39],[-71.8,-43],[-73,-47],[-73.3,-50],[-72.8,-52.5],[-70,-54.5]],"w":2.5},{"n":"Altiplano","ty":"p","k":[[40,0.5],[25,1.5],[10,3],[0,3.9],[-100,3],[-250,2]],"c":[-68,-18.5],"a":4,"b":6,"rot":20},{"n":"Rocheuses","ty":"r","k":[[150,0],[100,1.5],[80,2.5],[60,4],[40,3.5],[20,3],[0,4.4],[-100,2.5],[-250,1.2]],"pts":[[-128,60],[-124,57],[-120,54],[-116.5,51],[-113.5,48],[-110.5,45],[-107.5,41],[-106,38],[-105.7,35.5],[-106.5,32.5]],"w":2.6},{"n":"Cascades – Sierra Nevada","ty":"r","k":[[160,0],[100,3],[60,2.5],[20,2.5],[5,3.5],[0,4.4],[-100,3],[-250,2]],"pts":[[-127,54],[-123,50],[-121.5,46.5],[-121.8,43],[-121,40],[-119.5,37.5],[-118.2,35.5]],"w":1.3},{"n":"Chaîne d'Alaska","ty":"r","k":[[100,0],[50,2],[20,3],[5,5],[0,6.19],[-100,3],[-250,1.5]],"pts":[[-154,60],[-151,62.8],[-147,63.3],[-143,61.5],[-139.5,60.3],[-136,59.5]],"w":1.6},{"n":"Chaîne de Brooks","ty":"r","k":[[150,0],[120,3.5],[60,2.5],[0,2.7],[-150,1.2]],"pts":[[-162,68.3],[-155,68.2],[-148,68.3],[-142,69]],"w":1.3},{"n":"Plateau du Colorado","ty":"p","k":[[70,0.3],[20,1.2],[0,2],[-100,1]],"c":[-110,37],"a":3.5,"b":2.5,"rot":0},{"n":"Hautes Plaines","ty":"p","k":[[70,0.2],[40,0.8],[0,1.3],[-100,0.8]],"c":[-103,42],"a":6,"b":10,"rot":0},{"n":"Grand Bassin","ty":"p","k":[[60,0.5],[0,1.6],[-100,1]],"c":[-117,40],"a":4,"b":5,"rot":0},{"n":"Sierra Madre occidentale","ty":"r","k":[[90,0],[40,2.5],[0,3],[-150,1.5]],"pts":[[-109,30],[-107,27],[-105,24],[-103.5,21.5]],"w":1.6},{"n":"Axe volcanique mexicain","ty":"r","k":[[20,0],[0,5.6],[-100,1.5]],"pts":[[-105,20],[-101,19.5],[-98,19.2],[-96.5,19]],"w":0.8},{"n":"Sierra Madre orientale","ty":"r","k":[[80,0],[50,2.5],[0,3],[-150,1]],"pts":[[-101,26],[-99.5,23],[-97.5,20.5]],"w":1},{"n":"Arc d'Amérique centrale","ty":"r","k":[[30,0],[0,3.8],[-100,2]],"pts":[[-92,15],[-88,14],[-85.5,12],[-84,10],[-82.5,8.8]],"w":1},{"n":"Appalaches","ty":"r","k":[[480,0],[460,3.5],[440,2.5],[400,4],[380,3],[330,4],[300,6],[270,4.5],[230,3],[180,2],[100,1.5],[30,1],[0,2.03],[-100,1.2]],"pts":[[-87,33.5],[-84.5,35],[-82,36.5],[-80,38],[-78,39.8],[-75.5,41.5],[-73,43.5],[-71,45],[-69,46.5],[-66.5,48],[-64.5,48.8]],"w":2.2},{"n":"Ouachita","ty":"r","k":[[320,0],[300,3.5],[250,2],[0,0.8]],"pts":[[-96,34.5],[-94,34.6],[-92.5,34.6]],"w":0.9},{"n":"Innuitien","ty":"r","k":[[380,0],[360,3],[300,2],[60,1.5],[50,2.5],[0,2.6],[-100,1.5]],"pts":[[-95,79],[-85,80.5],[-75,81.5],[-65,82.3]],"w":1.8},{"n":"Grenville","ty":"r","k":[[1150,0],[1080,6],[1000,4.5],[900,3],[700,1.5],[500,1],[0,1]],"pts":[[-60,52],[-66,50],[-72,47.5],[-77,45.3],[-80,44.5],[-83,43]],"w":3},{"n":"Trans-Hudson","ty":"r","k":[[1900,0],[1830,5.5],[1750,3.5],[1600,1.5],[1400,0.6],[0,0.5]],"pts":[[-104,49.5],[-101,54],[-97,58],[-92,61],[-86,63]],"w":2},{"n":"Kénorien (Supérieur)","ty":"r","k":[[2750,0],[2700,5],[2600,3],[2200,1],[0,0.4]],"pts":[[-92,50],[-85,49],[-78,49]],"w":3},{"n":"Calédonides du Groenland","ty":"r","k":[[440,0],[420,5.5],[380,4],[300,2.5],[60,1.5],[30,2.5],[0,3.69],[-100,2]],"pts":[[-27,70],[-24,73],[-22,76],[-19,79]],"w":1.8},{"n":"Islande","ty":"p","k":[[16,0],[10,1],[0,2.1],[-20,1.5]],"c":[-18.5,64.9],"a":2.5,"b":1,"rot":0},{"n":"Calédonides scandinaves","ty":"r","k":[[440,0],[420,6],[400,5],[350,3],[250,1.5],[60,1],[30,1.5],[0,2.47],[-100,1.5]],"pts":[[6.5,58.8],[7.5,61],[9,62.5],[12,64.5],[14.5,66.5],[17,68.5],[20,69.5],[24,70.5]],"w":2},{"n":"Calédonides écossaises","ty":"r","k":[[440,0],[420,5],[400,4],[300,2],[100,1],[0,1.34]],"pts":[[-6,55.5],[-5,57],[-4.5,58.3]],"w":1.5},{"n":"Chaîne varisque (hercynienne)","ty":"r","k":[[380,0],[340,3],[320,5],[300,5.5],[270,3.5],[230,2],[150,1],[0,1.4],[-100,1]],"pts":[[-7.5,42.5],[-4,43],[-1,44.2],[2.5,45.3],[5,47.5],[8,48.5],[11,50],[14,50.6],[16.5,50.6]],"w":2.5},{"n":"Meseta ibérique","ty":"p","k":[[60,0.3],[20,0.8],[0,0.9]],"c":[-4,40],"a":4,"b":3,"rot":0},{"n":"Oural","ty":"r","k":[[340,0],[310,4],[280,5.5],[260,4.5],[230,3],[150,1.5],[0,1.9],[-100,1.5]],"pts":[[66,68.5],[64,66],[60,63],[59,60],[59,57],[58.5,54],[58,51.5]],"w":1.6},{"n":"Alpes","ty":"r","k":[[65,0],[45,1],[35,2.5],[20,3.5],[10,4],[0,4.81],[-30,5.5],[-60,6],[-100,4],[-250,1.5]],"pts":[[5.5,44],[6.8,45.8],[8,46.2],[10,46.5],[12,47],[14,47.2],[16,47.6]],"w":1.4},{"n":"Pyrénées","ty":"r","k":[[85,0],[60,1.5],[40,3.5],[20,3],[0,3.4],[-60,4],[-150,2]],"pts":[[-1.8,43],[0.5,42.7],[2.5,42.4]],"w":0.9},{"n":"Carpates","ty":"r","k":[[60,0],[20,2],[10,2.3],[0,2.65],[-60,3],[-150,1.5]],"pts":[[17.5,48.5],[19.5,49.3],[22,49.1],[24.5,48],[25.8,46.5],[25.5,45.4],[23,45.3],[22,44.7]],"w":1.3},{"n":"Apennins","ty":"r","k":[[40,0],[20,1.5],[0,2.91],[-60,4],[-150,2]],"pts":[[8.5,44.3],[11,44],[13.4,42.5],[15,41],[16,39.5],[16.2,38.4]],"w":0.9},{"n":"Dinarides – Hellénides","ty":"r","k":[[60,0],[40,2],[0,2.9],[-60,4],[-150,2]],"pts":[[14.5,45.5],[17,43.7],[19.5,42.3],[20.8,40.5],[21.5,39],[22,37.5]],"w":1.4},{"n":"Caucase","ty":"r","k":[[35,0],[15,2.5],[5,4.5],[0,5.64],[-60,5],[-150,2.5]],"pts":[[37.5,44.5],[40.5,43.4],[43,42.9],[45.5,42.2],[48,41.3],[49.5,40.6]],"w":1.4},{"n":"Atlas","ty":"r","k":[[300,0],[280,2],[200,1],[60,0.6],[30,2],[0,4.17],[-60,5.5],[-150,3]],"pts":[[-9.5,30.5],[-7,31.3],[-4.5,32.2],[-2,33.5],[1,34.8],[4,36],[7,36.5],[10,36.8]],"w":1.5},{"n":"Mauritanides","ty":"r","k":[[330,0],[300,5],[260,3],[200,1.5],[0,0.6]],"pts":[[-13.5,25],[-14.5,21],[-14,17],[-12.5,13.5]],"w":1.8},{"n":"Zagros","ty":"r","k":[[35,0],[20,1.5],[10,3],[0,4.4],[-60,5],[-150,2.5]],"pts":[[43.5,37.3],[45.5,35.5],[47.5,33.5],[50,31],[52.5,29.2],[55,28.2],[57,27.8]],"w":1.5},{"n":"Elbourz – Kopet-Dag","ty":"r","k":[[30,0],[0,5.6],[-100,2.5]],"pts":[[48.5,38],[51,36.3],[53.5,36.4],[57,37.4],[60,36.6]],"w":1},{"n":"Plateau iranien","ty":"p","k":[[40,0.3],[20,0.9],[0,1.6],[-100,1.2]],"c":[56,32.5],"a":7,"b":4,"rot":0},{"n":"Plateau anatolien","ty":"p","k":[[30,0.3],[10,1],[0,1.3],[-60,2]],"c":[35,39],"a":6,"b":2.5,"rot":0},{"n":"Taurus","ty":"r","k":[[40,0],[0,3.5],[-60,4]],"pts":[[29,37],[32,36.9],[35,37.5],[38.5,38]],"w":0.9},{"n":"Pontides","ty":"r","k":[[60,0],[0,2.5],[-100,1.5]],"pts":[[32,41.2],[36,41],[40,40.8]],"w":0.7},{"n":"Escarpement arabique","ty":"r","k":[[30,0],[20,1.5],[5,2.5],[0,3.66],[-100,2]],"pts":[[35.6,28.5],[37.5,25.5],[39.5,22],[41.5,18.5],[43.5,14.5],[44.5,13.3]],"w":1.2},{"n":"Hauts plateaux éthiopiens","ty":"p","k":[[31,0.3],[28,1.5],[20,2],[10,2.5],[0,3.2],[-50,2.5],[-150,1.2]],"c":[38.5,9.5],"a":4,"b":4.5,"rot":0},{"n":"Ras Dashen","ty":"v","k":[[30,0],[0,4.55]],"c":[38.4,13.2],"a":1.2},{"n":"Hauts plateaux est-africains","ty":"p","k":[[25,0.5],[10,1.2],[0,1.8],[-50,2],[-150,1.2]],"c":[36.5,-1],"a":3,"b":4,"rot":0},{"n":"Kilimandjaro","ty":"v","k":[[3,0],[0,5.9],[-10,3],[-30,0]],"c":[37.35,-3.07],"a":0.7},{"n":"Mont Kenya","ty":"v","k":[[4,0],[2,5],[0,5.2],[-20,0]],"c":[37.3,-0.15],"a":0.6},{"n":"Mont Cameroun","ty":"v","k":[[10,0],[0,4.1],[-20,0]],"c":[9.17,4.2],"a":0.6},{"n":"Ahaggar","ty":"p","k":[[30,0.5],[0,2.5],[-100,1]],"c":[5.5,23],"a":3,"b":2.5,"rot":0},{"n":"Tibesti","ty":"p","k":[[30,0.4],[0,2.8],[-100,1]],"c":[18.5,21],"a":2.5,"b":2,"rot":0},{"n":"Drakensberg","ty":"r","k":[[180,0],[150,2],[100,1.8],[30,2],[0,3.48],[-100,2]],"pts":[[27.5,-31.5],[29,-29.5],[30,-27],[31,-24.5]],"w":1},{"n":"Plateau sud-africain","ty":"p","k":[[100,0.5],[30,1],[0,1.5],[-150,1]],"c":[25,-27],"a":8,"b":5,"rot":0},{"n":"Orogène est-africain (panafricain)","ty":"r","k":[[700,0],[640,4],[600,6],[550,5],[500,3.5],[400,2],[300,1],[0,0.3]],"pts":[[36,22],[37.5,15],[37.5,8],[37,0],[36,-7],[35,-13],[34,-20]],"w":3.5},{"n":"Damara","ty":"r","k":[[600,0],[550,4.5],[500,3],[300,1.5],[0,1.8]],"pts":[[13.5,-19],[17,-21.5],[20,-22.5]],"w":1.6},{"n":"Limpopo","ty":"r","k":[[2700,0],[2650,5],[2500,3],[2000,1.5],[0,0.8]],"pts":[[26,-22.5],[30,-22],[33,-21.5]],"w":1.2},{"n":"Kibarien","ty":"r","k":[[1400,0],[1350,4],[1000,3],[700,2],[0,1.5]],"pts":[[26,-9],[28.5,-6],[30,-3]],"w":1.5},{"n":"Namaqua","ty":"r","k":[[1200,0],[1100,4.5],[900,2.5],[0,1]],"pts":[[17,-29],[21,-30],[25,-31]],"w":1.5},{"n":"Serra do Mar","ty":"r","k":[[120,0],[60,1.5],[0,2.89],[-100,1.5]],"pts":[[-48.5,-26],[-45,-23],[-42,-21.5],[-40.5,-19]],"w":1.5},{"n":"Hauts plateaux brésiliens","ty":"p","k":[[100,0.3],[0,1.1],[-100,0.8]],"c":[-46,-17],"a":7,"b":6,"rot":0},{"n":"Massif des Guyanes","ty":"p","k":[[150,1],[0,2.8],[-150,1.5]],"c":[-62,5],"a":6,"b":2.5,"rot":0},{"n":"Orogène brasiliano","ty":"r","k":[[650,0],[600,5],[550,4],[450,2],[300,1],[0,0]],"pts":[[-48,-8],[-46,-14],[-44,-19],[-45,-23]],"w":3},{"n":"Monts Transantarctiques","ty":"r","k":[[520,0],[500,4],[480,3],[300,1.5],[180,2],[60,2],[40,3.5],[0,4.53],[-150,2]],"pts":[[163,-71],[162,-74.5],[163,-77.5],[167,-80.5],[175,-83.5],[-170,-85],[-155,-86],[-140,-86.5]],"w":2},{"n":"Monts Ellsworth","ty":"r","k":[[250,0],[200,3],[0,4.89],[-150,2]],"pts":[[-86,-77],[-85,-79.5]],"w":1.2},{"n":"Monts Gamburtsev","ty":"p","k":[[1000,0],[900,3.5],[500,2.5],[300,2.5],[0,2.7]],"c":[77,-80.5],"a":6,"b":2.5,"rot":0},{"n":"Péninsule antarctique","ty":"r","k":[[200,0],[100,2],[0,3.2],[-150,1.5]],"pts":[[-67,-73],[-65,-70],[-62,-66.5],[-58.5,-63.8]],"w":1.2},{"n":"Cordillère australienne","ty":"r","k":[[460,0],[420,3.5],[350,3],[300,4],[250,3],[150,1.5],[90,1],[60,1.5],[0,2.23],[-100,1.5]],"pts":[[142.8,-11.5],[145,-16],[146.5,-20],[148,-24],[150.5,-28],[150.3,-31.5],[149,-35],[147.5,-37]],"w":2},{"n":"Petermann – Musgrave","ty":"r","k":[[580,0],[550,6],[500,4],[400,2],[0,1.4]],"pts":[[129,-26],[131,-26],[133,-25.8]],"w":1.2},{"n":"Monts MacDonnell","ty":"r","k":[[450,0],[350,4],[300,3],[0,1.4]],"pts":[[131,-23.7],[134,-23.6]],"w":1},{"n":"Capricorne","ty":"r","k":[[2000,0],[1900,4],[1700,2],[0,0.6]],"pts":[[114.5,-24.5],[117.5,-25],[121,-25.5]],"w":1.5},{"n":"Hamersley","ty":"p","k":[[100,0.5],[0,1.2]],"c":[117.5,-22.5],"a":3,"b":1.5,"rot":0},{"n":"Cordillère néo-guinéenne","ty":"r","k":[[15,0],[8,2],[3,4],[0,4.88],[-50,5],[-150,2.5]],"pts":[[134,-3.5],[137,-4],[140,-4.6],[143,-5.8],[145.5,-6.5],[147.5,-8],[149,-9.5]],"w":1.4},{"n":"Alpes du Sud (N.-Z.)","ty":"r","k":[[10,0],[5,2.5],[0,3.72],[-60,3],[-150,1.5]],"pts":[[172.8,-41.5],[171.5,-42.8],[170.2,-43.6],[168.5,-44.8],[167.5,-45.6]],"w":1},{"n":"Arc japonais","ty":"r","k":[[30,0],[15,1.5],[5,2.5],[0,3.78],[-60,3],[-150,1.5]],"pts":[[131,32],[133,34],[136,35.8],[138,36],[140,38.5],[140.8,40.5],[141.5,42.5],[142.8,43.7],[144,44]],"w":1.2},{"n":"Volcans du Kamtchatka","ty":"r","k":[[40,0],[0,4.75],[-100,2]],"pts":[[156.5,51.5],[158.5,53.5],[160.5,56],[161,57.5]],"w":0.9},{"n":"Verkhoïansk","ty":"r","k":[[160,0],[130,4],[100,3],[50,1.5],[0,2.4]],"pts":[[127,71],[129,67],[133,64],[137,62]],"w":1.8},{"n":"Tcherski","ty":"r","k":[[140,0],[110,4],[50,2],[0,3]],"pts":[[138,68],[143,66],[148,64.5],[153,63]],"w":1.8},{"n":"Trapps de Sibérie (Poutorana)","ty":"p","k":[[253,0],[251,2.5],[200,1.5],[0,1.7]],"c":[100,67],"a":7,"b":3.5,"rot":0},{"n":"Stanovoï","ty":"r","k":[[150,0],[130,3],[0,2.4]],"pts":[[115,56.5],[122,56],[130,56.5],[135,57.5]],"w":1.2},{"n":"Monts du Baïkal","ty":"r","k":[[30,0],[0,2.8]],"pts":[[104,52],[108,54],[110,56]],"w":1},{"n":"Sikhote-Aline","ty":"r","k":[[110,0],[90,3],[0,2]],"pts":[[133,43.5],[135.5,45.5],[137.5,47.5],[139.5,50]],"w":1.2},{"n":"Suture Mongol–Okhotsk","ty":"r","k":[[170,0],[150,4],[120,3],[50,1.5],[0,1.5]],"pts":[[105,49],[112,51],[120,53],[127,53.5]],"w":2},{"n":"Orogène kazakh","ty":"r","k":[[480,0],[440,3.5],[300,4],[250,2.5],[150,1],[0,0.8]],"pts":[[60,49],[66,48],[72,47],[76,46]],"w":2.5},{"n":"Changbai – Corée","ty":"r","k":[[200,0],[160,3],[100,2],[0,2.74]],"pts":[[127,42.5],[128.5,40],[128.5,37],[127.8,35.5]],"w":1.2},{"n":"Taihang – Yanshan","ty":"r","k":[[180,0],[150,3],[100,2],[0,2.5]],"pts":[[113,35],[113.8,37.5],[115,39.5],[117,40.5],[119.5,40.8]],"w":1},{"n":"Plateau de lœss","ty":"p","k":[[50,0.6],[0,1.3]],"c":[108,37],"a":5,"b":3,"rot":0},{"n":"Nanling – Wuyi","ty":"r","k":[[240,0],[200,3],[150,2.5],[0,1.8]],"pts":[[110,25.3],[113,25],[116,25.5],[118,27],[119.5,28.5]],"w":1.5},{"n":"Taïwan","ty":"r","k":[[6,0],[0,3.95],[-50,4]],"pts":[[120.7,22.5],[121.2,24],[121.6,24.8]],"w":0.5},{"n":"Cordillère annamitique","ty":"r","k":[[250,0],[220,3],[100,2],[0,2.5]],"pts":[[103.5,20],[105.5,18],[107,16],[108,13.5],[108.3,12]],"w":1.3},{"n":"Chaîne indo-birmane","ty":"r","k":[[40,0],[0,3],[-60,3.5]],"pts":[[94,24],[93.8,22],[94.3,19.5],[94.8,17]],"w":1},{"n":"Plateau Shan","ty":"p","k":[[50,0.5],[0,1.5]],"c":[98,21],"a":3,"b":3,"rot":0},{"n":"Péninsule malaise","ty":"r","k":[[220,0],[200,2.5],[0,2.1]],"pts":[[98.5,16],[99,12],[100.3,7.5],[101.5,4.5],[103,2.5]],"w":1},{"n":"Barisan (Sumatra)","ty":"r","k":[[50,0],[0,3.8],[-60,3]],"pts":[[95.5,5],[98,2.8],[100.3,-0.5],[102.3,-3],[104.5,-5.2]],"w":0.8},{"n":"Volcans de Java","ty":"r","k":[[30,0],[0,3.68],[-40,5],[-80,6],[-150,3.5]],"pts":[[106.5,-6.9],[109,-7.2],[111.5,-7.6],[114,-8]],"w":0.7},{"n":"Kinabalu – Bornéo","ty":"r","k":[[30,0],[0,4.1]],"pts":[[110.5,1.5],[113.5,3],[115.5,4.5],[116.5,6]],"w":1},{"n":"Philippines","ty":"r","k":[[30,0],[0,2.95]],"pts":[[120.8,17.5],[121,15.5],[123,13],[125,10],[125.5,7.5]],"w":0.8},{"n":"Ghâts occidentaux","ty":"r","k":[[90,0],[66,1],[40,1.5],[0,2.69]],"pts":[[73.5,21],[73.7,18],[74,15.5],[75.2,12.5],[76.7,10],[77.3,8.5]],"w":0.9},{"n":"Trapps du Deccan","ty":"p","k":[[67,0],[66,2],[50,1.5],[0,0.9]],"c":[76,19],"a":5,"b":4,"rot":0},{"n":"Ghâts orientaux","ty":"r","k":[[1050,0],[980,4],[900,2.5],[500,1.5],[0,1.2]],"pts":[[86,21],[84,19],[82,17.5],[80,14.5],[79,12]],"w":1},{"n":"Aravalli","ty":"r","k":[[1800,0],[1700,4],[1400,2.5],[800,1.5],[0,1.7]],"pts":[[72.8,24],[74,25.5],[75.5,26.8],[76.8,28]],"w":1},{"n":"Hautes terres malgaches","ty":"p","k":[[90,0.5],[0,2.4]],"c":[47,-19.5],"a":1.6,"b":5,"rot":0},{"n":"Svécofennien","ty":"r","k":[[1950,0],[1880,5],[1800,3.5],[1600,1.5],[1200,0.6],[0,0.3]],"pts":[[18,59],[22,61.5],[26,63.5],[30,65]],"w":3},{"n":"Svéconorvégien","ty":"r","k":[[1150,0],[1050,5],[950,3],[600,1],[0,0.8]],"pts":[[6,58],[8.5,59.5],[11,60.5]],"w":1.5}];
+const EVENTS=[[4570,4450,"Naissance de la Terre","Accrétion de poussières et de planétésimaux. Vers 4,51 Ga, la collision avec Théia arrache la matière qui formera la Lune. La surface est un océan de magma."],[4450,4100,"Premiers océans","La croûte se fige, la vapeur se condense. Des zircons de Jack Hills (Australie), datés d'environ 4,4 Ga, indiquent déjà de l'eau liquide et une croûte différenciée."],[4100,3600,"Plus vieilles roches","Les gneiss d'Acasta (Canada, ~4,0 Ga) et la ceinture d'Isua (Groenland, ~3,8 Ga) sont les plus anciens témoins de croûte continentale. Le reste de la planète : océan et îles volcaniques."],[3600,2750,"Naissance des cratons","Pilbara, Kaapvaal, Supérieur… les noyaux des continents actuels se forment. Les premiers stromatolithes apparaissent (~3,5 Ga)."],[2750,2450,"Kenorland ?","Les cratons archéens se regroupent peut-être en un premier supercontinent (ou plusieurs « supercratons »). Configuration très incertaine."],[2450,2050,"Grande Oxydation","L'oxygène apparaît dans l'atmosphère ; glaciation huronienne. Les cratons se dispersent."],[2050,1700,"Assemblage de Nuna (Columbia)","Orogenèses trans-hudsonienne et svécofennienne : les cratons se soudent par de grandes chaînes de collision."],[1700,1250,"Nuna / Columbia","Premier supercontinent bien attesté, vers 1,6–1,4 Ga. Sa forme exacte reste débattue. Positions d'après Pehrsson et coll. (2015)."],[1250,1000,"Orogenèse grenvillienne","Collisions sur tout le pourtour de la Laurentia : Rodinia s'assemble autour de l'Amérique du Nord."],[1000,760,"Rodinia","Supercontinent assemblé vers 1 Ga. Positions d'après Merdith et coll. (2021)."],[760,640,"Terre boule de neige","Rodinia se disloque. Glaciations sturtienne (~717–660 Ma) et marinoenne (~650–635 Ma) : la glace atteint peut-être l'équateur."],[640,545,"Pannotia et orogenèse panafricaine","Le Gondwana se ferme en soudant l'Afrique, l'Amérique du Sud, l'Inde, l'Australie et l'Antarctique."],[545,470,"Explosion cambrienne","La vie animale se diversifie dans les mers. Les continents sont encore nus, sans plantes."],[470,425,"Glaciation de l'Ordovicien","Le pôle Sud se trouve sous le Sahara actuel. Les premières plantes colonisent les terres."],[425,380,"Orogenèse calédonienne","La Laurentia et la Baltica se soudent (Laurussia) : naissance des Calédonides (Écosse, Norvège, Groenland)."],[380,300,"Assemblage de la Pangée","Le Gondwana heurte la Laurussia : chaînes varisque (hercynienne), alléghanienne (Appalaches) puis ouralienne. Forêts houillères ; calotte sur le sud du Gondwana."],[300,252,"La Pangée","Un seul continent entouré de la Panthalassa. Intérieur aride. Fin du Permien : trapps de Sibérie et grande extinction (~252 Ma)."],[252,190,"Pangée triasique","Les Chines du Nord et du Sud et les blocs cimmériens rejoignent l'Asie. Premiers dinosaures et mammifères."],[190,140,"La Pangée se fracture","Rift de l'Atlantique central (~180 Ma) : l'Amérique du Nord s'éloigne de l'Afrique. Le Gondwana commence à se séparer."],[140,95,"Ouverture de l'Atlantique Sud","L'Amérique du Sud quitte l'Afrique ; l'Inde se détache de l'Antarctique."],[95,68,"Crétacé : mers hautes","Niveau marin jusqu'à ~250 m au-dessus de l'actuel : mers intérieures (Amérique du Nord, Sahara). L'Inde file vers le nord."],[68,56,"Limite Crétacé–Paléogène","Trapps du Deccan et impact de Chicxulub (66 Ma) : extinction des dinosaures non aviens."],[56,36,"L'Inde percute l'Asie","Collision vers 50 Ma : début de l'Himalaya et du plateau tibétain. L'Atlantique Nord s'ouvre."],[36,12,"Refroidissement","Calotte de l'Antarctique (~34 Ma). Alpes, Zagros, Andes s'élèvent ; la mer Rouge s'ouvre."],[12,0.5,"Les reliefs actuels","Himalaya, Andes et Alpes atteignent leurs altitudes actuelles ; calotte groenlandaise (~2,6 Ma)."],[0.5,-0.5,"Aujourd'hui","Everest 8 849 m, fosse des Mariannes –10 994 m. Les plaques bougent de 2 à 10 cm par an."],[-0.5,-80,"Futur proche (scénario)","La Méditerranée se referme, l'Australie heurte l'Asie du Sud-Est, l'Atlantique continue de s'élargir."],[-80,-150,"L'Atlantique se referme (scénario)","De nouvelles zones de subduction s'ouvrent le long des côtes atlantiques ; l'océan commence à rétrécir."],[-150,-260,"Pangée Proxima (scénario)","Vers +250 Ma, d'après C. Scotese : l'Amérique du Nord rejoint l'Afrique, plus au sud qu'au départ. Une mer intérieure subsiste au centre. Scénario spéculatif."]];
+const CITIES=[["Paris",48.86,2.35],["Lyon",45.76,4.84],["Marseille",43.3,5.37],["Toulouse",43.6,1.44],["Bordeaux",44.84,-0.58],["Lille",50.63,3.06],["Nantes",47.22,-1.55],["Strasbourg",48.57,7.75],["Nancy",48.69,6.18],["Metz",49.12,6.18],["Épinal",48.17,6.45],["Mulhouse",47.75,7.34],["Besançon",47.24,6.02],["Dijon",47.32,5.04],["Reims",49.26,4.03],["Rennes",48.11,-1.68],["Brest",48.39,-4.49],["Grenoble",45.19,5.72],["Nice",43.7,7.27],["Montpellier",43.61,3.88],["Clermont-Ferrand",45.78,3.09],["Limoges",45.83,1.26],["Rouen",49.44,1.1],["Caen",49.18,-0.37],["Tours",47.39,0.69],["Orléans",47.9,1.91],["Ajaccio",41.93,8.74],["Grasse",43.66,6.92],["Chamonix",45.92,6.87],["Bruxelles",50.85,4.35],["Genève",46.2,6.15],["Zurich",47.37,8.54],["Luxembourg",49.61,6.13],["Londres",51.51,-0.13],["Édimbourg",55.95,-3.19],["Dublin",53.35,-6.26],["Madrid",40.42,-3.7],["Barcelone",41.39,2.17],["Lisbonne",38.72,-9.14],["Rome",41.9,12.5],["Milan",45.46,9.19],["Berlin",52.52,13.4],["Munich",48.14,11.58],["Vienne",48.21,16.37],["Amsterdam",52.37,4.9],["Copenhague",55.68,12.57],["Oslo",59.91,10.75],["Stockholm",59.33,18.07],["Helsinki",60.17,24.94],["Reykjavik",64.15,-21.94],["Varsovie",52.23,21.01],["Prague",50.08,14.44],["Budapest",47.5,19.04],["Athènes",37.98,23.73],["Istanbul",41.01,28.98],["Moscou",55.76,37.62],["Le Caire",30.04,31.24],["Alger",36.75,3.06],["Tunis",36.81,10.18],["Casablanca",33.57,-7.59],["Marrakech",31.63,-8.01],["Dakar",14.72,-17.47],["Abidjan",5.36,-4.01],["Lagos",6.52,3.38],["Kinshasa",-4.32,15.31],["Nairobi",-1.29,36.82],["Addis-Abeba",9.03,38.74],["Antananarivo",-18.88,47.51],["Johannesburg",-26.2,28.05],["Le Cap",-33.92,18.42],["Saint-Denis (La Réunion)",-20.88,55.45],["Dubaï",25.2,55.27],["Téhéran",35.69,51.39],["Jérusalem",31.77,35.21],["Bombay",19.08,72.88],["New Delhi",28.61,77.21],["Katmandou",27.72,85.32],["Pékin",39.9,116.41],["Shanghai",31.23,121.47],["Hong Kong",22.32,114.17],["Séoul",37.57,126.98],["Tokyo",35.68,139.69],["Bangkok",13.76,100.5],["Singapour",1.35,103.82],["Jakarta",-6.21,106.85],["Manille",14.6,120.98],["Sydney",-33.87,151.21],["Melbourne",-37.81,144.96],["Perth",-31.95,115.86],["Auckland",-36.85,174.76],["Wellington",-41.29,174.78],["Christchurch",-43.53,172.64],["Nouméa",-22.28,166.46],["Montréal",45.5,-73.57],["Québec",46.81,-71.21],["Toronto",43.65,-79.38],["Vancouver",49.28,-123.12],["New York",40.71,-74.01],["Washington",38.91,-77.04],["Chicago",41.88,-87.63],["Denver",39.74,-104.99],["Los Angeles",34.05,-118.24],["San Francisco",37.77,-122.42],["Anchorage",61.22,-149.9],["Mexico",19.43,-99.13],["La Havane",23.11,-82.37],["Fort-de-France",14.6,-61.07],["Pointe-à-Pitre",16.24,-61.53],["Cayenne",4.92,-52.31],["Bogota",4.71,-74.07],["Lima",-12.05,-77.04],["La Paz",-16.5,-68.15],["Santiago",-33.45,-70.67],["Buenos Aires",-34.6,-58.38],["São Paulo",-23.55,-46.63],["Rio de Janeiro",-22.91,-43.17],["Ushuaïa",-54.8,-68.3],["Nuuk",64.18,-51.72],["Station Dumont-d'Urville (Antarctique)",-66.66,140]];
+// Noms affichés sur le globe : [nom, début Ma, fin Ma, type (c=continent, o=océan), mode (p=point, m=milieu, a=antipode), ancres [lat,lon] actuelles]
+const LABELS=[
+ ['Nuna',1650,1320,'c','m',[[52,-95],[62,30]]],['Rodinia',1000,760,'c','m',[[50,-95],[-25,133],[62,105]]],['Mirovia',1000,760,'o','a',[[50,-95],[-25,133]]],
+ ['Laurentia',750,430,'c','p',[[50,-95]]],['Baltica',750,430,'c','p',[[58,38]]],['Sibérie',750,260,'c','p',[[63,105]]],['Gondwana',560,185,'c','m',[[0,22],[-12,-55]]],
+ ['Avalonia',480,425,'c','p',[[52.3,-1.5]]],['Armorica',470,350,'c','p',[[48,-2.5]]],['Océan Iapétus',600,430,'o','m',[[46,-66],[60,12]]],['Océan Rhéique',470,335,'o','m',[[51,-3],[31,-6]]],
+ ['Laurussia',415,335,'c','m',[[50,-90],[58,38]]],['Chine du Nord',520,260,'c','p',[[38,113]]],['Chine du Sud',520,260,'c','p',[[27,111]]],
+ ['Pangée',320,185,'c','m',[[8,15],[42,-85]]],['Panthalassa',420,160,'o','a',[[8,15],[42,-85]]],['Paléo-Téthys',400,250,'o','m',[[27,45],[47,70]]],['Cimmérie',280,205,'c','p',[[33,55]]],
+ ['Téthys',245,70,'o','m',[[21,78],[42,88]]],['Laurasia',180,70,'c','m',[[48,-95],[55,60]]],['Inde',125,52,'c','p',[[21,78]]],
+ ['Atlantique',120,-300,'o','m',[[38,-74],[31,-9]]],['Atlantique Sud',100,-300,'o','m',[[-18,-39],[-14,12]]],['Océan Indien',70,-300,'o','m',[[10,77],[-67,75]]],['Pacifique',150,-300,'o','a',[[5,20],[45,5]]],
+ ['Amérique du Nord',60,-300,'c','p',[[45,-100]]],['Amérique du Sud',90,-300,'c','p',[[-12,-58]]],['Afrique',110,-300,'c','p',[[8,22]]],['Eurasie',50,-300,'c','p',[[55,75]]],['Australie',80,-300,'c','p',[[-25,134]]],['Antarctique',120,-300,'c','p',[[-80,60]]],
+];
+// Histoire de la vie : [âge Ma, libellé, x = extinction / a = apparition]
+const LIFE=[[3500,'Premiers stromatolithes (microbes)','a'],[2400,'Photosynthèse : l\'oxygène s\'accumule','a'],[1650,'Cellules à noyau (eucaryotes)','a'],[575,'Faune d\'Édiacara : premiers grands organismes','a'],[539,'Explosion cambrienne : animaux à squelette','a'],[470,'Premières plantes terrestres','a'],[445,'Extinction de la fin de l\'Ordovicien','x'],[385,'Premières forêts','a'],[372,'Extinction du Dévonien supérieur','x'],[365,'Premiers tétrapodes à terre','a'],[320,'Premiers amniotes (œuf à coquille)','a'],[252,'Extinction Permien–Trias, la plus sévère','x'],[233,'Premiers dinosaures','a'],[225,'Premiers mammifères','a'],[201,'Extinction de la fin du Trias','x'],[150,'Premiers oiseaux','a'],[130,'Plantes à fleurs','a'],[66,'Extinction Crétacé–Paléogène','x'],[56,'Premiers primates','a'],[7,'Premiers hominines','a'],[0.3,'Homo sapiens','a']];
+// Température moyenne globale (°C) — courbe schématique bornée par Judd et al. 2024 (11–36 °C sur 485 Ma)
+const TEMP=[[4500,1200],[4400,230],[4000,60],[3500,40],[2500,30],[2440,8],[2250,8],[2180,25],[730,22],[716,-35],[662,-35],[658,20],[650,-35],[636,-35],[630,25],[540,24],[485,30],[460,27],[445,19],[430,27],[400,28],[372,26],[355,22],[330,16],[300,12],[280,17],[260,23],[252,31],[245,33],[230,27],[200,26],[180,24],[150,22],[120,25],[93,35],[80,30],[66,25],[56,32],[50,31],[40,26],[34,21],[20,20],[15,21],[5,17],[2.5,15],[0,14.5],[-250,14.5]];
+
+// Sites géologiques remarquables : [nom, lat, lon, âge Ma, type, explication, terme de recherche (optionnel)]
+const SITES=[
+['Gneiss d\'Acasta (Canada)',65.17,-115.55,4030,'o','Les plus vieilles roches datées de la planète, environ 4 milliards d\'années. D\'anciens granites enfouis, chauffés et déformés plusieurs fois, devenus des gneiss rubanés.','Acasta Gneiss'],
+['Ceinture de Nuvvuagittuq (Québec)',58.3,-77.7,3770,'o','Roches volcaniques et sédimentaires d\'un ancien fond marin, vieilles d\'au moins 3,77 milliards d\'années (un âge de 4,3 milliards est proposé mais débattu).','Nuvvuagittuq Greenstone Belt'],
+['Ceinture d\'Isua (Groenland)',65.2,-49.8,3700,'o','Laves en coussins et sédiments déposés sous l\'eau il y a 3,7 à 3,8 milliards d\'années : la preuve qu\'un océan existait déjà.','Isua Greenstone Belt'],
+['Jack Hills (Australie)',-26.17,116.98,3000,'o','Conglomérats d\'environ 3 milliards d\'années qui renferment des zircons arrachés à des roches disparues, vieux de jusqu\'à 4,4 milliards d\'années : les plus anciens minéraux terrestres connus.','Jack Hills'],
+['Montagnes de Barberton (Afrique du Sud)',-25.8,31.0,3500,'o','Ceinture de roches vertes : laves très chaudes (komatiites) et sédiments de l\'Archéen, témoins d\'une Terre au manteau plus chaud qu\'aujourd\'hui.','Barberton Greenstone Belt'],
+['Stromatolithes du Pilbara (Australie)',-21.1,119.4,3450,'f','Feuillets bombés construits couche après couche par des tapis de microbes, il y a environ 3,45 milliards d\'années : parmi les plus anciennes traces de vie.','Strelley Pool stromatolites'],
+['Fers rubanés de Karijini (Australie)',-22.4,118.3,2500,'s','Alternance de couches rouges riches en fer et de silice, déposées dans la mer quand l\'oxygène produit par les microbes a fait précipiter le fer dissous.','Karijini banded iron formation'],
+['Complexe du Bushveld (Afrique du Sud)',-25.0,29.5,2055,'v','La plus grande intrusion stratifiée connue : une immense chambre magmatique qui a cristallisé couche par couche, concentrant platine et chrome.','Bushveld Igneous Complex'],
+['Dôme de Vredefort (Afrique du Sud)',-27.0,27.5,2020,'i','Reste érodé du plus grand cratère d\'impact connu, formé il y a environ 2 milliards d\'années. Les couches redressées en anneaux marquent le rebond central.','Vredefort Dome'],
+['Bassin de Sudbury (Canada)',46.6,-81.2,1850,'i','Cratère d\'impact déformé en ellipse par les plissements ultérieurs. La nappe de roche fondue par le choc a concentré nickel et cuivre.','Sudbury Basin'],
+['Mont Roraima (Venezuela)',5.14,-60.76,1800,'s','Grès déposés par des fleuves il y a 1,7 à 2 milliards d\'années, restés presque horizontaux. L\'érosion a isolé ces plateaux aux falaises verticales, les tepuys.','Mount Roraima'],
+['Grand Canyon (États-Unis)',36.1,-112.1,1750,'s','Le Colorado a entaillé en quelques millions d\'années un plateau soulevé, dégageant 1 500 m de couches : schistes de 1,75 milliard d\'années au fond, calcaires permiens au sommet.','Grand Canyon geology'],
+['Pain de Sucre (Brésil)',-22.95,-43.16,560,'t','Gneiss formé en profondeur lors de la collision qui a soudé le Gondwana, puis mis à nu : l\'érosion a pelé la roche en dômes lisses.','Sugarloaf Mountain Rio'],
+['Uluru (Australie)',-25.345,131.036,550,'s','Sables grossiers déposés au pied d\'une chaîne disparue il y a 550 millions d\'années, puis redressés à la verticale. Le bloc, plus résistant, est resté en relief.','Uluru'],
+['Mistaken Point (Terre-Neuve)',46.63,-53.19,565,'f','Fond marin profond enseveli par des cendres volcaniques, qui a moulé les premiers grands organismes complexes connus, la faune d\'Édiacara.','Mistaken Point fossils'],
+['Collines d\'Ediacara (Australie)',-31.33,138.57,555,'f','Empreintes d\'organismes à corps mou préservées dans des grès de plage : le site qui a donné son nom à la période de l\'Édiacarien.','Ediacara Hills fossils'],
+['Colonnes de la Léna (Sibérie)',61.1,127.35,520,'s','Calcaires marins du Cambrien découpés en piliers de 100 à 200 m par le gel et le dégel le long du fleuve.','Lena Pillars'],
+['Chengjiang (Chine)',24.67,102.98,518,'f','Boues fines qui ont enseveli brutalement une faune marine du Cambrien, conservant jusqu\'aux parties molles des premiers animaux.','Chengjiang fossils'],
+['Schistes de Burgess (Canada)',51.44,-116.47,508,'f','Coulées de boue au pied d\'un récif sous-marin, qui ont piégé des animaux du Cambrien. La surrection des Rocheuses les a portés à 2 300 m.','Burgess Shale'],
+['Wadi Rum (Jordanie)',29.57,35.42,500,'s','Grès du Cambrien et de l\'Ordovicien posés sur un socle de granite, découpés en massifs par les failles liées à l\'ouverture de la mer Rouge.','Wadi Rum'],
+['Tassili n\'Ajjer (Algérie)',25.7,8.2,450,'s','Grès de l\'Ordovicien, en partie déposés par les glaciers qui couvraient alors le Sahara, situé près du pôle Sud. L\'érosion en a fait des forêts de pierre.','Tassili n\'Ajjer'],
+['Montagne de la Table (Afrique du Sud)',-33.96,18.41,450,'s','Épais grès de l\'Ordovicien resté horizontal, posé sur du granite et des schistes plus anciens.','Table Mountain geology'],
+['Chevauchement de Moine (Écosse)',58.03,-5.07,430,'t','À Knockan Crag, des roches anciennes reposent sur des roches plus jeunes : elles ont glissé sur des dizaines de kilomètres lors de la collision calédonienne.','Knockan Crag Moine Thrust'],
+['Chutes du Niagara (Canada / États-Unis)',43.08,-79.07,430,'s','Une dalle dure de dolomie silurienne surmonte des schistes tendres. Depuis la fin de la dernière glaciation, la chute a reculé d\'environ 11 km.','Niagara Falls geology'],
+['Silex de Rhynie (Écosse)',57.34,-2.84,407,'f','Des sources chaudes ont pétrifié sur place un marécage du Dévonien : plantes, champignons et arthropodes parmi les premiers écosystèmes terrestres.','Rhynie chert'],
+['Great Glen et loch Ness (Écosse)',57.3,-4.45,400,'t','Grande faille de coulissement née de la collision calédonienne. La roche broyée, plus fragile, a été surcreusée par les glaciers.','Great Glen Fault'],
+['Zhangjiajie (Chine)',29.32,110.43,380,'s','Grès quartzeux du Dévonien fracturé verticalement. L\'eau et le gel ont élargi les fractures jusqu\'à isoler des milliers de piliers.','Zhangjiajie sandstone pillars'],
+['Récif de Windjana (Australie)',-17.42,124.95,375,'s','Barrière de récif du Dévonien, construite par des éponges et des microbes, aujourd\'hui dressée en falaise de calcaire.','Windjana Gorge'],
+['Siccar Point (Écosse)',55.93,-2.30,370,'s','Des couches verticales de 435 millions d\'années sont recouvertes de grès rouges inclinés de 370 millions d\'années. En 1788, James Hutton y a compris l\'immensité du temps géologique.','Siccar Point'],
+['Guilin (Chine)',24.9,110.45,370,'k','Calcaires marins du Dévonien dissous par les pluies tropicales : il ne reste que des tours isolées dans la plaine.','Guilin karst'],
+['Plis des Appalaches (États-Unis)',39.72,-78.28,300,'t','À Sideling Hill, une tranchée routière montre des couches plissées lors de la collision de l\'Afrique et de l\'Amérique du Nord, qui a formé la Pangée.','Sideling Hill road cut'],
+['Hohneck (Vosges)',48.04,7.02,330,'t','Granites nés en profondeur dans la chaîne varisque. Bien plus tard, les glaciers du Quaternaire ont creusé les cirques du versant alsacien.','Hohneck Vosges'],
+['Baie d\'Along (Viêt Nam)',20.9,107.1,330,'k','Épais calcaires du Carbonifère et du Permien, dissous en tours puis envahis par la mer à la fin de la dernière glaciation.','Ha Long Bay'],
+['Burren (Irlande)',53.0,-9.1,330,'k','Dalle de calcaire carbonifère décapée par les glaciers, puis creusée de rainures par la pluie.','The Burren limestone pavement'],
+['Falaises de Joggins (Canada)',45.7,-64.45,310,'f','Forêt houillère du Carbonifère ensevelie par les crues : des troncs fossiles debout et les plus anciens reptiles connus.','Joggins Fossil Cliffs'],
+['Granite rose de Ploumanac\'h (Bretagne)',48.83,-3.48,300,'v','Magma cristallisé lentement en profondeur à la fin de la chaîne varisque. L\'altération le long des fissures a arrondi les blocs.','Ploumanac\'h granite rose'],
+['Stries glaciaires de Nooitgedacht (Afrique du Sud)',-28.58,24.62,300,'g','Roche polie et rayée par les glaciers du Gondwana, quand l\'Afrique australe se trouvait près du pôle Sud.','Nooitgedacht glacial pavements'],
+['Hallett Cove (Australie)',-35.07,138.5,290,'g','Stries et blocs abandonnés par la calotte glaciaire du Permien : l\'Australie était alors soudée à l\'Antarctique.','Hallett Cove glacial pavement'],
+['Monument Valley (États-Unis)',36.98,-110.1,280,'s','Dunes et plaines côtières du Permien devenues grès. Le soulèvement du plateau du Colorado puis l\'érosion n\'ont laissé que des buttes témoins.','Monument Valley'],
+['El Capitan, monts Guadalupe (États-Unis)',31.89,-104.86,260,'s','Front d\'un grand récif du Permien bâti par des éponges et des algues, exhumé par le soulèvement de la région.','Guadalupe Mountains El Capitan reef'],
+['Trapps de Sibérie, plateau de Poutorana',69.0,94.0,252,'v','Empilement de coulées de basalte émises en moins d\'un million d\'années. Cet épisode coïncide avec la plus grande extinction de masse, à la fin du Permien.','Putorana Plateau'],
+['Grès des Vosges, rocher de Dabo',48.65,7.24,248,'s','Sables rouges déposés au début du Trias par des fleuves en tresses sous un climat aride, cimentés en grès puis découpés en buttes.','Rocher de Dabo'],
+['Dolomites (Italie)',46.4,11.85,235,'s','Récifs et atolls d\'une mer tropicale du Trias, transformés en dolomie puis soulevés par la formation des Alpes.','Dolomites geology'],
+['Ischigualasto, vallée de la Lune (Argentine)',-30.16,-67.84,230,'f','Dépôts de rivières du Trias contenant certains des plus anciens dinosaures connus.','Ischigualasto'],
+['Forêt pétrifiée (Arizona)',34.9,-109.8,215,'f','Troncs du Trias ensevelis par des crues chargées de cendres : la silice a remplacé le bois, cellule par cellule.','Petrified Forest National Park'],
+['Cratère de Manicouagan (Québec)',51.38,-68.7,214,'i','Impact d\'un astéroïde au Trias. Le lac en anneau de 70 km suit la zone fracturée autour du centre soulevé.','Manicouagan crater'],
+['Rochechouart (France)',45.82,0.78,205,'i','Cratère d\'impact de la fin du Trias, entièrement érodé : il ne reste que les brèches, roches broyées et soudées par le choc.','Rochechouart impact structure'],
+['The Wave, grès Navajo (États-Unis)',36.996,-112.006,190,'s','Un immense désert de dunes du Jurassique, pétrifié : les fines lamines sont les couches de sable déposées par le vent.','The Wave Arizona'],
+['Drakensberg (Afrique du Sud)',-29.0,29.3,182,'v','Plus de 1 000 m de coulées de basalte émises lors de la fracture du Gondwana, formant l\'escarpement.','Drakensberg basalt'],
+['Chutes Victoria (Zambie / Zimbabwe)',-17.92,25.86,180,'v','Le Zambèze s\'engouffre dans les fractures d\'un plateau de basalte jurassique. Les gorges en zigzag sont les anciennes positions de la chute.','Victoria Falls geology'],
+['Vallées sèches de McMurdo (Antarctique)',-77.5,162.0,180,'v','Bandes sombres de dolérite injectées dans des grès clairs au Jurassique, pendant la dislocation du Gondwana.','McMurdo Dry Valleys Ferrar dolerite'],
+['Tsingy de Bemaraha (Madagascar)',-18.67,44.75,165,'k','Calcaires jurassiques dissous par l\'eau en lames tranchantes de plusieurs dizaines de mètres.','Tsingy de Bemaraha'],
+['Arches (États-Unis)',38.73,-109.59,165,'s','Grès jurassiques bombés par le sel sous-jacent, fracturés en lames parallèles ; l\'érosion a percé les lames en arches.','Arches National Park'],
+['Solnhofen (Allemagne)',48.89,10.99,150,'f','Boues calcaires très fines de lagunes sans oxygène, qui ont conservé jusqu\'aux plumes de l\'archéoptéryx.','Solnhofen limestone fossils'],
+['Durdle Door, côte jurassique (Angleterre)',50.62,-2.28,150,'s','Couches de calcaire redressées à la verticale par le contrecoup de la formation des Alpes, puis percées par la mer.','Durdle Door'],
+['Gorges du Verdon (France)',43.74,6.33,150,'s','Calcaires de récifs jurassiques entaillés sur 700 m par la rivière, alimentée par les glaciers alpins.','Gorges du Verdon'],
+['Chutes d\'Iguazú (Argentine / Brésil)',-25.69,-54.44,132,'v','Coulées de basalte du Paraná, émises juste avant l\'ouverture de l\'Atlantique Sud. Chaque marche de la chute correspond à une coulée.','Iguazu Falls'],
+['Pont d\'Arc (Ardèche)',44.38,4.42,125,'k','Arche percée par l\'Ardèche dans les calcaires de récifs du Crétacé, en recoupant un de ses méandres.','Pont d\'Arc'],
+['Structure de Richat (Mauritanie)',21.12,-11.4,100,'t','Dôme soulevé par une montée de magma au Crétacé, puis raboté : l\'érosion a dégagé les couches en anneaux concentriques.','Richat Structure'],
+['Demi-Dôme, Yosemite (États-Unis)',37.74,-119.57,100,'g','Granite cristallisé sous une chaîne volcanique du Crétacé, puis mis à nu. Les glaciers ont élargi la vallée et raboté les parois.','Half Dome Yosemite'],
+['Ophiolite d\'Oman',23.1,57.9,95,'t','Un morceau de fond océanique et de manteau, poussé sur le continent au Crétacé au lieu de plonger dessous.','Samail Ophiolite'],
+['Falaises d\'Étretat (France)',49.707,0.205,90,'s','Craie formée par l\'accumulation de squelettes d\'algues microscopiques dans la mer du Crétacé ; les lits de silex soulignent les couches.','Falaises d\'Étretat'],
+['Parc des dinosaures (Alberta)',50.76,-111.5,75,'f','Plaine côtière du Crétacé où les crues ont enseveli des dizaines d\'espèces de dinosaures, dégagées aujourd\'hui par le ravinement.','Dinosaur Provincial Park'],
+['Cal Orck\'o (Bolivie)',-19.0,-65.24,68,'f','Des milliers d\'empreintes de dinosaures laissées sur la rive d\'un lac, redressées presque à la verticale par la formation des Andes.','Cal Orcko'],
+['Trapps du Deccan (Inde)',17.92,73.66,66,'v','Coulées de basalte empilées sur plus de 2 000 m, émises quand l\'Inde est passée au-dessus du point chaud de la Réunion, à l\'époque de l\'extinction des dinosaures.','Deccan Traps'],
+['Cratère de Chicxulub (Mexique)',21.3,-89.5,66,'i','L\'impact associé à l\'extinction des dinosaures. Enfoui, il se devine par l\'anneau de cénotes qui suit son bord.','Chicxulub crater cenotes'],
+['Stevns Klint (Danemark)',55.28,12.44,66,'s','Une mince couche d\'argile sombre, riche en iridium, sépare la craie du Crétacé des calcaires qui suivent : la trace de l\'impact.','Stevns Klint'],
+['Chaussée des Géants (Irlande du Nord)',55.24,-6.51,60,'v','Coulée de basalte émise à l\'ouverture de l\'Atlantique Nord. En refroidissant lentement, la lave s\'est contractée en colonnes à six côtés.','Giant\'s Causeway'],
+['Devils Tower (États-Unis)',44.59,-104.715,50,'v','Magma monté dans les sédiments il y a environ 50 millions d\'années et refroidi en colonnes, puis dégagé par l\'érosion.','Devils Tower'],
+['Everest (Népal / Chine)',27.99,86.93,50,'t','Né de la collision de l\'Inde et de l\'Asie. Son sommet est fait de calcaires marins de l\'Ordovicien, contenant des fossiles.','Mount Everest geology'],
+['Bryce Canyon (États-Unis)',37.6,-112.17,50,'s','Calcaires d\'un lac de l\'Éocène, découpés en cheminées de fées par le gel plus de 200 nuits par an.','Bryce Canyon hoodoos'],
+['Fosse de Messel (Allemagne)',49.92,8.75,47,'f','Lac de cratère volcanique dont le fond sans oxygène a conservé mammifères, oiseaux et insectes avec poils, plumes et couleurs.','Messel Pit fossils'],
+['Cirque de Gavarnie (Pyrénées)',42.69,-0.01,40,'t','Empilement de nappes de calcaires poussées vers le sud lors de la formation des Pyrénées, puis creusé en amphithéâtre par les glaciers.','Cirque de Gavarnie'],
+['Wadi al-Hitan (Égypte)',29.27,30.03,40,'f','Squelettes de baleines primitives, encore pourvues de petites pattes arrière, dans les sédiments d\'une mer peu profonde de l\'Éocène.','Wadi al-Hitan'],
+['Cervin (Suisse / Italie)',45.976,7.658,35,'t','Sa pyramide sommitale est faite de roches venues de la plaque africaine, charriées par-dessus d\'anciens fonds océaniques, puis taillée par les glaciers.','Matterhorn geology'],
+['Chevauchement de Glaris (Suisse)',46.9,9.2,30,'t','Une ligne nette dans la montagne : des roches de 250 à 300 millions d\'années reposent sur des roches de 35 à 50 millions d\'années, après un déplacement de plusieurs dizaines de kilomètres.','Glarus thrust'],
+['Dépression de l\'Afar (Éthiopie)',12.0,41.0,30,'t','Point de rencontre de trois rifts. La croûte s\'y étire et s\'amincit : un océan est en train de naître.','Afar Depression'],
+['Faille de San Andreas (Californie)',35.27,-119.83,28,'t','Limite coulissante entre les plaques Pacifique et Amérique du Nord. Dans la plaine de Carrizo, les ruisseaux sont décalés par les séismes successifs.','San Andreas Fault Carrizo Plain'],
+['Lac Baïkal (Russie)',53.5,108.0,25,'t','Fossé d\'effondrement d\'un rift continental actif : le lac le plus profond et le plus ancien du monde.','Lake Baikal rift'],
+['Mer Morte, faille du Levant',31.5,35.5,18,'t','Bassin ouvert le long de la faille qui fait coulisser l\'Arabie vers le nord : le point émergé le plus bas des continents.','Dead Sea Transform'],
+['Kaiserstuhl (fossé rhénan)',48.1,7.67,16,'v','Volcan du Miocène né dans le fossé d\'effondrement du Rhin, entre les Vosges et la Forêt-Noire.','Kaiserstuhl'],
+['Cratère du Ries (Allemagne)',48.88,10.57,15,'i','Cratère d\'impact de 24 km. La ville de Nördlingen est bâtie dans le cratère, avec une roche née du choc.','Nördlinger Ries'],
+['Torres del Paine (Chili)',-50.94,-73.0,12,'v','Granite clair injecté il y a 12 millions d\'années dans des sédiments sombres, puis dégagé par les glaciers.','Torres del Paine geology'],
+['Plis du Zagros (Iran)',30.5,51.0,10,'t','Couches plissées en longues voûtes régulières par la collision de l\'Arabie et de l\'Eurasie, toujours en cours.','Zagros fold belt'],
+['Cappadoce (Turquie)',38.65,34.85,8,'v','Épaisses nappes de cendres volcaniques soudées, ravinées en cheminées de fées coiffées de blocs plus durs.','Cappadocia fairy chimneys'],
+['Alpes du Sud, faille Alpine (Nouvelle-Zélande)',-43.6,170.1,5,'t','Chaîne soulevée le long de la faille qui sépare les plaques Pacifique et Australie ; l\'érosion l\'use presque aussi vite qu\'elle monte.','Alpine Fault New Zealand'],
+['Kilimandjaro (Tanzanie)',-3.07,37.35,2,'v','Trois volcans emboîtés, nés sur le rift est-africain.','Mount Kilimanjaro'],
+['Geirangerfjord (Norvège)',62.1,7.09,2,'g','Vallée surcreusée par les glaciers du Quaternaire bien en dessous du niveau de la mer, puis envahie par elle.','Geirangerfjord'],
+['Gorge d\'Olduvai (Tanzanie)',-2.99,35.35,1.8,'f','Dépôts de lac et cendres volcaniques du rift, entaillés par une rivière : outils et restes d\'hominines sur près de 2 millions d\'années.','Olduvai Gorge'],
+['Yellowstone (États-Unis)',44.43,-110.59,0.64,'v','Caldeira effondrée lors d\'une éruption géante il y a 640 000 ans, au-dessus d\'un point chaud ; geysers et sources en sont la suite.','Yellowstone Caldera'],
+['Piton de la Fournaise (La Réunion)',-21.24,55.71,0.5,'v','Volcan bouclier alimenté par le point chaud qui avait produit les trapps du Deccan 66 millions d\'années plus tôt.','Piton de la Fournaise'],
+['Kīlauea (Hawaï)',19.41,-155.29,0.3,'v','Volcan actif au-dessus du point chaud d\'Hawaï ; la plaque Pacifique qui défile dessus a aligné les îles de la plus jeune à la plus ancienne.','Kilauea'],
+['Lac Toba (Sumatra)',2.68,98.88,0.074,'v','Caldeira de 100 km laissée par l\'une des plus grandes éruptions connues, il y a environ 74 000 ans.','Lake Toba'],
+['Meteor Crater (Arizona)',35.027,-111.022,0.05,'i','Cratère de 1,2 km creusé il y a environ 50 000 ans par une météorite de fer d\'une cinquantaine de mètres.','Meteor Crater'],
+['Chaîne des Puys (Auvergne)',45.77,2.96,0.05,'v','Environ 80 volcans alignés le long d\'une faille, nés entre 95 000 et 8 400 ans avant aujourd\'hui.','Chaîne des Puys'],
+['Salar d\'Uyuni (Bolivie)',-20.13,-67.49,0.03,'s','Croûte de sel laissée par l\'évaporation de grands lacs de l\'Altiplano à la fin de la dernière glaciation.','Salar de Uyuni'],
+['Crater Lake (États-Unis)',42.94,-122.1,0.0077,'v','Le volcan Mazama s\'est effondré sur sa chambre vidée il y a 7 700 ans ; la caldeira s\'est remplie d\'eau.','Crater Lake'],
+['Santorin (Grèce)',36.4,25.4,0.0036,'v','Caldeira envahie par la mer après l\'éruption de l\'âge du bronze, vers 1600 avant notre ère.','Santorini caldera'],
+['Thingvellir (Islande)',64.26,-21.12,0.009,'t','La dorsale médio-atlantique à l\'air libre : les plaques Amérique du Nord et Eurasie s\'y écartent d\'environ 2 cm par an.','Þingvellir rift'],
+['Stromatolithes de Shark Bay (Australie)',-26.4,114.15,0.002,'f','Des tapis de microbes y construisent encore des dômes de calcaire, comme il y a 3,5 milliards d\'années.','Shark Bay stromatolites'],
+];
+
+// ===================== NOYAU : maths, rasters, reconstructions =====================
+const D2R = Math.PI/180, R2D = 180/Math.PI;
+const V = {
+  ll(lat, lon){ const a=lat*D2R,b=lon*D2R; return [Math.cos(a)*Math.cos(b), Math.cos(a)*Math.sin(b), Math.sin(a)]; },
+  toLL(v){ return [Math.asin(Math.max(-1,Math.min(1,v[2])))*R2D, Math.atan2(v[1],v[0])*R2D]; },
+  dot(a,b){ return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; },
+  cross(a,b){ return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; },
+  norm(a){ const l=Math.hypot(a[0],a[1],a[2])||1; return [a[0]/l,a[1]/l,a[2]/l]; },
+  add(a,b){ return [a[0]+b[0],a[1]+b[1],a[2]+b[2]]; },
+  sub(a,b){ return [a[0]-b[0],a[1]-b[1],a[2]-b[2]]; },
+  mul(a,s){ return [a[0]*s,a[1]*s,a[2]*s]; },
+};
+// Quaternions [w,x,y,z]
+const Q = {
+  id(){ return [1,0,0,0]; },
+  axisAngle(ax, ang){ const s=Math.sin(ang/2); const a=V.norm(ax); return [Math.cos(ang/2), a[0]*s, a[1]*s, a[2]*s]; },
+  mul(a,b){ return [a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3], a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2], a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1], a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]]; },
+  conj(a){ return [a[0],-a[1],-a[2],-a[3]]; },
+  normalize(a){ const l=Math.hypot(a[0],a[1],a[2],a[3])||1; return a.map(x=>x/l); },
+  rot(q,v){ const p=Q.mul(Q.mul(q,[0,v[0],v[1],v[2]]),Q.conj(q)); return [p[1],p[2],p[3]]; },
+  slerp(a,b,t){ let d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3]; let bb=b; if(d<0){d=-d; bb=b.map(x=>-x);} if(d>0.9995){ return Q.normalize(a.map((x,i)=>x+(bb[i]-x)*t)); } const th=Math.acos(d), s=Math.sin(th); const wa=Math.sin((1-t)*th)/s, wb=Math.sin(t*th)/s; return a.map((x,i)=>x*wa+bb[i]*wb); },
+  fromMat(m){ // m row-major 3x3 [[..],[..],[..]]
+    const t=m[0][0]+m[1][1]+m[2][2]; let w,x,y,z;
+    if(t>0){ const s=Math.sqrt(t+1)*2; w=0.25*s; x=(m[2][1]-m[1][2])/s; y=(m[0][2]-m[2][0])/s; z=(m[1][0]-m[0][1])/s; }
+    else if(m[0][0]>m[1][1]&&m[0][0]>m[2][2]){ const s=Math.sqrt(1+m[0][0]-m[1][1]-m[2][2])*2; w=(m[2][1]-m[1][2])/s; x=0.25*s; y=(m[0][1]+m[1][0])/s; z=(m[0][2]+m[2][0])/s; }
+    else if(m[1][1]>m[2][2]){ const s=Math.sqrt(1+m[1][1]-m[0][0]-m[2][2])*2; w=(m[0][2]-m[2][0])/s; x=(m[0][1]+m[1][0])/s; y=0.25*s; z=(m[1][2]+m[2][1])/s; }
+    else { const s=Math.sqrt(1+m[2][2]-m[0][0]-m[1][1])*2; w=(m[1][0]-m[0][1])/s; x=(m[0][2]+m[2][0])/s; y=(m[1][2]+m[2][1])/s; z=0.25*s; }
+    return Q.normalize([w,x,y,z]);
+  },
+  toMat(q){ const [w,x,y,z]=q; return [1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y), 2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x), 2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)]; },
+  angle(q){ return 2*Math.acos(Math.min(1,Math.abs(q[0]))); },
+};
+
+// Kabsch / Horn : rotation q minimisant Σ|q a_i − b_i|²
+function horn(A, B){
+  let S=[[0,0,0],[0,0,0],[0,0,0]];
+  for(let k=0;k<A.length;k++) for(let i=0;i<3;i++) for(let j=0;j<3;j++) S[i][j]+=A[k][i]*B[k][j];
+  const [Sxx,Sxy,Sxz]=S[0],[Syx,Syy,Syz]=S[1],[Szx,Szy,Szz]=S[2];
+  const N=[[Sxx+Syy+Szz, Syz-Szy, Szx-Sxz, Sxy-Syx],[Syz-Szy, Sxx-Syy-Szz, Sxy+Syx, Szx+Sxz],[Szx-Sxz, Sxy+Syx, -Sxx+Syy-Szz, Syz+Szy],[Sxy-Syx, Szx+Sxz, Syz+Szy, -Sxx-Syy+Szz]];
+  // Jacobi
+  const a=N.map(r=>r.slice()); const v=[[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]];
+  for(let sweep=0;sweep<60;sweep++){
+    let off=0; for(let p=0;p<4;p++)for(let q=p+1;q<4;q++) off+=a[p][q]*a[p][q]; if(off<1e-18) break;
+    for(let p=0;p<4;p++)for(let q=p+1;q<4;q++){ if(Math.abs(a[p][q])<1e-15) continue;
+      const th=(a[q][q]-a[p][p])/(2*a[p][q]); const t=Math.sign(th||1)/(Math.abs(th)+Math.sqrt(th*th+1)); const c=1/Math.sqrt(t*t+1), s=t*c;
+      for(let k=0;k<4;k++){ const akp=a[k][p], akq=a[k][q]; a[k][p]=c*akp-s*akq; a[k][q]=s*akp+c*akq; }
+      for(let k=0;k<4;k++){ const apk=a[p][k], aqk=a[q][k]; a[p][k]=c*apk-s*aqk; a[q][k]=s*apk+c*aqk; }
+      for(let k=0;k<4;k++){ const vkp=v[k][p], vkq=v[k][q]; v[k][p]=c*vkp-s*vkq; v[k][q]=s*vkp+c*vkq; }
+    }
+  }
+  let best=0; for(let i=1;i<4;i++) if(a[i][i]>a[best][best]) best=i;
+  return Q.normalize([v[0][best],v[1][best],v[2][best],v[3][best]]);
+}
+
+// ---------- bruit ----------
+function hash3(x,y,z){ let h=(x*374761393 + y*668265263 + z*2147483647)|0; h=(h^(h>>>13))*1274126177|0; h=h^(h>>>16); return (h>>>0)/4294967295; }
+function vnoise(x,y,z){ const xi=Math.floor(x),yi=Math.floor(y),zi=Math.floor(z); const xf=x-xi,yf=y-yi,zf=z-zi; const u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf),w=zf*zf*(3-2*zf);
+  const c=(a,b,d)=>hash3(xi+a,yi+b,zi+d); const l=(a,b,t)=>a+(b-a)*t;
+  return l(l(l(c(0,0,0),c(1,0,0),u),l(c(0,1,0),c(1,1,0),u),v), l(l(c(0,0,1),c(1,0,1),u),l(c(0,1,1),c(1,1,1),u),v), w); }
+function fbm(p, oct, f){ let s=0,a=0.5,n=0; for(let i=0;i<oct;i++){ s+=a*vnoise(p[0]*f+i*17.1,p[1]*f-i*9.3,p[2]*f+i*3.7); n+=a; a*=0.5; f*=2.03; } return s/n; }
+function ridged(p, oct, f){ let s=0,a=0.5,n=0; for(let i=0;i<oct;i++){ const r=1-Math.abs(2*vnoise(p[0]*f+i*7.7,p[1]*f+i*2.9,p[2]*f-i*5.1)-1); s+=a*r*r; n+=a; a*=0.5; f*=2.1; } return s/n; }
+
+// ---------- rasterisation ----------
+function buildRasters(W, H){
+  const N=W*H;
+  const land=new Uint8Array(N);     // plaque+1
+  const regionR=new Uint8Array(N);  // plaque+1 par région
+  const pIdx=Object.fromEntries(PLATES.map((p,i)=>[p,i]));
+  const fillPoly=(pts, cb)=>{
+    const xs=pts.map(p=>(p[0]+180)/360*W), ys=pts.map(p=>(90-p[1])/180*H); const n=pts.length;
+    let y0=Math.max(0,Math.floor(Math.min(...ys))), y1=Math.min(H-1,Math.ceil(Math.max(...ys)));
+    for(let y=y0;y<=y1;y++){ const yc=y+0.5; const ints=[];
+      for(let i=0,j=n-1;i<n;j=i++){ const yi=ys[i],yj=ys[j]; if((yi>yc)!==(yj>yc)){ ints.push(xs[i]+(yc-yi)/(yj-yi)*(xs[j]-xs[i])); } }
+      ints.sort((a,b)=>a-b);
+      for(let k=0;k+1<ints.length;k+=2){ const xa=Math.max(0,Math.ceil(ints[k]-0.5)), xb=Math.min(W-1,Math.floor(ints[k+1]-0.5)); for(let x=xa;x<=xb;x++) cb(y*W+x); }
+    }
+  };
+  for(let r=REGIONS.length-1;r>=0;r--){ const id=pIdx[REGIONS[r][0]]+1; fillPoly(REGIONS[r][1], i=>{regionR[i]=id;}); }
+  for(const L of LAND){ if(L.hole) continue; const fixed=L.p?pIdx[L.p]+1:0; fillPoly(L.pts, i=>{ land[i]= fixed || regionR[i] || (pIdx.EUR+1); }); }
+  for(const L of LAND){ if(L.hole) fillPoly(L.pts, i=>{land[i]=0;}); }
+  // directions des pixels
+  const dirOf=(x,y)=>V.ll(90-(y+0.5)/H*180, (x+0.5)/W*360-180);
+  // âge de la croûte
+  const age=new Float32Array(N);
+  for(let i=0;i<N;i++) if(land[i]) age[i]=PLATE_DEFAULT_AGE[PLATES[land[i]-1]];
+  for(const pr of PROVINCES){ const [lo,la,a,b,rot,ag]=pr; const cl=Math.max(0.15,Math.cos(la*D2R)); const r=Math.max(a,b);
+    const ya=Math.max(0,Math.floor((90-(la+r))/180*H)), yb=Math.min(H-1,Math.ceil((90-(la-r))/180*H));
+    const dl=r/cl; const xa=Math.floor((lo-dl+180)/360*W), xb=Math.ceil((lo+dl+180)/360*W);
+    const cr=Math.cos(rot*D2R), sr=Math.sin(rot*D2R);
+    for(let y=ya;y<=yb;y++) for(let xx=xa;xx<=xb;xx++){ const x=((xx%W)+W)%W; const i=y*W+x; if(!land[i]) continue;
+      const plon=(xx+0.5)/W*360-180, plat=90-(y+0.5)/H*180; const dx=(plon-lo)*cl, dy=plat-la; const u=dx*cr+dy*sr, v=-dx*sr+dy*cr;
+      if((u/a)**2+(v/b)**2<=0.8+0.55*fbm(V.ll(plat,plon),4,7)) age[i]=Math.max(age[i],ag); }
+  }
+  // distance à la côte & propriétaire (Voronoï) sur grille réduite
+  const w=W>>2, h=H>>2; const dist=new Float32Array(w*h).fill(1e9), own=new Int16Array(w*h).fill(-1); const inl=new Float32Array(w*h).fill(1e9);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){ let c=0,p=0; for(let j=0;j<4;j++)for(let k=0;k<4;k++){ const v=land[(y*4+j)*W+x*4+k]; if(v){c++;p=v;} } if(c>=8){ dist[y*w+x]=0; own[y*w+x]=p-1; } else inl[y*w+x]=0; }
+  const step=180/h;
+  const chamfer=(D,O)=>{ for(let it=0;it<3;it++){ for(let pass=0;pass<2;pass++){ const ys=pass?h-1:0, ye=pass?-1:h, dy=pass?-1:1;
+      for(let y=ys;y!==ye;y+=dy){ const cl=Math.max(0.02,Math.cos((90-(y+0.5)*step)*D2R)); const xs=pass?w-1:0, xe=pass?-1:w, dx=pass?-1:1;
+        for(let x=xs;x!==xe;x+=dx){ const i=y*w+x; let best=D[i], bo=O?O[i]:0;
+          const tryN=(xx,yy,c)=>{ if(yy<0||yy>=h) return; const j=yy*w+((xx+w)%w); const v=D[j]+c; if(v<best){best=v; if(O) bo=O[j];} };
+          tryN(x-dx,y,cl*step); tryN(x,y-dy,step); tryN(x-dx,y-dy,Math.hypot(cl,1)*step); tryN(x+dx,y-dy,Math.hypot(cl,1)*step);
+          D[i]=best; if(O) O[i]=bo; } } } } };
+  chamfer(dist, own); chamfer(inl, null);
+  // texA : R plaque, G code âge, B distance à la côte (intérieur), A propriétaire
+  const texA=new Uint8Array(N*4), texO1=new Uint8Array(N*4), texO2=new Uint8Array(N*4);
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const i=y*W+x; const j=(y>>2)*w+(x>>2);
+    texA[i*4]=land[i]; texA[i*4+1]=land[i]?Math.min(255,Math.round(Math.sqrt(age[i]/4600)*255)):0;
+    texA[i*4+2]=Math.min(255,Math.round(Math.min(inl[j],12)/12*255));
+    texA[i*4+3]=own[j]+1;
+  }
+  // orogènes : 4 emplacements
+  const slots=new Float32Array(N*8); // (id,score) x4
+  OROGENS.forEach((o,oi)=>{
+    const hmax=Math.max(...o.k.map(k=>k[1]));
+    let pts=o.pts, cx, cy;
+    if(o.ty==='p'||o.ty==='v'){ pts=[o.c]; }
+    const lats=pts.map(p=>p[1]); const ext=(o.ty==='r'||o.ty==='t')?o.w*1.2:Math.max(o.a,o.b||o.a)*1.15;
+    const la0=Math.min(...lats)-ext, la1=Math.max(...lats)+ext;
+    const ya=Math.max(0,Math.floor((90-la1)/180*H)), yb=Math.min(H-1,Math.ceil((90-la0)/180*H));
+    const lons=pts.map(p=>p[0]); let lo0=Math.min(...lons), lo1=Math.max(...lons); const wrap=(lo1-lo0)>180;
+    const clmin=Math.max(0.05,Math.min(Math.cos(la0*D2R),Math.cos(la1*D2R))); const dl=ext/clmin;
+    let xa,xb; if(wrap||Math.abs(la0)>78||Math.abs(la1)>78){xa=0;xb=W-1;} else { xa=Math.floor((lo0-dl+180)/360*W); xb=Math.ceil((lo1+dl+180)/360*W); }
+    const P3=pts.map(p=>V.ll(p[1],p[0]));
+    const pl=PLATES.indexOf(o.pl)+1;
+    for(let y=ya;y<=yb;y++) for(let xx=xa;xx<=xb;xx++){ const x=((xx%W)+W)%W; const i=y*W+x;
+      const isOcean=o.ty==='t';
+      if(!isOcean && land[i]!==pl) continue;
+      if(isOcean && land[i]) continue;
+      const d=dirOf(x,y); let inten=0;
+      if(o.ty==='r'||o.ty==='t'){ let md=1e9; for(let s=0;s+1<P3.length;s++){ md=Math.min(md, arcDist(d,P3[s],P3[s+1])); } md*=R2D; const u=md/o.w; if(u<1){ inten=Math.cos(u*Math.PI/2)**2; } }
+      else if(o.ty==='p'){ const cl=Math.cos(o.c[1]*D2R); const plat=90-(y+0.5)/H*180, plon=(xx+0.5)/W*360-180; let dlon=plon-o.c[0]; dlon=((dlon+540)%360)-180; const dx=dlon*cl, dy=plat-o.c[1]; const cr=Math.cos(o.rot*D2R), sr=Math.sin(o.rot*D2R); const u=dx*cr+dy*sr, v=-dx*sr+dy*cr; const r=Math.sqrt((u/o.a)**2+(v/o.b)**2)/(0.75+0.5*fbm(V.ll(plat,plon),4,9)); if(r<1){ inten=r<0.3?1:Math.cos((r-0.3)/0.7*Math.PI/2)**2; } }
+      else if(o.ty==='v'){ const md=Math.acos(Math.min(1,V.dot(d,P3[0])))*R2D; const u=md/o.a; if(u<1) inten=Math.pow(1-u,1.6); }
+      if(inten<=0.004) continue;
+      // relief : bruit de crêtes (cuit dans le repère de la plaque)
+      const val=inten; const score=val*hmax;
+      // insérer dans les emplacements
+      let minK=0; for(let k=1;k<4;k++) if(slots[i*8+k*2+1]<slots[i*8+minK*2+1]) minK=k;
+      if(score>slots[i*8+minK*2+1]){ slots[i*8+minK*2]=oi+1; slots[i*8+minK*2+1]=score; slotsV[i*4+minK]=val; }
+    }
+  });
+  for(let i=0;i<N;i++){ for(let k=0;k<4;k++){ const T=k<2?texO1:texO2; const kk=k%2; T[i*4+kk*2]=slots[i*8+k*2]; T[i*4+kk*2+1]=Math.round(Math.min(1,slotsV[i*4+k])*255); } }
+  return {W,H,texA,texO1,texO2,land,age};
+}
+let slotsV=null;
+function arcDist(p,a,b){ // distance angulaire point – arc de grand cercle
+  const n=V.cross(a,b); const nl=Math.hypot(...n); if(nl<1e-9) return Math.acos(Math.min(1,V.dot(p,a)));
+  const nn=V.mul(n,1/nl); const s=V.dot(p,nn); const proj=V.norm(V.sub(p,V.mul(nn,s)));
+  // proj sur l'arc ?
+  const c1=V.dot(V.cross(a,proj),nn), c2=V.dot(V.cross(proj,b),nn);
+  if(c1>=0&&c2>=0) return Math.asin(Math.min(1,Math.abs(s)));
+  return Math.min(Math.acos(Math.min(1,V.dot(p,a))), Math.acos(Math.min(1,V.dot(p,b))));
+}
+function rasters(W,H){ slotsV=new Float32Array(W*H*4); return buildRasters(W,H); }
+
+// ---------- centroïdes ----------
+function centroids(R){ const {W,H,land}=R; const acc=PLATES.map(()=>[0,0,0]);
+  for(let y=0;y<H;y+=2){ const lat=90-(y+0.5)/H*180; const cl=Math.cos(lat*D2R); for(let x=0;x<W;x+=2){ const p=land[y*W+x]; if(!p) continue; const d=V.ll(lat,(x+0.5)/W*360-180); const a=acc[p-1]; a[0]+=d[0]*cl;a[1]+=d[1]*cl;a[2]+=d[2]*cl; } }
+  return acc.map(a=>V.norm(a)); }
+
+// ---------- reconstructions ----------
+function frameAt(c){ let e=V.cross([0,0,1],c); if(Math.hypot(...e)<1e-6) e=[0,1,0]; e=V.norm(e); const n=V.cross(c,e); return {e,n}; }
+function qFromCH(c0, lat, lon, h){ // rotation : centroïde actuel c0 -> (lat,lon), cap h (° horaire)
+  const c1=V.ll(lat,lon); const f0=frameAt(c0), f1=frameAt(c1); const ch=Math.cos(h*D2R), sh=Math.sin(h*D2R);
+  const n1=V.add(V.mul(f1.n,ch),V.mul(f1.e,sh)), e1=V.sub(V.mul(f1.e,ch),V.mul(f1.n,sh));
+  // R = [e1 n1 c1] [e0 n0 c0]^T
+  const B=[e1,n1,c1], A=[f0.e,f0.n,c0]; const m=[[0,0,0],[0,0,0],[0,0,0]];
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++){ let s=0; for(let k=0;k<3;k++) s+=B[k][i]*A[k][j]; m[i][j]=s; }
+  return Q.fromMat(m);
+}
+function describe(q, c0){ const c1=Q.rot(q,c0); const f0=frameAt(c0), f1=frameAt(c1); const n=Q.rot(q,f0.n); const [la,lo]=V.toLL(c1); return [la,lo,Math.atan2(V.dot(n,f1.e),V.dot(n,f1.n))*R2D]; }
+
+// Paires conjuguées pour l'ajustement Pangée/Gondwana (dans le repère de l'Afrique actuelle).
+// [enfant, [[latE,lonE, parent, latP,lonP], ...]]
+const PANGEA_PAIRS = [
+ ['SAM',[[6.8,-58,'AFR',8.5,-13.2],[-1,-48,'AFR',4.8,-8],[-3.7,-38.5,'AFR',5.2,-1],[-5.5,-35.2,'AFR',2.5,9.2],[-13,-38.5,'AFR',-1.5,9],[-23,-43,'AFR',-12,13.5],[-30,-50.5,'AFR',-22,14],[-35,-54,'AFR',-29,16.3]]],
+ ['NAM',[[44.5,-63.5,'AFR',34,-7.5],[40.5,-73.5,'AFR',30.5,-10],[35.2,-75.5,'AFR',24,-15.5],[31,-81,'AFR',19.5,-16.5],[25.5,-80.2,'AFR',12.5,-17],[47,-53,'AFR',36,-6]]],
+ ['GRL',[[61,-48.5,'NAM',56,-61],[64,-52,'NAM',60.5,-64.5],[69,-53,'NAM',66.5,-62],[76,-68,'NAM',74,-78],[60,-44,'NAM',54.5,-57]]],
+ ['EUR',[[62,5,'GRL',69.5,-23],[66.5,12.5,'GRL',73.5,-21],[70,19,'GRL',77,-18.5],[78,14,'GRL',81,-14],[58,-5,'GRL',65,-37],[43,-9.2,'NAM',46.5,-48.5],[37,-9,'NAM',43.5,-51],[36.2,-6,'AFR',34.5,-6.5]]],
+ ['ARA',[[12.8,45,'AFR',10.4,45],[14.5,49,'AFR',11.3,49.5],[21.5,39.2,'AFR',19.6,37.2],[27.5,35.5,'AFR',26.5,34],[12.6,43.4,'AFR',11.8,42.9]]],
+ ['MAD',[[-12,49.3,'AFR',1,46],[-15.5,46.2,'AFR',-2,41.5],[-22,43.3,'AFR',-7.5,39.5],[-25.3,45.5,'AFR',-10.5,40.3]]],
+ ['ANT',[[-70.5,5,'AFR',-34.5,26],[-70,20,'AFR',-29,32],[-69,35,'AFR',-20,35.5],[-75,-25,'AFR',-35,19],[-68,45,'MAD',-25.5,46]]],
+ ['IND',[[8.5,77,'MAD',-24,47.5],[12,75,'MAD',-18.5,49.3],[15.5,73.8,'MAD',-14,50.2],[19.5,85.5,'ANT',-69,76],[16,82,'ANT',-66.5,57],[6,81,'ANT',-69.5,39]]],
+ ['AUS',[[-35,117,'ANT',-66.3,110],[-32.5,130,'ANT',-66.5,127],[-38.5,142,'ANT',-67,145],[-43.5,146.5,'ANT',-71,163],[-34,115.2,'ANT',-65.5,100]]],
+ ['ZEA',[[-46.5,168,'ANT',-77,-155],[-41,174,'ANT',-74,-135],[-35,173,'AUS',-28,154]]],
+ ['CIM',[[33,50,'ARA',30,47.5],[36.8,40,'ARA',35.8,40.5],[37,57,'ARA',25,58.5],[38,72,'ARA',18,60]]],
+];
+function fitPangea(){ const F={AFR:Q.id()};
+  for(const [ch,prs] of PANGEA_PAIRS){ const A=[],B=[]; for(const [la,lo,par,lp,lop] of prs){ A.push(V.ll(la,lo)); B.push(Q.rot(F[par],V.ll(lp,lop))); } F[ch]=horn(A,B); }
+  return F; }
+
+function pushQ(cPar, bearing, deg){ // rotation (repère parent) déplaçant le point cPar de deg° dans la direction bearing
+  const f=frameAt(cPar); const b=bearing*D2R; const t=V.add(V.mul(f.n,Math.cos(b)),V.mul(f.e,Math.sin(b)));
+  return Q.axisAngle(V.cross(cPar,t), deg*D2R); }
+
+function evalConfig(specs, C, F){ // specs : {plate: spec} -> {plate: quaternion absolu}
+  const out={};
+  const get=(p)=>{ if(out[p]) return out[p]; const s=specs[p]; if(!s) throw new Error('spec manquante '+p);
+    let q;
+    if(s==='I') q=Q.id();
+    else if(s.d){ const [la,lo]=V.toLL(C[p]); q=qFromCH(C[p], la+s.d[0], lo+s.d[1], s.d[2]||0); }
+    else if(s.c){ q=qFromCH(C[p], s.c[0], s.c[1], s.h||0); }
+    else if(s.par){ const qp=get(s.par); let rel=Q.id();
+      if(s.fit){ rel=Q.mul(Q.conj(F[s.par]),F[p]); if(s.o) rel=Q.slerp(rel,Q.id(),s.o); }
+      if(s.push){ const cRel=Q.rot(rel,C[p]); rel=Q.mul(pushQ(cRel,s.push[1],s.push[0]),rel); }
+      if(s.spin){ const cRel=Q.rot(rel,C[p]); rel=Q.mul(Q.axisAngle(cRel,-s.spin*D2R),rel); }
+      q=Q.mul(qp,rel); }
+    else throw new Error('spec invalide '+p+JSON.stringify(s));
+    out[p]=q; return q; };
+  for(const p of PLATES) get(p);
+  return out;
+}
+
+function interpTable(tab, t){ // tab: [[t, v]...] âges décroissants ou croissants
+  const s=tab.slice().sort((a,b)=>a[0]-b[0]);
+  if(t<=s[0][0]) return s[0][1]; if(t>=s[s.length-1][0]) return s[s.length-1][1];
+  for(let i=0;i+1<s.length;i++){ if(t>=s[i][0]&&t<=s[i+1][0]){ const u=(t-s[i][0])/(s[i+1][0]-s[i][0]); return s[i][1]+(s[i+1][1]-s[i][1])*u; } }
+  return 0; }
+
+if(typeof module!=='undefined') module.exports={V,Q,horn,rasters,centroids,qFromCH,describe,fitPangea,evalConfig,interpTable,pushQ,frameAt,fbm,ridged,D2R,R2D};
+
+// ===================== MOTEUR WebGL2 (v3 : chargement progressif, atmosphère, nuages) =====================
+const GLSL_COMMON = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray;
+const float PI=3.14159265358979;
+vec3 dirOf(vec2 xy, vec2 size){ float lon=(xy.x/size.x)*2.*PI-PI; float lat=PI*.5-(xy.y/size.y)*PI; return vec3(cos(lat)*cos(lon),cos(lat)*sin(lon),sin(lat)); }
+float hash(vec3 p){ p=fract(p*0.3183099+vec3(.1,.2,.3)); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float vnoise(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
+ return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+            mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z); }
+// bruit de valeur avec dérivées analytiques : (valeur, d/dx, d/dy, d/dz)
+vec4 noised(vec3 x){ vec3 i=floor(x), f=fract(x); vec3 u=f*f*(3.-2.*f), du=6.*f*(1.-f);
+  float a=hash(i),b=hash(i+vec3(1,0,0)),c=hash(i+vec3(0,1,0)),d=hash(i+vec3(1,1,0)),e=hash(i+vec3(0,0,1)),f1=hash(i+vec3(1,0,1)),g=hash(i+vec3(0,1,1)),h=hash(i+vec3(1,1,1));
+  float k1=b-a,k2=c-a,k3=e-a,k4=a-b-c+d,k5=a-c-e+g,k6=a-b-e+f1,k7=-a+b+c-d+e-f1-g+h;
+  return vec4(a+k1*u.x+k2*u.y+k3*u.z+k4*u.x*u.y+k5*u.y*u.z+k6*u.z*u.x+k7*u.x*u.y*u.z,
+    du*vec3(k1+k4*u.y+k6*u.z+k7*u.y*u.z, k2+k5*u.z+k4*u.x+k7*u.z*u.x, k3+k6*u.x+k5*u.y+k7*u.x*u.y)); }
+float fbm(vec3 p){ float s=0.,a=.5; for(int i=0;i<4;i++){ s+=a*vnoise(p); p=p*2.03+vec3(1.7,9.2,3.1); a*=.5; } return s/0.9375; }
+float ridged(vec3 p){ float s=0.,a=.5; for(int i=0;i<5;i++){ float r=1.-abs(2.*vnoise(p)-1.); s+=a*r*r; p=p*2.1+vec3(3.1,1.3,7.7); a*=.5; } return s/0.96875; }
+// relief « érodé » : les octaves fines s'atténuent sur les pentes (vallées lisses, crêtes vives)
+float eroded(vec3 p){ float a=0.,b=.5,s=0.; vec3 d=vec3(0.); for(int i=0;i<6;i++){ vec4 n=noised(p); d+=n.yzw; a+=b*(2.*n.x-1.)/(1.+.5*dot(d,d)); s+=b; b*=.5; p=p*2.07+vec3(1.3,7.1,2.9); } return .5+.5*a/s; }
+`;
+const VS_QUAD = `#version 300 es
+in vec2 aP; out vec2 vQ; void main(){ vQ=aP*.5+.5; gl_Position=vec4(aP,0.,1.); }`;
+
+const GLSL_ELEV = `
+float elevAt(sampler2D t, ivec2 c, ivec2 S){ vec4 v=texelFetch(t,ivec2((c.x+S.x*2)%S.x,clamp(c.y,0,S.y-1)),0); return (v.r*255.*256.+v.g*255.)-11000.; }
+float elevBil(sampler2D t, vec2 f, ivec2 S){ vec2 g=f-.5; ivec2 i=ivec2(floor(g)); vec2 a=g-vec2(i);
+  return mix(mix(elevAt(t,i,S),elevAt(t,i+ivec2(1,0),S),a.x),mix(elevAt(t,i+ivec2(0,1),S),elevAt(t,i+ivec2(1,1),S),a.x),a.y); }
+`;
+// Passe « monde » : croûte continentale réelle (relief ETOPO5, interpolé) replacée par plaque
+const FS_WORLD = GLSL_COMMON + GLSL_ELEV + `
+uniform sampler2D uTopo,uAux,uShore,uOid,uOin,uPlate,uCells,uTopoH,uBelt; uniform vec4 uOro[64];
+uniform float uT,uProto,uSea,uShoreMix,uFutK,uCapT,uReg,uHi; uniform int uShA,uShB; uniform vec2 uSize; uniform ivec2 uTS;
+out vec4 o;
+vec2 oroP(int id){ vec4 v=uOro[id/2]; return (id%2==0)?v.xy:v.zw; }
+float shoreF(int k, vec2 f, float e){ if(k<0) return e>0.?1.:0.; vec2 g=f-.5; ivec2 i0=ivec2(floor(g)); vec2 a=g-vec2(i0); float s=0.;
+  for(int j=0;j<4;j++){ ivec2 c=ivec2((i0.x+(j&1)+uTS.x)%uTS.x,clamp(i0.y+(j>>1),0,uTS.y-1)); vec4 t=texelFetch(uShore,c,0); int v=int(t.r*255.+.5)+256*int(t.g*255.+.5);
+    s+=((j&1)==1?a.x:1.-a.x)*((j>>1)==1?a.y:1.-a.y)*float((v>>k)&1); } return s; }
+// chaîne : plis allongés et sinueux le long de l'axe, mêlés à un relief érodé
+void slot(float idf, float it, vec3 q, inout float Wt, inout float fs, inout float ws, inout float add){ int id=int(idf*255.+.5); if(id==0) return; vec2 a=oroP(id-1);
+  Wt=max(Wt,it); fs+=it*a.x; ws+=it; float ad=abs(a.y); if(ad>0.&&it>.004){ float m, fi=float(id);
+    if(a.y>0.){ vec3 P=texelFetch(uBelt,ivec2(id-1,0),0).xyz; vec3 u=normalize(cross(P,vec3(.31,.52,.79))); vec3 v=cross(P,u); float ac=dot(q,P), al=atan(dot(q,v),dot(q,u));
+      vec2 wp=vec2(fbm(q*6.+fi),fbm(q*6.+fi+11.))-.5;
+      float folds=ridged(vec3(ac*55.+2.4*wp.x, al*16.+2.4*wp.y, fi)); float er=eroded(q*34.+vec3(fi));
+      m=(.12+.88*mix(folds,er,.55))*(.55+.6*fbm(q*5.+fi)); }
+    else m=.62+.38*fbm(q*14.+fi);
+    add+=ad*1000.*it*m; } }
+void main(){
+  vec3 p=dirOf(gl_FragCoord.xy,uSize);
+  ivec2 cell=ivec2(clamp(int((atan(p.y,p.x)+PI)/(2.*PI)*64.),0,63),clamp(int((PI*.5-asin(clamp(p.z,-1.,1.)))/PI*32.),0,31));
+  float best=-3e4,bestP=-1.,cnt=0.,bice=0.; vec3 bq=p; vec2 bf=vec2(0.);
+  for(int s=0;s<16;s++){
+    vec4 cv=texelFetch(uCells,ivec2(cell.x*4+s/4,cell.y),0); int idx=int(cv[s%4]*255.+.5); if(idx==0) break; int k=idx-1;
+    vec3 q=vec3(dot(texelFetch(uPlate,ivec2(0,k),0).xyz,p),dot(texelFetch(uPlate,ivec2(1,k),0).xyz,p),dot(texelFetch(uPlate,ivec2(2,k),0).xyz,p));
+    vec4 cap=texelFetch(uPlate,ivec2(3,k),0); if(dot(q,cap.xyz)<cap.w) continue;
+    vec2 f=vec2((atan(q.y,q.x)+PI)/(2.*PI)*float(uTS.x),(PI*.5-asin(clamp(q.z,-1.,1.)))/PI*float(uTS.y));
+    vec2 g=f-.5; ivec2 i0=ivec2(floor(g)); vec2 a=g-vec2(i0); float cov=0.,ag=0.,ic=0.,wb=-1.; ivec2 tc=ivec2(0);
+    for(int j=0;j<4;j++){ ivec2 c=ivec2((i0.x+(j&1)+uTS.x)%uTS.x,clamp(i0.y+(j>>1),0,uTS.y-1)); float w=((j&1)==1?a.x:1.-a.x)*((j>>1)==1?a.y:1.-a.y);
+      vec4 T0=texelFetch(uTopo,c,0), A=texelFetch(uAux,c,0); int lab=int((uReg<.5?T0.b:A.b)*255.+.5); float aj=A.r*A.r*4600.;
+      if(lab==idx&&aj>=uT){ cov+=w; ag=max(ag,aj); ic+=w*A.g; if(w>wb){ wb=w; tc=c; } } }
+    if(cov<.4) continue;
+    float e= uHi>.5 ? elevBil(uTopoH,f*2.,uTS*2) : elevBil(uTopo,f,uTS);
+    vec3 ids=texelFetch(uOid,tc,0).rgb, its=texelFetch(uOin,tc,0).rgb; float Wt=0.,fs=0.,ws=0.,add=0.;
+    slot(ids.r,its.r,q,Wt,fs,ws,add); slot(ids.g,its.g,q,Wt,fs,ws,add); slot(ids.b,its.b,q,Wt,fs,ws,add);
+    float fr= ws>0. ? fs/ws : 1.; float fl=120.+180.*fbm(q*4.);
+    e=e-Wt*(1.-min(fr,1.))*max(e-fl,0.)+add;
+    e-=max(e-1200.,0.)*.65*(1.-Wt)*uCapT;
+    if(e>0.) e*=clamp((ag-uT)/40.,.15,1.);
+    cnt+=1.; if(e>best){ best=e; bestP=float(k); bq=q; bice=ic/cov*255.*16.; bf=f; }
+  }
+  if(best>-1e4){
+    if(cnt>1.5) best+=uFutK*(300.+2600.*smoothstep(.3,.8,eroded(bq*20.)));
+    float e=best-uSea;
+    if(uShA>=0||uShB>=0){ float n=.2+.6*fbm(bq*12.); float w=smoothstep(n-.08,n+.08,uShoreMix); if(uShoreMix<=0.) w=0.; if(uShoreMix>=1.) w=1.;
+      bool em=mix(shoreF(uShA,bf,e),shoreF(uShB,bf,e),w)>.5;
+      if(em&&e<5.) e=12.+130.*fbm(bq*25.); else if(!em&&e>-5.&&bice<1.) e=-(20.+120.*fbm(bq*20.)); }
+    o=vec4(e,bestP,bice,cnt); return; }
+  o=vec4(-3e4,-1.,0.,0.);
+  if(uProto>0.){ float n=fbm(p*9.+vec3(uT*.003)); float th=.80-.1*uProto; if(n>th) o=vec4((n-th)*9000.-uSea,-1.,0.,1.); }
+}`;
+// Graines JFA : bord de la croûte continentale (porte la plaque et l'altitude du bord)
+const FS_JINIT = GLSL_COMMON + `
+uniform sampler2D uW; uniform int uF; uniform ivec2 uJS; out vec4 o;
+vec4 at(ivec2 c){ return texelFetch(uW,ivec2((c.x+uJS.x)%uJS.x,clamp(c.y,0,uJS.y-1))*uF+ivec2(uF/2),0); }
+void main(){ ivec2 c=ivec2(gl_FragCoord.xy); vec4 w=at(c); o=vec4(0.); if(w.x<-1e4) return;
+  vec2 off=vec2(0.); if(at(c+ivec2(1,0)).x<-1e4) off.x+=1.; if(at(c-ivec2(1,0)).x<-1e4) off.x-=1.; if(at(c+ivec2(0,1)).x<-1e4) off.y+=1.; if(at(c-ivec2(0,1)).x<-1e4) off.y-=1.;
+  if(at(c+ivec2(1,0)).x<-1e4||at(c-ivec2(1,0)).x<-1e4||at(c+ivec2(0,1)).x<-1e4||at(c-ivec2(0,1)).x<-1e4) o=vec4(gl_FragCoord.xy+.5*off/max(length(off),1.),w.y,20000.+w.x); }`;
+const FS_JSTEP = GLSL_COMMON + `
+uniform sampler2D uS; uniform vec2 uSize; uniform int uStep; out vec4 o;
+void main(){ ivec2 c=ivec2(gl_FragCoord.xy); ivec2 S=ivec2(uSize); vec3 p=dirOf(gl_FragCoord.xy,uSize);
+  vec4 best=texelFetch(uS,c,0); float bd= best.w>.5 ? dot(p,dirOf(best.xy,uSize)) : -2.;
+  for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ if(i==0&&j==0) continue;
+    ivec2 n=ivec2((c.x+i*uStep+S.x*4)%S.x, clamp(c.y+j*uStep,0,S.y-1)); vec4 s=texelFetch(uS,n,0);
+    if(s.w>.5){ float d=dot(p,dirOf(s.xy,uSize)); if(d>bd){bd=d;best=s;} } }
+  o=best; }`;
+// Frontières entre domaines de plaques voisins : graine = (position, plaque A, 1 + plaque B)
+const FS_BOUND = GLSL_COMMON + `
+uniform sampler2D uJ,uW,uPlate; uniform vec2 uSize; uniform int uF; out vec4 o;
+void main(){ ivec2 c=ivec2(gl_FragCoord.xy); ivec2 S=ivec2(uSize); vec4 a=texelFetch(uJ,c,0); o=vec4(0.);
+  if(a.w<.5||a.z<0.) return; if(texelFetch(uW,c*uF+ivec2(uF/2),0).x>-1e4) return;
+  vec3 p=dirOf(gl_FragCoord.xy,uSize);
+  ivec2 nb[4]=ivec2[4](ivec2(1,0),ivec2(-1,0),ivec2(0,1),ivec2(0,-1));
+  for(int k=0;k<4;k++){ ivec2 n=ivec2((c.x+nb[k].x+S.x)%S.x, clamp(c.y+nb[k].y,0,S.y-1)); vec4 b=texelFetch(uJ,n,0);
+    if(b.w>.5 && b.z>=0. && abs(b.z-a.z)>.5){ vec3 rel=cross(texelFetch(uPlate,ivec2(4,int(b.z+.5)),0).xyz-texelFetch(uPlate,ivec2(4,int(a.z+.5)),0).xyz,p)*6371.;
+      if(length(rel)>2.){ o=vec4(gl_FragCoord.xy,a.z,1.+b.z); return; } } } }`;
+// Composition : altitude finale, glace, âge du plancher océanique (instantanés simulés), zones de fracture, collines abyssales, lignes de limites
+const FS_COMP = GLSL_COMMON + GLSL_ELEV + `
+uniform sampler2D uW,uJ1,uJ2,uTopo,uPlate,uTopoH; uniform sampler2DArray uOc; uniform vec2 uSize,uJS; uniform ivec2 uOcDim; uniform ivec4 uSnap;
+uniform float uT,uSea,uIceN,uIceS,uMagma,uNow,uIceKN,uIceKS,uD0,uD1,uHi;
+layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
+vec4 ocT(int layer,int x,int y){ return texelFetch(uOc,ivec3((x+uOcDim.x*4)%uOcDim.x,clamp(y,0,uOcDim.y-1),layer),0); }
+vec3 ocF(vec3 d){ return vec3((atan(d.y,d.x)+PI)/(2.*PI)*float(uOcDim.x)-.5,(PI*.5-asin(clamp(d.z,-1.,1.)))/PI*float(uOcDim.y)-.5,0.); }
+vec3 snap(int layer, vec3 d){ vec3 f=ocF(d); int x0=int(floor(f.x)), y0=int(floor(f.y)); float ax=f.x-float(x0), ay=f.y-float(y0);
+  vec4 a=ocT(layer,x0,y0), bb=ocT(layer,x0+1,y0), c=ocT(layer,x0,y0+1), dd=ocT(layer,x0+1,y0+1);
+  vec4 m=mix(mix(a,bb,ax),mix(c,dd,ax),ay); vec4 nn= ax<.5?(ay<.5?a:c):(ay<.5?bb:dd); return vec3(m.r*m.r*400.,nn.g*255.,m.b); }
+vec3 mrow(int col,int k,vec3 p){ return vec3(dot(texelFetch(uPlate,ivec2(col,k),0).xyz,p),dot(texelFetch(uPlate,ivec2(col+1,k),0).xyz,p),dot(texelFetch(uPlate,ivec2(col+2,k),0).xyz,p)); }
+vec2 segD(vec3 p, vec3 a, vec3 b){ vec3 n=cross(a,b); float nl=length(n); if(nl<1e-7) return vec2(acos(clamp(dot(p,a),-1.,1.)),0.); n/=nl; float s=dot(p,n); vec3 pr=normalize(p-n*s);
+  if(dot(cross(a,pr),n)>=0.&&dot(cross(pr,b),n)>=0.) return vec2(asin(clamp(abs(s),0.,1.)),clamp(acos(clamp(dot(a,pr),-1.,1.))/max(acos(clamp(dot(a,b),-1.,1.)),1e-6),0.,1.));
+  float da=acos(clamp(dot(p,a),-1.,1.)), db=acos(clamp(dot(p,b),-1.,1.)); return da<db?vec2(da,0.):vec2(db,1.); }
+vec2 ageBT(int layer,int col,vec3 p){ vec3 f=ocF(p); int x0=int(floor(f.x)), y0=int(floor(f.y)); float ax=f.x-float(x0), ay=f.y-float(y0); int os[4]; float wsum[4]; int n=0;
+  for(int j=0;j<4;j++){ int ow=int(ocT(layer,x0+(j&1),y0+(j>>1)).g*255.+.5); float wj=((j&1)==1?ax:1.-ax)*((j>>1)==1?ay:1.-ay); if(ow==0) continue; bool f2=false;
+    for(int i=0;i<n;i++) if(os[i]==ow){ wsum[i]+=wj; f2=true; } if(!f2){ os[n]=ow; wsum[n]=wj; n++; } }
+  float s=0., w=0.; for(int i=0;i<n;i++){ if(wsum[i]<.03) continue; vec3 r=snap(layer,mrow(col,os[i]-1,p)); if(int(r.y+.5)==os[i]){ s+=wsum[i]*r.x; w+=wsum[i]; } }
+  return vec2(s,w); }
+vec4 wAt(ivec2 c){ ivec2 S=ivec2(uSize); return texelFetch(uW,ivec2((c.x+S.x)%S.x,clamp(c.y,0,S.y-1)),0); }
+void main(){ vec3 p=dirOf(gl_FragCoord.xy,uSize); float lat=asin(p.z)*180./PI; ivec2 C0=ivec2(gl_FragCoord.xy);
+  vec4 W=wAt(C0);
+  // fissures d'un ou deux pixels entre deux blocs voisins : comblées (sauf à l'époque actuelle, où les blocs sont jointifs)
+  if(W.x<-1e4&&uNow<.98){ for(int k=0;k<2;k++){ ivec2 d= k==0?ivec2(1,0):ivec2(0,1); vec4 a=wAt(C0+d), b=wAt(C0-d); if(a.x<-1e4) a=wAt(C0+2*d); if(b.x<-1e4) b=wAt(C0-2*d);
+      if(a.x>-1e4&&b.x>-1e4&&abs(a.y-b.y)>.5){ W=vec4(.5*(a.x+b.x), a.x>b.x?a.y:b.y, .5*(a.z+b.z), max(a.w,b.w)); break; } } }
+  ivec2 jc=ivec2(gl_FragCoord.xy*uJS/uSize); ivec2 JS=ivec2(uJS);
+  vec4 J1=texelFetch(uJ1,jc,0), J2=texelFetch(uJ2,jc,0); vec3 s1=dirOf(J1.xy,uJS);
+  float d1= J1.w>.5 ? acos(clamp(dot(p,s1),-1.,1.)) : 1.41; float dC=d1*6371.;
+  float e, ice=0., age=-1., lr=0., lt=0., lf=0.;
+  if(W.x>-1e4){ e=W.x;
+    float real=W.z*(lat>0.?uIceKN:uIceKS); float syn=0.;
+    if(e>0.){ float th= lat>0. ? lat-uIceN : -lat-uIceS; syn=2900.*smoothstep(0.,16.,th)*(.75+.25*fbm(p*8.)); }
+    ice=max(real,syn);
+  } else {
+    bool k0=uSnap.z>0, k1=uSnap.w>0; float f1=uD0/max(uD0+uD1,1e-3);
+    vec2 a0= k0 ? ageBT(uSnap.x,5,p) : vec2(0.), a1= k1 ? ageBT(uSnap.y,8,p) : vec2(0.);
+    float A0= a0.y>.2 ? a0.x/a0.y+uD0 : -1., A1= a1.y>.2 ? max(a1.x/a1.y-uD1,0.) : -1.;
+    if(A0>=0.&&A1>=0.) age=mix(A0,A1,f1); else if(A0>=0.) age=A0; else if(A1>=0.) age=A1;
+    else if(k0){ vec3 g=snap(uSnap.x,p); age= g.y>.5 ? g.x+uD0 : (k1 ? max(snap(uSnap.y,p).x-uD1,0.) : g.x+uD0); }
+    else if(k1) age=max(snap(uSnap.y,p).x-uD1,0.);
+    else age=70.;                                     // fonds de cette époque pas encore chargés : profondeur moyenne
+    float bd=1e5, dv=0., sh=0.; vec3 pole=vec3(0.,0.,1.); int pa=int(J1.z+.5), pb=-1;
+    if(J2.w>.5&&J1.w>.5&&J1.z>=0.){ ivec2 c2=ivec2(J2.xy); float bestd=9.; vec3 sB=vec3(0.);
+      for(int j=0;j<5;j++){ ivec2 c=c2+ivec2(j==1?1:(j==2?-1:0),j==3?1:(j==4?-1:0)); c=ivec2((c.x+JS.x)%JS.x,clamp(c.y,0,JS.y-1)); vec4 s=texelFetch(uJ1,c,0);
+        if(s.w>.5&&s.z>=0.&&abs(s.z-J1.z)>.5){ vec3 d=dirOf(s.xy,uJS); float dd=acos(clamp(dot(p,d),-1.,1.)); if(dd<bestd){ bestd=dd; sB=d; pb=int(s.z+.5); } } }
+      if(pb>=0){ vec3 u1=normalize(s1-p*dot(p,s1)+1e-7), u2=normalize(sB-p*dot(p,sB)+1e-7); bd=abs(bestd-d1)/max(length(u1-u2),.02)*6371.; vec3 wr=texelFetch(uPlate,ivec2(4,pb),0).xyz-texelFetch(uPlate,ivec2(4,pa),0).xyz; vec3 rel=cross(wr,p)*6371.;
+        vec3 t=sB-s1; vec3 nn=normalize(t-dot(t,p)*p+1e-6); dv=dot(rel,nn); sh=length(rel-dv*nn); pole=normalize(wr+1e-12); } }
+    float tr=0.; if(J1.w>.5&&J1.z>=0.){ if(k0&&k1) tr=mix(snap(uSnap.x,mrow(5,pa,p)).z,snap(uSnap.y,mrow(8,pa,p)).z,f1); else if(k0) tr=snap(uSnap.x,mrow(5,pa,p)).z; else if(k1) tr=snap(uSnap.y,mrow(8,pa,p)).z; }
+    float edge= J1.w>.5 ? min(J1.w-20000.,-150.) : -4200.;
+    if(J1.w>.5){ ivec2 c1=ivec2(floor(J1.xy)); float dm=d1, e1=edge;
+      for(int j=0;j<8;j++){ ivec2 of=ivec2(j<3?j-1:(j<5?(j==3?-1:1):j-6), j<3?-1:(j<5?0:1)); vec4 s=texelFetch(uJ1,ivec2((c1.x+of.x+JS.x)%JS.x,clamp(c1.y+of.y,0,JS.y-1)),0);
+        float dd=distance(s.xy,J1.xy); if(s.w>.5&&dd>.05&&dd<2.6){ vec2 r=segD(p,s1,dirOf(s.xy,uJS)); if(r.x<dm){ dm=r.x; edge=mix(e1,min(s.w-20000.,-150.),r.y); } } }
+      dC=dm*6371.; }
+    float spread=smoothstep(4.,12.,dv)*step(.6*sh,dv); float cz=dot(p,pole), fp=float(pa+pb)*1.7;
+    float fz=spread*(1.-smoothstep(1500.,3600.,bd))*((smoothstep(.35,.65,vnoise(vec3(cz*30.,fp,3.)))-.5)+.45*(vnoise(vec3(cz*75.,fp,9.))-.5));
+    // collines abyssales : allongées parallèlement à la dorsale (isochrones), segmentées le long des lignes de flux
+    float hills= pb>=0 ? (vnoise(vec3(age*1.3, cz*32.+fp, 5.))-.5)*230. : (fbm(p*90.)-.5)*190.; hills*=smoothstep(1.5,9.,age);
+    float depth=min(2600.+330.*sqrt(age),5750.)+260.*(fbm(p*30.)-.5)*smoothstep(5.,40.,age)+350.*(fbm(p*5.)-.5)+330.*fz+hills;
+    e=mix(edge,-depth-uSea,smoothstep(20.,340.,dC))-tr*4200.*exp(-pow((dC-140.)/85.,2.));
+    if(uNow>0.){ vec2 f=gl_FragCoord.xy*vec2(textureSize(uTopo,0))/uSize; if(texelFetch(uTopo,ivec2(f),0).b==0.) e=mix(e, uHi>.5 ? elevBil(uTopoH,f*2.,textureSize(uTopoH,0)) : elevBil(uTopo,f,textureSize(uTopo,0)), uNow); }
+    float lw=max(9.,6371.*PI/uSize.y*.8); float ln=1.-smoothstep(lw,lw*1.9,bd);
+    if(dv>5.&&dv>.6*sh) lr=ln*smoothstep(150.,380.,dC); else if(sh>12.&&abs(dv)<.45*sh) lf=ln;
+    vec3 nc=normalize(p-s1*dot(p,s1)+1e-6); vec3 tg=cross(p,nc); vec3 at=abs(tg); float al= at.x>at.y&&at.x>at.z ? p.x : (at.y>at.z ? p.y : p.z);
+    float tri=1.-abs(fract(al*6371./260.)*2.-1.); float teeth=step(150.-lw*5.*tri,dC)*step(dC,150.);
+    lt=smoothstep(.08,.2,tr)*max(exp(-pow((dC-150.)/(lw*1.1),2.)),teeth);
+    lr*=(1.-uNow); lt*=(1.-uNow); lf*=(1.-uNow);
+  }
+  if(uMagma>0.) e=mix(e,250.*(fbm(p*5.)-.3),uMagma);
+  o0=vec4(e+ice,ice,age,min(dC,6000.)); o1=vec4(lr,lt,lf,W.x>-1e4?W.y:J1.z); }`;
+// Fusion d'un morceau de fonds océaniques (âge + propriétaire/fosses) dans une couche du tableau de textures
+const FS_MERGE = GLSL_COMMON + `
+uniform sampler2D uA,uO; uniform ivec2 uOff; out vec4 o;
+void main(){ ivec2 c=ivec2(gl_FragCoord.xy)+uOff; vec4 ow=texelFetch(uO,c,0); o=vec4(texelFetch(uA,c,0).r, ow.r, ow.g, 1.); }`;
+
+// nuages décoratifs : couverture par latitude (zone intertropicale, anticyclones subtropicaux, dépressions des latitudes moyennes)
+// nuages : champ calculé une fois dans une texture (repère qui tourne avec les vents), puis simplement lu et décalé selon la latitude
+const GLSL_CLOUD_SP = `float cloudSp(float al){ return mix(-.010,.014,smoothstep(26.,34.,al))*(1.-1.6*smoothstep(62.,70.,al)); }
+`;
+const GLSL_CLOUD = GLSL_CLOUD_SP + `uniform sampler2D uCl;
+float cloudAt(vec3 d){ float z=clamp(d.z,-1.,1.); float al=abs(asin(z))*57.2958; float a=atan(d.y,d.x)+uTime*cloudSp(al);
+  return texture(uCl,vec2(a*.15915494+.5,acos(z)*.31830989)).r; }
+`;
+const FS_CLBAKE = GLSL_COMMON + `uniform vec2 uSz; out vec4 o;
+void main(){ vec2 uv=gl_FragCoord.xy/uSz; float a=(uv.x-.5)*6.2831853, co=uv.y*3.14159265; vec3 q=vec3(sin(co)*cos(a),sin(co)*sin(a),cos(co));
+  float al=abs(90.-co*57.2958);
+  float cov=.40+.14*exp(-pow(al/7.,2.))-.22*exp(-pow((al-24.)/8.,2.))+.16*exp(-pow((al-56.)/11.,2.));
+  vec3 w=q*2.2+vec3(fbm(q*2.5+3.),fbm(q*2.5+9.),fbm(q*2.5+17.))*1.1;
+  float n=fbm(w*2.6)*.65+fbm(w*8.)*.35;
+  o=vec4(smoothstep(1.-cov-.06,1.-cov+.16,n)); }`;
+const FS_SURF = `
+uniform sampler2D uC,uC2; uniform vec2 uCS;
+uniform float uVeg,uTime,uTemp,uMagmaS,uSeaIce,uMode,uLines,uClouds,uQ;
+` + GLSL_CLOUD + `
+vec3 ramp(float x, vec3 a, vec3 b, float x0, float x1){ return mix(a,b,clamp((x-x0)/(x1-x0),0.,1.)); }
+// ombre pluviométrique : relief plus élevé en amont du vent dominant (alizés d'est, vents d'ouest, vents polaires d'est)
+float rainShadow(vec2 uv, float lat, float e){ float al=abs(lat); float dir=(al<30.||al>62.)?1.:-1.; float cl=max(cos(radians(lat)),.12); float m=0.;
+  for(int i=1;i<=4;i++){ float km=160.*float(i*i); float h=texture(uC,uv+vec2(dir*km/(40030.*cl),0.)).r; m=max(m,(h-max(e,0.))*(1.-.15*float(i))); }
+  return smoothstep(700.,2600.,m); }
+vec3 landCol(float e, float lat, float inland, float n, float n2, float slope, float shadow){
+  float al=abs(lat), T=clamp(uTemp,-10.,40.);
+  vec3 bar=ramp(e,vec3(.47,.42,.35),vec3(.58,.49,.38),0.,800.); bar=ramp(e,bar,vec3(.46,.38,.32),800.,2500.); bar=ramp(e,bar,vec3(.55,.53,.52),2500.,5000.); bar*=.9+.2*n2;
+  float trop=clamp(12.+.45*(T-14.),7.,24.);
+  float wet=1.-smoothstep(trop-4.,trop+5.,al);
+  float arid=.95*exp(-pow((al-(trop+12.))/9.,2.))+.85*smoothstep(600.,2200.,inland)*(1.-.6*wet)+.8*shadow;
+  arid=clamp((arid+(n2-.5)*.5)*(1.-.35*wet),0.,1.);
+  float coldLat=62.+1.7*(T-14.); float cold=smoothstep(coldLat-10.,coldLat+6.,al+e/170.+(n2-.5)*6.);
+  vec3 veg=mix(vec3(.25,.43,.21),vec3(.12,.33,.14),wet); veg=mix(veg,vec3(.50,.55,.28),smoothstep(trop,trop+9.,al)*(1.-smoothstep(trop+22.,trop+32.,al))*.6);
+  veg=mix(veg,mix(vec3(.82,.68,.46),vec3(.72,.54,.36),n),arid); veg=mix(veg,vec3(.20,.33,.22),smoothstep(coldLat-22.,coldLat-10.,al)*(1.-cold)*(1.-arid)); veg=mix(veg,vec3(.52,.50,.42),cold);
+  float tree=3400.+120.*(T-14.)-38.*max(al-15.,0.); veg=mix(veg,vec3(.50,.45,.38),smoothstep(tree-900.,tree,e)); veg=mix(veg,vec3(.60,.58,.56),smoothstep(tree,tree+1500.,e));
+  float rock=smoothstep(.02,.07,slope)*smoothstep(200.,1100.,e); veg=mix(veg,vec3(.47,.43,.39)*(.9+.2*n),rock*.7);
+  vec3 c=mix(bar,veg,uVeg);
+  float snow=max(5800.+170.*(T-14.)-45.*max(al-20.,0.),-300.);
+  c=mix(c,vec3(.93,.94,.96),smoothstep(snow-500.,snow+500.,e+(n-.5)*500.)*(1.-.6*smoothstep(.05,.12,slope))*step(T,60.));
+  return c*(.92+.16*n); }
+vec3 seaCol(float d, float n2){ vec3 c=ramp(d,vec3(.30,.63,.75),vec3(.14,.42,.64),0.,700.); c=ramp(d,c,vec3(.09,.29,.53),700.,3000.); c=ramp(d,c,vec3(.05,.18,.40),3000.,5500.); c=ramp(d,c,vec3(.02,.08,.22),5500.,9500.); return c*(.94+.12*n2); }
+vec3 ageCol(float a){ vec3 c=ramp(a,vec3(.86,.12,.10),vec3(.96,.55,.12),0.,20.); c=ramp(a,c,vec3(.95,.88,.25),20.,55.); c=ramp(a,c,vec3(.35,.72,.35),55.,95.); c=ramp(a,c,vec3(.16,.50,.75),95.,140.); c=ramp(a,c,vec3(.36,.22,.60),140.,190.); return c; }
+vec3 surface(vec4 c, float eC, vec4 l, float lat, vec3 p, float dry, vec2 uv, float slope){
+  float n=fbm(p*60.), n2=fbm(p*11.+7.); vec3 col;
+  if(eC>0.||c.g>30.){ float e=max(c.r-c.g,0.); float sh= uQ>.5 ? rainShadow(uv,lat,e) : 0.;
+    col=landCol(e,lat,c.a,n,n2,slope,sh); col=mix(col,vec3(.90,.94,.98)*(.94+.06*n),smoothstep(30.,400.,c.g)); }
+  else { col=seaCol(-c.r,n2); col=mix(col,vec3(.55,.80,.78),.28*exp(min(c.r,0.)/35.)); if(dry>.5) col=mix(col,vec3(.25,.33,.45),.25);
+    if(uMode>.5) col= c.b>=0. ? ageCol(c.b)*(.9+.1*n) : vec3(.55,.62,.68);
+    if(abs(lat)>uSeaIce) col=mix(col,vec3(.86,.91,.96),smoothstep(0.,4.,abs(lat)-uSeaIce));
+    if(uLines>.5){ col=mix(col,vec3(1.,.28,.12),clamp(l.r,0.,1.)*.9); col=mix(col,vec3(.98,.35,.95),clamp(l.g*1.4,0.,1.)); col=mix(col,vec3(1.,.92,.3),clamp(l.b,0.,1.)*.85); } }
+  if(uMagmaS>0.){ float f=fbm(p*14.+vec3(uTime*.05)); vec3 mag=mix(vec3(.12,.03,.02),vec3(1.,.42,.08),smoothstep(.45,.75,f)); col=mix(col,mag,uMagmaS); }
+  return col; }
+`;
+const MK = `if(uMk.w>.5){ float a=acos(clamp(dot(D,uMk.xyz),-1.,1.))*180./PI*MZ; float ring=smoothstep(.55,.75,a)*(1.-smoothstep(1.05,1.25,a)); float halo=smoothstep(.4,.55,a)*(1.-smoothstep(1.3,1.5,a)); C=mix(C,vec3(.05),halo*.6); C=mix(C,vec3(1.,.55,.2),ring); C=mix(C,vec3(1.,.55,.2),1.-smoothstep(.18,.26,a)); }`;
+// Pente à deux échelles + creux des vallées -> (pente est, pente nord, facteur d'ombre)
+const GLSL_RELIEF = `
+vec3 relief(sampler2D C, vec2 uv, vec2 cs, float lat, float dry, float e0){
+  vec2 du=vec2(1./cs.x,0.), dv=vec2(0.,1./cs.y); float cl=max(cos(lat),.2); bool sea= e0<=0.&&dry<.5; float k= sea ? .32*exp(e0/900.) : 1.; float lo= dry>.5||sea ? -2e4 : -150.;
+  float hE=max(texture(C,uv+du).r,lo),hW=max(texture(C,uv-du).r,lo),hN=max(texture(C,uv-dv).r,lo),hS=max(texture(C,uv+dv).r,lo);
+  float hE3=max(texture(C,uv+du*3.).r,lo),hW3=max(texture(C,uv-du*3.).r,lo),hN3=max(texture(C,uv-dv*3.).r,lo),hS3=max(texture(C,uv+dv*3.).r,lo);
+  float gE=mix((hE-hW)*.5,(hE3-hW3)/6.,.4)/(du.x*2.*PI*6371000.*cl), gN=mix((hN-hS)*.5,(hN3-hS3)/6.,.4)/(dv.y*PI*6371000.);
+  float ao=1.-clamp(((hE3+hW3+hN3+hS3)*.25-max(e0,lo))/2200.,-.10,.28);
+  return vec3(gE*k,gN*k,mix(1.,ao,k)); }
+`;
+const VS_GLOBE = `#version 300 es
+precision highp float; precision highp sampler2D;
+in vec2 aUV; uniform sampler2D uC; uniform mat3 uModel; uniform mat4 uProj; uniform float uDist,uExag,uDry;
+out vec2 vUV; out vec3 vN0; out vec3 vD; const float PI=3.14159265;
+void main(){ float lon=aUV.x*2.*PI-PI, lat=PI*.5-aUV.y*PI; vec3 d=vec3(cos(lat)*cos(lon),cos(lat)*sin(lon),sin(lat));
+  vec4 c=textureLod(uC,aUV,0.); float h=c.r; if(uDry<.5) h=max(h,0.); float r=1.+uExag*h/6371000.;
+  vec3 w=uModel*(d*r); vN0=uModel*d; vD=d; vUV=aUV;
+  gl_Position=uProj*vec4(w.x,w.z,-(w.y+uDist),1.); }`;
+const FS_GLOBE = GLSL_COMMON + FS_SURF + GLSL_RELIEF + `
+uniform mat3 uModel; uniform float uExag,uDry,uShade,uDist; uniform vec3 uL; uniform vec4 uMk;
+in vec2 vUV; in vec3 vN0; in vec3 vD; out vec4 o;
+void main(){ vec4 c=texture(uC,vUV); float lat=asin(clamp(vD.z,-1.,1.)), latd=lat*180./PI; vec3 r=relief(uC,vUV,uCS,lat,uDry,c.r); float slope=length(r.xy);
+  vec3 up=vD; vec3 east=normalize(vec3(-vD.y,vD.x,0.)+1e-6); vec3 north=cross(up,east);
+  float px=length(fwidth(vD))*6371.;                                  // km par pixel à l'écran
+  float cn= uQ>.5&&uMagmaS<.5&&px<14.&&abs(c.r)>.05 ? (fbm(vD*520.)-.5)*clamp(slope*9000.,0.,120.)*(1.-smoothstep(4.,14.,px)) : 0.;   // côtes plus découpées quand on zoome
+  float eC=c.r+cn; bool land= eC>0.||c.g>30.;
+  vec3 n=up-uShade*(r.x*east+r.y*north);
+  if(uQ>.5&&land&&uMagmaS<.5&&px<9.){ vec4 nd=noised(vD*700.); float lod=1.-smoothstep(2.,9.,px); vec3 g=nd.yzw-dot(nd.yzw,up)*up;
+    n-=lod*(.04+.22*smoothstep(.01,.06,slope)+.10*smoothstep(600.,3000.,c.r))*sqrt(uShade/22.)*.09*g; }
+  n=normalize(n); vec3 nw=uModel*n; vec3 sw=normalize(vN0); vec3 V=normalize(vec3(0.,-uDist,0.)-sw);
+  vec3 col=surface(c,eC,texture(uC2,vUV),latd,vD,uDry,vUV,slope);
+  vec3 Lp=transpose(uModel)*uL;
+  float cs= uClouds>.5&&uMagmaS<.3 ? 1.-.42*cloudAt(normalize(vD+Lp*.018)) : 1.;      // ombre des nuages au sol
+  float dif=max(dot(nw,uL),0.), dif2=max(dot(nw,normalize(vec3(.7,-.6,.3))),0.);
+  float water= (!land&&uDry<.5&&uMode<.5&&abs(latd)<uSeaIce) ? 1. : 0.;
+  vec3 C=col*(.19+dif*.98*cs+dif2*.13)*r.z;
+  if(water>0.){ vec3 wn=sw; if(uQ>.5&&px<5.){ vec4 w1=noised(vD*2600.+vec3(0.,0.,uTime*.35)); float lod=1.-smoothstep(1.,5.,px); wn=normalize(sw+uModel*(w1.yzw-dot(w1.yzw,vD)*vD)*.010*lod); }
+    float rv=max(dot(reflect(-uL,wn),V),0.); float fres=pow(1.-max(dot(sw,V),0.),5.);
+    C+=(pow(rv,140.)*.95+pow(rv,22.)*.10)*cs; C=mix(C,vec3(.34,.52,.80)*(.35+.65*dif),fres*.35); }
+  if(uMagmaS>0.) C=mix(C,col*1.3,uMagmaS*.85);
+  vec3 D=vD; float MZ=1.; ${MK}
+  o=vec4(pow(clamp(C,0.,1.),vec3(.95)),1.); }`;
+const FS_MAP = GLSL_COMMON + FS_SURF + GLSL_RELIEF + `
+uniform vec2 uRes; uniform float uLon0,uZoom,uShade,uDry,uGrid; uniform vec2 uPan; uniform vec4 uMk; in vec2 vQ; out vec4 o;
+void main(){ vec2 f=gl_FragCoord.xy; float mw=min(uRes.x,uRes.y*2.)*uZoom; vec2 c=uRes*.5+uPan;
+  float u=(f.x-c.x)/mw+.5; float v=.5-(f.y-c.y)/(mw*.5);
+  if(v<0.||v>1.){ o=vec4(0.); return; }
+  u=fract(u+uLon0/360.);
+  vec2 uv=vec2(u,v); vec4 cc=texture(uC,uv); float lat=(.5-v)*PI; float lon=u*2.*PI-PI; vec3 d=vec3(cos(lat)*cos(lon),cos(lat)*sin(lon),sin(lat));
+  vec3 r=relief(uC,uv,uCS,lat,uDry,cc.r); float slope=length(r.xy); vec3 nrm=normalize(vec3(-r.x*uShade,-r.y*uShade,1.));
+  float sh=.55*clamp(dot(nrm,normalize(vec3(-.6,.6,.55))),0.,1.)+.30*clamp(dot(nrm,normalize(vec3(.1,.8,.6))),0.,1.)+.15*clamp(dot(nrm,normalize(vec3(-.8,-.1,.6))),0.,1.);
+  vec3 C=surface(cc,cc.r,texture(uC2,uv),lat*180./PI,d,uDry,uv,slope); C*=(.40+.82*sh)*r.z;
+  if(uClouds>.5&&uMagmaS<.3) C=mix(C,vec3(.96),cloudAt(d)*.8);
+  if(uGrid>.5){ float gl=abs(fract((lon*180./PI+180.)/30.+.5)-.5)*30.*mw/360.; float gt=abs(fract((lat*180./PI+90.)/30.+.5)-.5)*30.*mw/360.; C=mix(C,vec3(1.),.14*(1.-smoothstep(.4,1.2,min(gl,gt)))); }
+  vec3 D=d; float MZ=uZoom*.6; ${MK}
+  o=vec4(C,1.); }`;
+// ciel : étoiles de tailles et couleurs variées
+const FS_BG = GLSL_COMMON + `
+uniform vec2 uRes; in vec2 vQ; out vec4 o;
+void main(){ vec2 f=gl_FragCoord.xy; vec3 c=mix(vec3(.008,.012,.028),vec3(.02,.028,.06),vQ.y);
+  for(int k=0;k<3;k++){ float fk=float(k), sz=3.+fk*4.; vec2 g=floor(f/sz), fr=f/sz-g; float h=hash(vec3(g,3.+fk*11.)); float th= k==0 ? .965 : (k==1 ? .985 : .995);
+    if(h>th){ vec2 cp=vec2(hash(vec3(g,5.+fk)),hash(vec3(g,9.+fk)))*.6+.2; float d=length(fr-cp)*sz; float b=pow(hash(vec3(g,7.+fk)),3.)*(1.+fk*.8);
+      vec3 tint=mix(vec3(1.,.82,.66),vec3(.72,.82,1.),hash(vec3(g,13.+fk))); c+=tint*b*exp(-d*d*(1.6-fk*.4)); } }
+  o=vec4(c,1.); }`;
+// atmosphère : diffusion simple le long du rayon de vue (épaisseur exagérée pour rester visible à l'échelle du globe)
+const FS_ATM = GLSL_COMMON + `
+uniform vec2 uRes; uniform float uF,uDist,uMag; uniform vec3 uLv; uniform int uSteps; out vec4 o;
+void main(){ vec2 ndc=gl_FragCoord.xy/uRes*2.-1.; vec3 rd=normalize(vec3(ndc.x*uRes.x/uRes.y/uF,ndc.y/uF,-1.)); vec3 C=vec3(0.,0.,-uDist);
+  const float RA=1.085, HS=.018; float B=dot(rd,C), cc=dot(C,C); float dA=B*B-(cc-RA*RA); if(dA<=0.){ o=vec4(0.); return; }
+  float sA=sqrt(dA), t0=max(B-sA,0.), t1=B+sA; float dP=B*B-(cc-1.); if(dP>0.) t1=min(t1,B-sqrt(dP));
+  vec3 beta=mix(vec3(.17,.40,1.),vec3(1.,.38,.12),uMag); vec3 acc=vec3(0.); float tau=0.; float ds=(t1-t0)/float(uSteps);
+  for(int i=0;i<16;i++){ if(i>=uSteps) break; float t=t0+(float(i)+.5)*ds; vec3 r=rd*t-C; float rl=length(r); float dens=exp(-max(rl-1.,0.)/HS);
+    float sun=smoothstep(-.28,.35,dot(r/rl,uLv)); tau+=dens*ds; acc+=dens*ds*mix(sun,1.,uMag*.7)*exp(-beta*tau*2.); }
+  float mu=dot(rd,uLv); o=vec4(1.-exp(-acc*beta*(1.+mu*mu)*3.4),0.); }`;
+const VS_CLOUD = `#version 300 es
+precision highp float; in vec2 aUV; uniform mat3 uModel; uniform mat4 uProj; uniform float uDist,uRc; out vec3 vD; out vec3 vW; const float PI=3.14159265;
+void main(){ float lon=aUV.x*2.*PI-PI, lat=PI*.5-aUV.y*PI; vec3 d=vec3(cos(lat)*cos(lon),cos(lat)*sin(lon),sin(lat)); vec3 w=uModel*(d*uRc); vD=d; vW=w; gl_Position=uProj*vec4(w.x,w.z,-(w.y+uDist),1.); }`;
+const FS_CLOUD = GLSL_COMMON + `
+uniform float uTime,uDist; uniform vec3 uL; in vec3 vD; in vec3 vW; out vec4 o;
+` + GLSL_CLOUD + `
+void main(){ vec3 n=normalize(vW); if(dot(n,vec3(0.,-uDist,0.)-vW)<0.) discard; float a=cloudAt(vD); if(a<.01) discard;
+  float dif=max(dot(n,uL),0.); vec3 col=mix(vec3(.52,.58,.68),vec3(1.),.3+.7*dif); o=vec4(col*(.55+.55*dif),a*.88); }`;
+
+class Engine{
+  constructor(canvas){ this.cv=canvas; const gl=canvas.getContext('webgl2',{antialias:true,preserveDrawingBuffer:true}); if(!gl) throw new Error('WebGL2 indisponible');
+    this.gl=gl; if(!gl.getExtension('EXT_color_buffer_float')) throw new Error('Rendu flottant indisponible (EXT_color_buffer_float)');
+    gl.getExtension('OES_texture_float_linear'); this.kpc=gl.getExtension('KHR_parallel_shader_compile'); gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+    this.pending=[]; const P=(fs,vs=VS_QUAD)=>this.prog(vs,fs);
+    this.pWorld=P(FS_WORLD); this.pJI=P(FS_JINIT); this.pJS=P(FS_JSTEP); this.pB=P(FS_BOUND); this.pC=P(FS_COMP); this.pBG=P(FS_BG); this.pMap=P(FS_MAP); this.pGlobe=this.prog(VS_GLOBE,FS_GLOBE);
+    this.pAtm=P(FS_ATM); this.pCloud=this.prog(VS_CLOUD,FS_CLOUD); this.pMerge=P(FS_MERGE); this.pClB=P(FS_CLBAKE); this.tCl=null;
+    this.quad=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,this.quad); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+    this.fb=gl.createFramebuffer(); this.fb2=gl.createFramebuffer();
+    this.tPlate=this.tex(12,256,gl.RGBA32F,gl.FLOAT,gl.NEAREST); this.tCells=this.tex(256,32,gl.RGBA8,gl.UNSIGNED_BYTE,gl.NEAREST);
+    const z=()=>this.tex(1,1,gl.RGBA8,gl.UNSIGNED_BYTE,gl.NEAREST,false,new Uint8Array(4));        // textures vides en attendant les données
+    this.tTopo=z(); this.tAux=z(); this.tShore=z(); this.tOid=z(); this.tOin=z(); this.tTopoH=null; this.TS=[1,1];
+    this.tBelt=this.tex(128,1,gl.RGBA32F,gl.FLOAT,gl.NEAREST); this.allocOcean(1,1,1);
+    this.setQuality(1);
+  }
+  // compilation sans blocage quand le navigateur le permet (KHR_parallel_shader_compile)
+  async compiled(){ const gl=this.gl; if(this.kpc){ while(this.pending.some(p=>!gl.getProgramParameter(p,this.kpc.COMPLETION_STATUS_KHR))) await new Promise(r=>setTimeout(r,16)); }
+    for(const p of this.pending) this.finish(p); this.pending=[]; }
+  finish(p){ const gl=this.gl; if(!gl.getProgramParameter(p,gl.LINK_STATUS)){ let m=gl.getProgramInfoLog(p)||''; for(const s of p.sh) if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) m+='\n'+gl.getShaderInfoLog(s); throw new Error(m.slice(0,3000)); }
+    p.u={}; const n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS); for(let i=0;i<n;i++){ const info=gl.getActiveUniform(p,i); p.u[info.name.replace(/\[0\]$/,'')]=gl.getUniformLocation(p,info.name); } }
+  prog(vs,fs){ const gl=this.gl; const mk=(t,s)=>{ const sh=gl.createShader(t); gl.shaderSource(sh,s); gl.compileShader(sh); return sh; };
+    const p=gl.createProgram(); p.sh=[mk(gl.VERTEX_SHADER,vs),mk(gl.FRAGMENT_SHADER,fs)]; for(const s of p.sh) gl.attachShader(p,s); gl.bindAttribLocation(p,0,'aP'); gl.bindAttribLocation(p,0,'aUV'); gl.linkProgram(p); this.pending.push(p); return p; }
+  setQuality(level){ const gl=this.gl; for(const t of [this.tWorld,this.tC,this.tC2,...(this.tJ||[])]) if(t) gl.deleteTexture(t);
+    this.level=level; this.WW=[1024,2048,4096][level]; this.WH=this.WW/2; this.JW=this.WW/4; this.JH=this.WH/4;
+    this.tWorld=this.tex(this.WW,this.WH,gl.RGBA16F,gl.HALF_FLOAT,gl.NEAREST);
+    this.tJ=[0,1,2,3].map(()=>this.tex(this.JW,this.JH,gl.RGBA32F,gl.FLOAT,gl.NEAREST));
+    this.tC=this.tex(this.WW,this.WH,gl.RGBA16F,gl.HALF_FLOAT,gl.LINEAR,true); this.tC2=this.tex(this.WW,this.WH,gl.RGBA16F,gl.HALF_FLOAT,gl.LINEAR,true);
+    this.buildSphere([256,512,768][level],[128,256,384][level]); }
+  tex(w,h,ifmt,type,filter,repeatS,data=null){ const gl=this.gl; const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t);
+    gl.texImage2D(gl.TEXTURE_2D,0,ifmt,w,h,0,gl.RGBA,type,data);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,filter); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,filter);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,repeatS?gl.REPEAT:gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE); t.w=w; t.h=h; return t; }
+  texImg(img){ const gl=this.gl; const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,img);
+    for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D,k,v);
+    t.w=img.width; t.h=img.height; return t; }
+  setBase(D){ const gl=this.gl; for(const t of [this.tTopo,this.tAux,this.tShore,this.tOid,this.tOin]) gl.deleteTexture(t);
+    this.tTopo=this.texImg(D.topo); this.tAux=this.texImg(D.aux); this.tShore=this.texImg(D.shore); this.tOid=this.texImg(D.oid); this.tOin=this.texImg(D.oin); this.TS=[D.topo.width,D.topo.height];
+    gl.bindTexture(gl.TEXTURE_2D,this.tBelt); gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,128,1,gl.RGBA,gl.FLOAT,D.belt); }
+  setHiTopo(img){ this.tTopoH=this.texImg(img); }
+  allocOcean(n,w,h){ const gl=this.gl; if(this.tOc) gl.deleteTexture(this.tOc); const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY,t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY,1,gl.RGBA8,w,h,n);
+    for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D_ARRAY,k,v);
+    this.tOc=t; this.ocDim=[w,h]; this.ocN=n; }
+  // un morceau = deux images en grille (cols colonnes) : âge (gris) et propriétaire/fosses ; recopiées couche par couche
+  uploadOceanChunk(imgA,imgO,first,count,cols){ const gl=this.gl; const tA=this.texImg(imgA), tO=this.texImg(imgO); const [w,h]=this.ocDim; const p=this.pMerge; gl.useProgram(p);
+    gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER,this.fb); gl.drawBuffers([gl.COLOR_ATTACHMENT0]); gl.viewport(0,0,w,h);
+    this.bindT(p,'uA',tA,0); this.bindT(p,'uO',tO,1);
+    for(let k=0;k<count;k++){ gl.framebufferTextureLayer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,this.tOc,0,first+k); gl.uniform2i(p.u.uOff,(k%cols)*w,Math.floor(k/cols)*h); this.drawQuad(); }
+    gl.framebufferTextureLayer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,null,0,0); gl.deleteTexture(tA); gl.deleteTexture(tO); }
+  buildSphere(nx,ny){ const gl=this.gl; const v=[]; for(let j=0;j<=ny;j++) for(let i=0;i<=nx;i++) v.push(i/nx,j/ny);
+    const idx=[]; for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){ const a=j*(nx+1)+i, b=a+1, c=a+nx+1, d=c+1; idx.push(a,c,b,b,c,d); }
+    if(!this.sv){ this.sv=gl.createBuffer(); this.si=gl.createBuffer(); }
+    gl.bindBuffer(gl.ARRAY_BUFFER,this.sv); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,this.si); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(idx),gl.STATIC_DRAW); this.sn=idx.length; }
+  target(t,t2){ const gl=this.gl;
+    if(!t){ gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,this.cv.width,this.cv.height); return; }
+    gl.bindFramebuffer(gl.FRAMEBUFFER,t2?this.fb2:this.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
+    if(t2){ gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,t2,0); gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]); } else gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
+    gl.viewport(0,0,t.w,t.h); }
+  bindT(p,name,t,unit){ const gl=this.gl; gl.activeTexture(gl.TEXTURE0+unit); gl.bindTexture(gl.TEXTURE_2D,t); gl.uniform1i(p.u[name],unit); }
+  drawQuad(){ const gl=this.gl; gl.bindBuffer(gl.ARRAY_BUFFER,this.quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0); gl.drawArrays(gl.TRIANGLES,0,3); }
+  jfa(a,b){ const gl=this.gl; const p=this.pJS; gl.useProgram(p); gl.uniform2f(p.u.uSize,this.JW,this.JH);
+    for(let s=this.JW>>1;s>=1;s>>=1){ this.target(this.tJ[b]); this.bindT(p,'uS',this.tJ[a],0); gl.uniform1i(p.u.uStep,s); this.drawQuad(); [a,b]=[b,a]; }
+    this.target(this.tJ[b]); this.bindT(p,'uS',this.tJ[a],0); gl.uniform1i(p.u.uStep,1); this.drawQuad(); return b; }
+  compute(S){ const gl=this.gl; gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,this.tPlate); gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,12,256,gl.RGBA,gl.FLOAT,S.plate);
+    gl.bindTexture(gl.TEXTURE_2D,this.tCells); gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,256,32,gl.RGBA,gl.UNSIGNED_BYTE,S.cells);
+    const hi=!!this.tTopoH&&this.level===2;
+    let p=this.pWorld; gl.useProgram(p); this.target(this.tWorld);
+    this.bindT(p,'uTopo',this.tTopo,0); this.bindT(p,'uAux',this.tAux,1); this.bindT(p,'uShore',this.tShore,2); this.bindT(p,'uOid',this.tOid,3); this.bindT(p,'uOin',this.tOin,4); this.bindT(p,'uPlate',this.tPlate,5); this.bindT(p,'uCells',this.tCells,6);
+    this.bindT(p,'uTopoH',hi?this.tTopoH:this.tTopo,7); this.bindT(p,'uBelt',this.tBelt,8); gl.uniform1f(p.u.uHi,hi?1:0);
+    gl.uniform4fv(p.u.uOro,S.oro); gl.uniform1f(p.u.uT,S.t); gl.uniform1f(p.u.uProto,S.proto); gl.uniform1f(p.u.uSea,S.sea); gl.uniform1f(p.u.uShoreMix,S.shMix); gl.uniform1f(p.u.uFutK,S.futK); gl.uniform1f(p.u.uCapT,S.capT); gl.uniform1f(p.u.uReg,S.reg);
+    gl.uniform1i(p.u.uShA,S.shA); gl.uniform1i(p.u.uShB,S.shB); gl.uniform2f(p.u.uSize,this.WW,this.WH); gl.uniform2i(p.u.uTS,this.TS[0],this.TS[1]);
+    this.drawQuad();
+    p=this.pJI; gl.useProgram(p); this.target(this.tJ[0]); this.bindT(p,'uW',this.tWorld,0); gl.uniform1i(p.u.uF,4); gl.uniform2i(p.u.uJS,this.JW,this.JH); this.drawQuad();
+    const j1=this.jfa(0,1); this.j1=j1; const f=[0,1,2,3].filter(i=>i!==j1);
+    p=this.pB; gl.useProgram(p); this.target(this.tJ[f[0]]); this.bindT(p,'uJ',this.tJ[j1],0); this.bindT(p,'uW',this.tWorld,1); this.bindT(p,'uPlate',this.tPlate,2); gl.uniform2f(p.u.uSize,this.JW,this.JH); gl.uniform1i(p.u.uF,4); this.drawQuad();
+    const j2=this.jfa(f[0],f[1]);
+    p=this.pC; gl.useProgram(p); this.target(this.tC,this.tC2); this.bindT(p,'uW',this.tWorld,0); this.bindT(p,'uJ1',this.tJ[j1],1); this.bindT(p,'uJ2',this.tJ[j2],2); this.bindT(p,'uTopo',this.tTopo,4); this.bindT(p,'uPlate',this.tPlate,5); this.bindT(p,'uTopoH',hi?this.tTopoH:this.tTopo,6);
+    gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.tOc); gl.uniform1i(p.u.uOc,7); gl.uniform1f(p.u.uHi,hi?1:0);
+    gl.uniform2f(p.u.uSize,this.WW,this.WH); gl.uniform2f(p.u.uJS,this.JW,this.JH); gl.uniform2i(p.u.uOcDim,this.ocDim[0],this.ocDim[1]); gl.uniform4i(p.u.uSnap,S.snap[0],S.snap[1],S.snap[2],S.snap[3]);
+    gl.uniform1f(p.u.uT,S.t); gl.uniform1f(p.u.uSea,S.sea); gl.uniform1f(p.u.uIceN,S.iceN); gl.uniform1f(p.u.uIceS,S.iceS); gl.uniform1f(p.u.uMagma,S.magma); gl.uniform1f(p.u.uNow,S.now); gl.uniform1f(p.u.uIceKN,S.iceKN); gl.uniform1f(p.u.uIceKS,S.iceKS); gl.uniform1f(p.u.uD0,S.d0); gl.uniform1f(p.u.uD1,S.d1);
+    this.drawQuad(); this.target(this.tC); }
+  surfU(p,V){ const gl=this.gl; this.bindT(p,'uC',this.tC,0); this.bindT(p,'uC2',this.tC2,1); gl.uniform2f(p.u.uCS,this.WW,this.WH); gl.uniform1f(p.u.uShade,V.shade); gl.uniform1f(p.u.uDry,V.dry?1:0); gl.uniform1f(p.u.uVeg,V.veg); gl.uniform1f(p.u.uTime,V.clock);
+    gl.uniform1f(p.u.uTemp,V.temp); gl.uniform1f(p.u.uMagmaS,V.magma); gl.uniform1f(p.u.uSeaIce,V.seaIce); gl.uniform1f(p.u.uMode,V.mode); gl.uniform1f(p.u.uLines,V.lines?1:0); gl.uniform4fv(p.u.uMk,V.mk);
+    gl.uniform1f(p.u.uClouds,V.clouds?1:0); gl.uniform1f(p.u.uQ,this.level>0?1:0); if(this.tCl) this.bindT(p,'uCl',this.tCl,3); }
+  bakeClouds(){ const gl=this.gl; this.tCl=this.tex(1024,512,gl.RGBA8,gl.UNSIGNED_BYTE,gl.LINEAR,true); const p=this.pClB; gl.useProgram(p); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+    this.target(this.tCl); gl.uniform2f(p.u.uSz,1024,512); this.drawQuad(); }
+  draw(V){ const gl=this.gl; if(V.clouds&&!this.tCl) this.bakeClouds(); this.target(null); gl.clearColor(0,0,0,1); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    const W=this.cv.width,H=this.cv.height;
+    let p=this.pBG; gl.useProgram(p); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.uniform2f(p.u.uRes,W,H); this.drawQuad();
+    if(V.map){ p=this.pMap; gl.useProgram(p); this.surfU(p,V); gl.uniform2f(p.u.uRes,W,H); gl.uniform1f(p.u.uLon0,V.lon0); gl.uniform1f(p.u.uZoom,V.mapZoom); gl.uniform1f(p.u.uGrid,1); gl.uniform2f(p.u.uPan,0,0); this.drawQuad(); return; }
+    const f=1/Math.tan(V.fov/2), asp=W/H, n=0.05, fa=20; const proj=new Float32Array([f/asp,0,0,0, 0,f,0,0, 0,0,(fa+n)/(n-fa),-1, 0,0,2*fa*n/(n-fa),0]);
+    p=this.pGlobe; gl.useProgram(p); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE); this.surfU(p,V);
+    gl.uniformMatrix4fv(p.u.uProj,false,proj); gl.uniformMatrix3fv(p.u.uModel,false,V.model); gl.uniform1f(p.u.uDist,V.dist); gl.uniform1f(p.u.uExag,V.exag); gl.uniform3fv(p.u.uL,V.light);
+    gl.bindBuffer(gl.ARRAY_BUFFER,this.sv); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,this.si);
+    gl.drawElements(gl.TRIANGLES,this.sn,gl.UNSIGNED_INT,0);
+    if(V.clouds&&V.magma<.3){ p=this.pCloud; gl.useProgram(p); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+      gl.uniformMatrix4fv(p.u.uProj,false,proj); gl.uniformMatrix3fv(p.u.uModel,false,V.model); gl.uniform1f(p.u.uDist,V.dist); gl.uniform1f(p.u.uRc,1+Math.max(V.exag*9500,14000)/6371000+.003);
+      gl.uniform1f(p.u.uTime,V.clock); gl.uniform3fv(p.u.uL,V.light); this.bindT(p,'uCl',this.tCl,0);
+      gl.bindBuffer(gl.ARRAY_BUFFER,this.sv); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,this.si); gl.drawElements(gl.TRIANGLES,this.sn,gl.UNSIGNED_INT,0);
+      gl.depthMask(true); }
+    p=this.pAtm; gl.useProgram(p); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE);
+    gl.uniform2f(p.u.uRes,W,H); gl.uniform1f(p.u.uF,f); gl.uniform1f(p.u.uDist,V.dist); gl.uniform3f(p.u.uLv,V.light[0],V.light[2],-V.light[1]); gl.uniform1f(p.u.uMag,V.magma); gl.uniform1i(p.u.uSteps,this.level>0?8:5);
+    this.drawQuad(); gl.disable(gl.BLEND); }
+  texel(tex,x,y){ const gl=this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER,this.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0); gl.drawBuffers([gl.COLOR_ATTACHMENT0]); const b=new Float32Array(4); gl.readPixels(x,y,1,1,gl.RGBA,gl.FLOAT,b); return b; }
+}
+
+// ===================== APPLICATION (v3 : chargement progressif) =====================
+{
+const $=s=>document.querySelector(s);
+const fmt=n=>Math.round(n).toLocaleString('fr-FR');
+const smooth=(a,b,x)=>{ const k=Math.min(1,Math.max(0,(x-a)/(b-a))); return k*k*(3-2*k); };
+// ---- frise ----
+const SEGS=[[4567,4000,.05,'Hadéen','#ae027e'],[4000,2500,.10,'Archéen','#f0047f'],[2500,539,.20,'Protérozoïque','#f73563'],
+ [539,252,.20,'Paléozoïque','#99c08d'],[252,66,.17,'Mésozoïque','#67c5ca'],[66,0,.12,'Cénozoïque','#f2f91d'],[0,-250,.16,'Futur','#8b95a8']];
+function u2t(u){ let x=0; for(const [a,b,w] of SEGS){ if(u<=x+w) return a+(b-a)*(u-x)/w; x+=w; } return -250; }
+function t2u(t){ let x=0; for(const [a,b,w] of SEGS){ if(t<=a && t>=b) return x+w*(a-t)/(a-b); x+=w; } return t>4567?0:1; }
+const PERIODS=[[4567,4000,'Hadéen'],[4000,3600,'Éoarchéen'],[3600,3200,'Paléoarchéen'],[3200,2800,'Mésoarchéen'],[2800,2500,'Néoarchéen'],[2500,1600,'Paléoprotérozoïque'],[1600,1000,'Mésoprotérozoïque'],[1000,720,'Tonien'],[720,635,'Cryogénien'],[635,539,'Édiacarien'],[539,485,'Cambrien'],[485,444,'Ordovicien'],[444,419,'Silurien'],[419,359,'Dévonien'],[359,299,'Carbonifère'],[299,252,'Permien'],[252,201,'Trias'],[201,145,'Jurassique'],[145,66,'Crétacé'],[66,23,'Paléogène'],[23,2.58,'Néogène'],[2.58,-0.0001,'Quaternaire']];
+const MARKS=[[4510,'Théia → Lune'],[4400,'Premiers océans'],[4030,'Gneiss d\'Acasta'],[2400,'Grande Oxydation'],[1500,'Nuna'],[900,'Rodinia'],[690,'Terre boule de neige'],[300,'Pangée'],[180,'Ouverture de l\'Atlantique'],[50,'Inde contre Asie'],[0,'Aujourd\'hui'],[-250,'Supercontinent futur']];
+const SCEN=['Proxima','Novopangee','Aurica','Amasia'], SCEN_NAME={Proxima:'Pangée Proxima',Novopangee:'Novopangée',Aurica:'Aurica',Amasia:'Amasia'};
+const SCEN_TXT={Proxima:'D\'après C. Scotese : l\'Atlantique se referme, l\'Amérique rejoint l\'Afrique ; une mer intérieure subsiste.',Novopangee:'D\'après R. Livermore : l\'Atlantique continue de s\'ouvrir et c\'est le Pacifique qui se ferme ; les Amériques rejoignent l\'Asie et l\'Australie.',Aurica:'D\'après J. Duarte et coll. : Atlantique et Pacifique se ferment tous les deux, l\'Eurasie se déchire ; les Amériques au centre.',Amasia:'D\'après R. Mitchell et coll. : l\'Arctique se ferme, Amériques et Asie se soudent près du pôle Nord ; l\'Antarctique reste seul.'};
+// ---- courbes globales ----
+const SEA=[[4600,0],[539,60],[480,200],[450,180],[420,140],[360,120],[320,40],[260,0],[230,-20],[200,20],[150,100],[100,200],[90,250],[70,150],[50,80],[34,40],[15,50],[0,0],[-250,-20]];
+const ICES=[[4600,90],[2460,90],[2400,42],[2220,42],[2180,90],[730,90],[717,0],[662,0],[655,35],[650,0],[636,0],[630,90],[585,90],[580,45],[575,90],[450,90],[446,52],[443,52],[440,90],[345,90],[330,55],[300,46],[280,55],[265,90],[-300,90]];
+const ICEN=[[4600,90],[2460,90],[2400,42],[2220,42],[2180,90],[730,90],[717,0],[662,0],[655,35],[650,0],[636,0],[630,90],[-300,90]];
+const SEAICE=[[4600,90],[730,90],[717,0],[662,0],[655,60],[650,0],[636,0],[630,90],[3,90],[0,74],[-30,90],[-300,90]];
+// ---- données ----
+let DJ, eng, elev, labM, labP, ageA, W0, H0, QM, QP, FUT={}, BELT=[], OROAGE=[], snapsP=[], snapsM=[], snapsF={};
+let coreReady=false, allReady=false, ocOK=new Uint8Array(1), waiting=false, loadErr='';
+const st={u:0, playing:true, speed:1, exag:25, map:false, dry:false, mode:0, auto:false, clouds:false, lon:10, lat:12, dist:4.8, lon0:0, mapZoom:1, last:-1e9, dirty:true, clock:0, mk:null, follow:false, pick:false, lastRead:0, scen:'Proxima', lines:false, names:true, qual:'auto', slow:0};
+function b64f(s){ const bin=atob(s); const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); const a=new Int16Array(u.buffer); const f=new Float32Array(a.length); for(let i=0;i<a.length;i++) f[i]=a[i]/32767; return f; }
+// ---- chargement : fichiers en parallèle, progression en octets ; version locale : données intégrées à la page ----
+const MAN={"topo.webp":1460488,"topoh.webp":4560754,"auxi.webp":80308,"shore.webp":114958,"oro.webp":12978,"oroi.webp":115738,"oc-P-a.webp":503568,"oc-P-o.webp":187874,"oc-M-a.webp":995518,"oc-M-o.webp":370348,"oc-F-Proxima-a.webp":186646,"oc-F-Proxima-o.webp":67704,"oc-F-Novopangee-a.webp":181698,"oc-F-Novopangee-o.webp":60264,"oc-F-Aurica-a.webp":194356,"oc-F-Aurica-o.webp":74400,"oc-F-Amasia-a.webp":182226,"oc-F-Amasia-o.webp":59128,"data.json":624930};
+const TL=s=>{ if(window.__TLOG) console.log('[T] '+performance.now().toFixed(0)+' '+s); };
+const EMB=typeof EMBED!=='undefined'&&EMBED;
+const bytesTot=Object.keys(MAN).filter(k=>k!=='topoh.webp').reduce((s,k)=>s+MAN[k],0); let bytesDone=0;
+const mime=n=>n.endsWith('.webp')?'image/webp':n.endsWith('.png')?'image/png':'application/json';
+const mb=b=>(b/1e6).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});   // Mo = millions d'octets
+function showLoad(){ const el=$('#loadbar'); if(EMB||(allReady&&!waiting&&!loadErr)){ el.hidden=true; return; } el.hidden=false; const p=Math.min(1,bytesDone/Math.max(bytesTot,1));
+  $('#loadfill').style.width=(p*100).toFixed(1)+'%';
+  $('#loadtxt').textContent=loadErr||(p>=1?(coreReady?'Préparation des fonds océaniques…':'Préparation des données…'):((waiting?'Chargement des fonds océaniques de cette époque… ':coreReady?'Chargement des autres époques… ':'Chargement des données… ')+Math.round(p*100)+' % ('+mb(bytesDone)+' / '+mb(bytesTot)+' Mo)')); }
+async function getFile(name,count=true){
+  if(EMB){ const el=document.querySelector('script[data-f="'+name+'"]'); if(!el) throw new Error(name+' absent'); const bin=atob(el.textContent.trim()); const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return new Blob([u],{type:mime(name)}); }
+  const r=await fetch(name); if(!r.ok) throw new Error(name+' : '+r.status);
+  if(!r.body||!r.body.getReader){ const b=await r.blob(); if(count){ bytesDone+=b.size; showLoad(); } return b; }
+  const rd=r.body.getReader(), parts=[]; for(;;){ const {done,value}=await rd.read(); if(done) break; parts.push(value); if(count){ bytesDone+=value.length; showLoad(); } }
+  return new Blob(parts,{type:mime(name)}); }
+async function bitmap(blob){ try{ return await createImageBitmap(blob,{colorSpaceConversion:'none',premultiplyAlpha:'none'}); }catch(e){ return await createImageBitmap(blob); } }
+function pixels(bm){ const c=document.createElement('canvas'); c.width=bm.width; c.height=bm.height; const x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(bm,0,0); return x.getImageData(0,0,bm.width,bm.height).data; }
+// ---- rotations ----
+function slerpInto(Q,a,b,u,out,o){ let d=Q[a]*Q[b]+Q[a+1]*Q[b+1]+Q[a+2]*Q[b+2]+Q[a+3]*Q[b+3], s=1; if(d<0){d=-d;s=-1;} let wa,wb; if(d>0.9995){wa=1-u;wb=u;} else { const th=Math.acos(d),sn=Math.sin(th); wa=Math.sin((1-u)*th)/sn; wb=Math.sin(u*th)/sn; } wb*=s;
+  const w=Q[a]*wa+Q[b]*wb,x=Q[a+1]*wa+Q[b+1]*wb,y=Q[a+2]*wa+Q[b+2]*wb,z=Q[a+3]*wa+Q[b+3]*wb,l=Math.hypot(w,x,y,z)||1; out[o]=w/l;out[o+1]=x/l;out[o+2]=y/l;out[o+3]=z/l; }
+function seg(T,t){ const L=T.length; const tt=Math.min(Math.max(t,T[0]),T[L-1]); let i=0; while(i<L-2&&T[i+1]<tt) i++; return [i,(tt-T[i])/(T[i+1]-T[i])]; }
+function table(t,reg){ return reg? [DJ.TP,QP,DJ.nP,Math.max(t,1000)] : (t<0? [DJ.futT,FUT[st.scen],DJ.nM,-t] : [DJ.TM,QM,DJ.nM,t]); }
+function rotInto(t,reg,out){ const [T,Qt,n,tt]=table(t,reg); const [i,u]=seg(T,tt), L=T.length; for(let g=0;g<n;g++) slerpInto(Qt,(g*L+i)*4,(g*L+i+1)*4,u,out,g*4); return n; }
+function rotOne(t,reg,g){ const [T,Qt,n,tt]=table(t,reg); const [i,u]=seg(T,tt), L=T.length; const o=[0,0,0,0]; slerpInto(Qt,(g*L+i)*4,(g*L+i+1)*4,u,o,0); return o; }
+const qb={q:new Float32Array(1024),a:new Float32Array(1024),b:new Float32Array(1024),s0:new Float32Array(1024),s1:new Float32Array(1024)};
+function qm(Qa,o){ const w=Qa[o],x=Qa[o+1],y=Qa[o+2],z=Qa[o+3]; return [1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y), 2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x), 2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)]; }
+function bracket(t,reg){ const L= t<0? snapsF[st.scen] : (reg?snapsP:snapsM); if(t>=L[0].t) return [L[0],L[0]]; for(let i=0;i+1<L.length;i++) if(t<=L[i].t&&t>=L[i+1].t) return [L[i],L[i+1]]; return [L[L.length-1],L[L.length-1]]; }
+// ---- chaînes de montagnes : soulèvement par impulsions + érosion (composantes rapide 40 Ma et lente 450 Ma) ----
+function beltHistory(o){ const arr=new Float32Array(4652); const k=o.k; let F=0.6*k[0][1], S=0.4*k[0][1];
+  const run=(F,S,U,T,t0,rec)=>{ for(let i=0;i<T;i++){ F+=0.6*U-F/40; S+=0.4*U-S/450; if(rec){ const j=Math.round(t0-i-1)+250; if(j>=0&&j<4652) arr[j]=F+S; } } return [F,S]; };
+  const j0=Math.round(k[0][0])+250; if(j0>=0&&j0<4652) arr[j0]=F+S;
+  for(let j=0;j+1<k.length;j++){ const T=Math.round(k[j][0]-k[j+1][0]); if(T<=0) continue; const [f0,s0]=run(F,S,0,T,0,false); let U=0;
+    if(k[j+1][1]>f0+s0+0.05){ let lo=0,hi=3; for(let it=0;it<28;it++){ U=(lo+hi)/2; const [f,s]=run(F,S,U,T,0,false); if(f+s<k[j+1][1]) lo=U; else hi=U; } }
+    [F,S]=run(F,S,U,T,k[j][0],true); }
+  const tl=k[k.length-1][0]; run(F,S,0,Math.round(tl)+250,tl,true); return arr; }
+const beltH=(b,t)=>{ const x=Math.min(4651,Math.max(0,t+250)); const i=Math.floor(x), f=x-i; return BELT[b][i]*(1-f)+BELT[b][Math.min(4651,i+1)]*f; };
+// ---- état d'un instant ----
+const cellDir=new Float32Array(64*32*3); for(let y=0;y<32;y++) for(let x=0;x<64;x++){ const d=V.ll(90-(y+.5)*5.625,(x+.5)*5.625-180); cellDir.set(d,(y*64+x)*3); }
+const plateBuf=new Float32Array(12*256*4), cellBuf=new Uint8Array(256*32*4), cellCnt=new Uint8Array(64*32), oroBuf=new Float32Array(64*4);
+let GR=null; // par régime : {cap, tmax, cosT, order, sup, area}
+function stateAt(t){
+  const reg=t>1000?1:0, g=GR[reg], n=rotInto(t,reg,qb.q);
+  const lo=reg?1000:(t<0?-250:0), hi=reg?4400:(t<0?0:1000); const ta=Math.min(hi,t+.5), tb=Math.max(lo,t-.5); rotInto(ta,reg,qb.a); rotInto(tb,reg,qb.b); const span=Math.max(ta-tb,1e-3);
+  const [s0,s1]=bracket(t,reg); rotInto(s0.t,reg,qb.s0); rotInto(s1.t,reg,qb.s1);
+  plateBuf.fill(0); const wc=new Float32Array(n*3), om=new Float32Array(n*3);
+  for(let k=0;k<n;k++){ const m=qm(qb.q,k*4), m0=qm(qb.s0,k*4), m1=qm(qb.s1,k*4), o=k*48;
+    for(let i=0;i<3;i++){ plateBuf[o+i*4]=m[i]; plateBuf[o+i*4+1]=m[3+i]; plateBuf[o+i*4+2]=m[6+i]; }
+    const c=g.cap[k]; plateBuf[o+12]=c[0]; plateBuf[o+13]=c[1]; plateBuf[o+14]=c[2]; plateBuf[o+15]=c[3];
+    wc[k*3]=m[0]*c[0]+m[1]*c[1]+m[2]*c[2]; wc[k*3+1]=m[3]*c[0]+m[4]*c[1]+m[5]*c[2]; wc[k*3+2]=m[6]*c[0]+m[7]*c[1]+m[8]*c[2];
+    let dq=Q.mul([qb.b[k*4],qb.b[k*4+1],qb.b[k*4+2],qb.b[k*4+3]],[qb.a[k*4],-qb.a[k*4+1],-qb.a[k*4+2],-qb.a[k*4+3]]); if(dq[0]<0) dq=dq.map(x=>-x);
+    const ang=2*Math.acos(Math.min(1,dq[0])), sn=Math.sqrt(Math.max(1e-14,1-dq[0]*dq[0])), f=ang/sn/span; om[k*3]=dq[1]*f; om[k*3+1]=dq[2]*f; om[k*3+2]=dq[3]*f;
+    plateBuf[o+16]=om[k*3]; plateBuf[o+17]=om[k*3+1]; plateBuf[o+18]=om[k*3+2];
+    for(let i=0;i<3;i++) for(let j=0;j<3;j++){ let a=0,b=0; for(let x=0;x<3;x++){ a+=m0[i*3+x]*m[j*3+x]; b+=m1[i*3+x]*m[j*3+x]; } plateBuf[o+20+i*4+j]=a; plateBuf[o+32+i*4+j]=b; } }
+  cellBuf.fill(0); cellCnt.fill(0);
+  for(const k of g.order){ if(g.tmax[k]<t) continue; const cx=wc[k*3],cy=wc[k*3+1],cz=wc[k*3+2], ct=g.cosT[k];
+    for(let j=0;j<2048;j++){ if(cx*cellDir[j*3]+cy*cellDir[j*3+1]+cz*cellDir[j*3+2]<ct) continue; const c=cellCnt[j]; if(c<16){ cellBuf[j*16+c]=k+1; cellCnt[j]=c+1; } } }
+  const amps=[]; OROGENS.forEach((o,i)=>{ const Hh=beltH(i,t), Hn=beltH(i,0); amps.push(Hh); oroBuf[i*2]= Hn>0.25? Math.min(1,Hh/Hn) : 1; oroBuf[i*2+1]=Math.max(0,Hh-Hn)*(o.ty==='r'?1:-1); });
+  // rivages (Golonka) : A = pas récent, B = pas ancien, mélange par seuil de bruit
+  let shA=-1, shB=-1, shMix=0; const ST=DJ.shoreT, ns=ST.length;
+  if(t>=0.5&&t<=160){ let j=0; while(j<ns-1&&t>ST[j][0]) j++; shA=shB=j;
+    if(t<3){ shA=-1; shB=0; shMix=(t-0.5)/2.5; } else if(t>145){ shA=ns-1; shB=-1; shMix=(t-145)/15; }
+    else { for(let i=0;i<ns-1;i++){ const b=ST[i][0]; if(Math.abs(t-b)<=2){ shA=i; shB=i+1; shMix=(t-(b-2))/4; } } } }
+  return {t, reg, n, wc, om, amps, plate:plateBuf, cells:cellBuf, oro:oroBuf, sea:interpTable(SEA,t), iceN:interpTable(ICEN,t), iceS:interpTable(ICES,t), seaIce:interpTable(SEAICE,t), temp:interpTable(TEMP,t),
+    magma:smooth(4420,4500,t), proto:smooth(4420,4300,t)*smooth(3300,3800,t), veg:t<=0?1:smooth(475,385,t), shA, shB, shMix, futK:t<0?smooth(0,60,-t):0, capT:smooth(30,70,t),
+    snap:[s0.i,s1.i,ocOK[s0.i]|0,ocOK[s1.i]|0], d0:Math.max(0,s0.t-t), d1:Math.max(0,t-s1.t), now:1-smooth(0,2.5,Math.abs(t)), iceKS:smooth(36,28,t)*smooth(-60,-25,t), iceKN:smooth(3.2,2.4,t)*smooth(-40,-15,t)}; }
+// intro pendant le chargement : océan de magma, sans données
+const introBuf={plate:new Float32Array(12*256*4), cells:new Uint8Array(256*32*4), oro:new Float32Array(64*4)};
+function stateIntro(t){ return {t, reg:0, n:0, wc:[], om:[], amps:[], plate:introBuf.plate, cells:introBuf.cells, oro:introBuf.oro, sea:0, iceN:90, iceS:90, seaIce:90, temp:1200, magma:1, proto:0, veg:0, shA:-1, shB:-1, shMix:0, futK:0, capT:1, snap:[0,0,0,0], d0:0, d1:0, now:0, iceKS:0, iceKN:0}; }
+function chunkReady(t){ const reg=t>1000?1:0; const [s0,s1]=bracket(t,reg); return !!(ocOK[s0.i]&&ocOK[s1.i]); }
+function model(){ const L=(-90-st.lon)*D2R, B=st.lat*D2R; const cz=Math.cos(L),sz=Math.sin(L),cx=Math.cos(B),sx=Math.sin(B);
+  const Rz=[[cz,-sz,0],[sz,cz,0],[0,0,1]], Rx=[[1,0,0],[0,cx,-sx],[0,sx,cx]]; const M=[[0,0,0],[0,0,0],[0,0,0]];
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++) for(let k=0;k<3;k++) M[i][j]+=Rx[i][k]*Rz[k][j]; return M; }
+const flat=M=>new Float32Array([M[0][0],M[1][0],M[2][0],M[0][1],M[1][1],M[2][1],M[0][2],M[1][2],M[2][2]]);
+// projection écran d'une direction (globe ou carte)
+let PM=null, PW=1, PH=1;
+function proj(d){ if(st.map){ const [la,lo]=V.toLL(d); const mw=Math.min(PW,PH*2)*st.mapZoom; let u=(((lo+180)/360-st.lon0/360)%1+1)%1; let x=PW/2+(u-0.5)*mw; if(x<0)x+=mw; if(x>PW)x-=mw; return [x,PH/2-(0.5-(90-la)/180)*mw*0.5,x>=0&&x<=PW]; }
+  const w=[0,1,2].map(i=>PM[i][0]*d[0]+PM[i][1]*d[1]+PM[i][2]*d[2]); const f=1/Math.tan(15*D2R), z=w[1]+st.dist; return [PW/2+(f/(PW/PH))*w[0]/z*PW/2, PH/2-f*w[2]/z*PH/2, w[1]<-1/st.dist-0.03]; }
+function unproj(px,py){ if(st.map){ const mw=Math.min(PW,PH*2)*st.mapZoom; let u=(px-PW/2)/mw+0.5; const v=0.5+(py-PH/2)/(mw*0.5); if(v<0||v>1) return null; u=((u+st.lon0/360)%1+1)%1; return V.ll((0.5-v)*180,u*360-180); }
+  const f=1/Math.tan(15*D2R), asp=PW/PH; const r=V.norm([(2*px/PW-1)*asp/f,(1-2*py/PH)/f,-1]); const c=[0,0,-st.dist]; const b=V.dot(r,c), disc=b*b-(V.dot(c,c)-1); if(disc<0) return null; const h=V.mul(r,b-Math.sqrt(disc)); const w=[h[0],-h[2]-st.dist,h[1]]; return V.norm([0,1,2].map(i=>PM[0][i]*w[0]+PM[1][i]*w[1]+PM[2][i]*w[2])); }
+// ---- ancres (repère, noms) ----
+function anchor(lat,lon){ let x=Math.min(W0-1,Math.floor((lon+180)/360*W0)), y=Math.min(H0-1,Math.max(0,Math.floor((90-lat)/180*H0))); let i=y*W0+x;
+  if(!labM[i]){ let best=-1,bd=1e9; for(let r=1;r<140&&best<0;r++){ for(let dy=-r;dy<=r;dy++) for(let dx=-r;dx<=r;dx+=(Math.abs(dy)===r?1:2*r)){ const yy=y+dy, xx=((x+dx)%W0+W0)%W0; if(yy<0||yy>=H0) continue; const j=yy*W0+xx; if(labM[j]){ const dd=dx*dx+dy*dy; if(dd<bd){bd=dd;best=j;} } } } if(best>=0) i=best; else return {p0:V.ll(lat,lon),kM:0,kP:0,age:0,sea:true}; return {p0:V.ll(lat,lon),kM:labM[i],kP:labP[i],age:ageA[i],sea:true,elev:elev[y*W0+x]}; }
+  return {p0:V.ll(lat,lon),kM:labM[i],kP:labP[i],age:ageA[i],sea:false,elev:elev[i]}; }
+function dirAt(a,t){ const reg=t>1000?1:0, k=reg?a.kP:a.kM; if(!k) return null; return Q.rot(rotOne(t,reg,k-1),a.p0); }
+// ---- interface ----
+function buildTimeline(){
+  $('#bar').innerHTML=SEGS.map(([a,b,w,n,c],i)=>`<div class="seg" style="flex:${w};--c:${c}"><span${i===6?' id="futname"':''}>${n}</span></div>`).join('');
+  $('#marks').innerHTML=MARKS.map(([t,n])=>`<button class="mk" style="left:${(t2u(t)*100).toFixed(2)}%" data-t="${t}" title="${n}" aria-label="${n}"></button>`).join('');
+  $('#life').innerHTML=LIFE.map(([t,n,k])=>`<button class="lf ${k}" style="left:${(t2u(t)*100).toFixed(2)}%" data-t="${t}" title="${n} (${t>=1000?(t/1000).toLocaleString('fr-FR')+' Ga':fmt(t)+' Ma'})" aria-label="${n}"></button>`).join('');
+  document.querySelectorAll('.mk,.lf').forEach(b=>b.addEventListener('click',e=>{ st.u=t2u(+b.dataset.t); st.playing=false; syncPlay(); e.stopPropagation(); }));
+  const tl=$('#track'); let drag=false; const set=e=>{ const r=tl.getBoundingClientRect(); st.u=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)); };
+  tl.addEventListener('pointerdown',e=>{ if(e.target.tagName==='BUTTON') return; drag=true; tl.setPointerCapture(e.pointerId); st.playing=false; syncPlay(); set(e); });
+  tl.addEventListener('pointermove',e=>{ if(drag) set(e); }); tl.addEventListener('pointerup',()=>drag=false); tl.addEventListener('pointercancel',()=>drag=false);
+  tl.addEventListener('keydown',e=>{ const d={ArrowRight:.004,ArrowLeft:-.004,PageUp:.03,PageDown:-.03}[e.key]; if(d){ st.u=Math.min(1,Math.max(0,st.u+d)); e.preventDefault(); } }); }
+function syncPlay(){ $('#play').setAttribute('aria-pressed',st.playing); $('#play').innerHTML=st.playing?'<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>':'<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>'; $('#play').title=st.playing?'Pause':'Lecture'; }
+function setAuto(v){ st.auto=v; $('#rotbtn').setAttribute('aria-pressed',String(v)); $('#rottxt').textContent=v?'Arrêter la rotation':'Faire tourner'; }
+function segc(sel,fn){ const el=$(sel); el.querySelectorAll('button').forEach((b,i)=>b.addEventListener('click',()=>{ el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false')); b.setAttribute('aria-pressed','true'); fn(i); st.dirty=true; })); }
+function bindUI(){
+  $('#play').addEventListener('click',()=>{ if(!st.playing&&st.u>=1) st.u=0; st.playing=!st.playing; syncPlay(); });
+  segc('#speed',i=>st.speed=[0.5,1,2,4][i]); segc('#view',i=>st.map=!!i); segc('#ocean',i=>{ st.dry=i===1; st.mode=i===2?1:0; $('#agelg').hidden=i!==2; });
+  segc('#scen',i=>{ st.scen=SCEN[i]; $('#futname').textContent='Futur · '+SCEN_NAME[st.scen]; lastInfo=''; if(st.mk) markerPath(); });
+  segc('#qual',i=>{ st.qual=['auto','low','high','fine'][i]; $('#qnote').textContent=''; if(i===3) goFine(); else if(i>0) setQ(i-1); else if(eng.level===2) setQ(1); });
+  const ex=$('#exag'); ex.addEventListener('input',()=>{ st.exag=+ex.value; $('#exagv').textContent='×'+ex.value; });
+  $('#rotbtn').addEventListener('click',()=>{ setAuto(!st.auto); if(st.auto&&st.mk&&st.follow){ st.follow=false; $('#follow').checked=false; } }); $('#clouds').addEventListener('change',e=>st.clouds=e.target.checked); $('#lines').addEventListener('change',e=>{ st.lines=e.target.checked; $('#lineslg').hidden=!st.lines; }); $('#names').addEventListener('change',e=>st.names=e.target.checked);
+  const cv=$('#cv'); const pts=new Map(); let pinch=0, moved=0, x0=0, y0=0;
+  cv.addEventListener('pointerdown',e=>{ pts.set(e.pointerId,[e.clientX,e.clientY]); cv.setPointerCapture(e.pointerId); if(pts.size===1){ moved=0; x0=e.clientX; y0=e.clientY; } pinch=0; });
+  cv.addEventListener('pointermove',e=>{ const p=pts.get(e.pointerId); if(!p) return; const dx=e.clientX-p[0], dy=e.clientY-p[1]; pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pts.size>=2){ const a=[...pts.values()]; const d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]); if(pinch>0){ const r=d/pinch; if(st.map) st.mapZoom=Math.max(1,Math.min(5,st.mapZoom*r)); else st.dist=Math.max(1.6,Math.min(9,st.dist/r)); } pinch=d; moved=99; return; }
+    moved+=Math.abs(dx)+Math.abs(dy); if(st.map) st.lon0-=dx/cv.clientWidth*360/st.mapZoom; else { const k=0.22*st.dist/4.8; st.lon-=dx*k; st.lat=Math.max(-85,Math.min(85,st.lat+dy*k)); st.follow=false; $('#follow').checked=false; } });
+  const up=e=>{ if(pts.size===1&&st.pick&&moved<8&&e.type==='pointerup'){ const r=cv.getBoundingClientRect(); const d=unproj(e.clientX-r.left,e.clientY-r.top); if(d) pickDir(d); } pts.delete(e.pointerId); pinch=0; };
+  cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
+  cv.addEventListener('wheel',e=>{ e.preventDefault(); if(st.map) st.mapZoom=Math.max(1,Math.min(5,st.mapZoom*Math.exp(-e.deltaY*0.0015))); else st.dist=Math.max(1.6,Math.min(9,st.dist*Math.exp(e.deltaY*0.0012))); },{passive:false});
+  window.addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT') return; if(e.code==='Space'){ e.preventDefault(); $('#play').click(); } }); }
+function legend(){ const stops=[[8000,'8 000 m'],[5000,'5 000'],[2500,'2 500'],[0,'0'],[-3000,'−3 000'],[-6000,'−6 000'],[-10000,'−10 000']];
+  const pick=(c,e)=>{ for(let i=0;i+1<c.length;i++) if(e<=c[i+1][0]){ const k=(e-c[i][0])/(c[i+1][0]-c[i][0]); return c[i][1].map((v,j)=>Math.round(v+(c[i+1][1][j]-v)*k)); } return c[c.length-1][1]; };
+  const col=e=>e>=0?pick([[0,[51,94,48]],[400,[84,122,64]],[1100,[148,153,92]],[2200,[158,133,92]],[3600,[120,100,82]],[5200,[153,148,143]],[6500,[236,238,242]]],e):pick([[0,[77,161,191]],[700,[36,107,163]],[3000,[23,74,135]],[5500,[13,46,102]],[9500,[5,20,56]]],-e);
+  const g=[]; for(let i=0;i<=40;i++) g.push(`rgb(${col(8000-i*450).join(',')}) ${(i/40*100).toFixed(1)}%`);
+  $('#lgbar').style.background=`linear-gradient(${g.join(',')})`; $('#lglab').innerHTML=stops.map(([e,l])=>`<span style="top:${((8000-e)/18000*100).toFixed(1)}%">${l}</span>`).join(''); }
+let lastInfo='', lastLife='';
+function updateHUD(S){ const t=S.t; const big=$('#tbig'), sub=$('#tsub');
+  if(Math.abs(t)<0.5){ big.textContent='Aujourd\'hui'; sub.textContent='la Terre actuelle (relief réel)'; }
+  else if(t>0){ big.textContent=t>=1000?(t/1000).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' Ga':'−'+fmt(t)+' Ma'; sub.textContent=t>=1000?`il y a ${(t/1000).toLocaleString('fr-FR',{maximumFractionDigits:2})} milliards d'années`:`il y a ${fmt(t)} millions d'années`; }
+  else { big.textContent='+'+fmt(-t)+' Ma'; sub.textContent=`dans ${fmt(-t)} millions d'années · scénario ${SCEN_NAME[st.scen]}`; }
+  const per=PERIODS.find(([a,b])=>t<=a&&t>b), eon=Math.abs(t)<0.5?SEGS[5]:SEGS.find(([a,b])=>t<=a&&t>b);
+  $('#tper').textContent=t<-0.5?'Futur':[eon&&eon[3]!==(per&&per[2])?eon[3]:null,per&&per[2]].filter(Boolean).join(' · ');
+  $('#head').style.setProperty('--ec',eon?eon[4]:'#8b95a8'); $('#ph').style.left=(st.u*100)+'%'; $('#track').setAttribute('aria-valuenow',Math.round(t)); $('#track').setAttribute('aria-valuetext',big.textContent);
+  let ev=EVENTS.find(([a,b])=>t<=a&&t>b)||EVENTS[EVENTS.length-1]; let key=ev[2]+(t<-0.5?st.scen:'');
+  if(key!==lastInfo){ lastInfo=key; if(t<-80){ $('#evt').textContent=SCEN_NAME[st.scen]+' (scénario)'; $('#evx').textContent=SCEN_TXT[st.scen]+' Scénario spéculatif.'; } else { $('#evt').textContent=ev[2]; $('#evx').textContent=ev[3]; } }
+  const past=LIFE.filter(l=>l[0]>=t); const lf=past[past.length-1], nx=LIFE.find(l=>Math.abs(l[0]-t)<Math.max(2,t*0.01)&&l[2]==='x'); const ls=(nx?'⚠ '+nx[1]:lf?lf[1]:'Pas encore de trace de vie connue')+(t<-0.5?' (avenir inconnu)':'');
+  if(ls!==lastLife){ lastLife=ls; $('#lifex').textContent=t<-0.5?'avenir inconnu':nx?nx[1]:(lf?lf[1]:'Pas encore de trace de vie connue'); $('#lifex').className=nx&&t>=-0.5?'x':''; }
+  const list=OROGENS.map((o,i)=>({n:o.n,h:S.amps[i],i})).filter(x=>x.h>0.05&&OROAGE[x.i]>=t).sort((a,b)=>b.h-a.h).slice(0,4); const mx=Math.max(9,list[0]?list[0].h:0);
+  $('#peaks').innerHTML=list.length?list.map(x=>`<li><span class="pn">${x.n}</span><span class="pv">${fmt(x.h*1000)} m</span><i style="width:${(x.h/mx*100).toFixed(1)}%"></i></li>`).join(''):'<li class="empty">Pas de grande chaîne active : surfaces basses ou en formation.</li>';
+  $('#sea').textContent=(S.sea>=0?'+':'−')+fmt(Math.abs(S.sea))+' m'; $('#seanote').hidden=!(t>0.5&&t<148);
+  $('#temp').textContent=S.magma>0.5?'plus de 1 000 °C':S.temp<0?'sous 0 °C':t>485?'non reconstituée':t<-0.5?'—':'≈ '+Math.round(S.temp)+' °C';
+  const ice=Math.min(S.iceN,S.iceS); $('#ice').textContent=S.seaIce<10?'Terre boule de neige':ice<70?`calottes au-delà de ${Math.round(ice)}°`:(S.iceKS>0.5?(S.iceKN>0.5?'Antarctique et Groenland':'Antarctique'):'pas de calotte');
+  let vmax=0,vp=-1; const g=GR[S.reg]; if(t<=2100&&S.magma<0.5){ const wm=[0,0,0]; let wa=0; for(let k=0;k<S.n;k++){ if(g.tmax[k]<t) continue; for(let i=0;i<3;i++) wm[i]+=S.om[k*3+i]*g.area[k]; wa+=g.area[k]; }
+    for(let k=0;k<S.n;k++){ if(g.area[k]<1500||g.tmax[k]<t) continue; const v=V.cross([S.om[k*3]-wm[0]/wa,S.om[k*3+1]-wm[1]/wa,S.om[k*3+2]-wm[2]/wa],[S.wc[k*3],S.wc[k*3+1],S.wc[k*3+2]]); const sp=Math.hypot(...v)*637.1; if(sp>vmax){vmax=sp;vp=k;} } }
+  $('#vel').textContent=vp>=0?`${SUPER[g.sup[vp]]||'bloc'} · ${vmax.toLocaleString('fr-FR',{maximumFractionDigits:1})} cm/an`:'—'; }
+// ---- repère ----
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+const fmtLL=(la,lo)=>`${Math.abs(la).toLocaleString('fr-FR',{maximumFractionDigits:1})}° ${la>=0?'N':'S'}, ${Math.abs(lo).toLocaleString('fr-FR',{maximumFractionDigits:1})}° ${lo>=0?'E':'O'}`;
+function setMarker(name,lat,lon){ if(!coreReady){ $('#locmsg').textContent='Données en cours de chargement : réessaie dans un instant.'; return; } const a=anchor(lat,lon); st.mk={name,...a,lat0:lat,lon0:lon}; st.needRead=true; $('#me').hidden=false; $('#mename').textContent=name; $('#mklabel').textContent=name.startsWith('Repère')?'Repère':name; $('#menow').textContent=fmtLL(lat,lon)+(a.sea?'':' · '+fmt(a.elev)+' m'); $('#locmsg').textContent='';
+  st.follow=true; $('#follow').checked=true; setAuto(false); markerPath(); }
+function markerPath(){ const m=st.mk; m.path=[]; let s=''; const Wc=300,Hc=90; let pen=false;
+  for(let i=0;i<=300;i++){ const u=i/300, t=u2t(u); const d=(m.age>=t||t<=0)?dirAt(m,t):null; m.path.push(d); if(d){ const la=V.toLL(d)[0]; s+=(pen?'L':'M')+(u*Wc).toFixed(1)+' '+(Hc/2-la/90*Hc/2).toFixed(1); pen=true; } else pen=false; }
+  $('#latpath').setAttribute('d',s); }
+function updateMarker(S){ const m=st.mk, t=S.t; const exists=m.d&&(m.age>=t||t<=0);
+  $('#latcur').setAttribute('x1',st.u*300); $('#latcur').setAttribute('x2',st.u*300);
+  if(!exists){ $('#methen').textContent='—'; $('#mezone').textContent='—'; $('#meground').textContent=S.magma>0.5?'océan de magma':`croûte pas encore formée (âge du socle : ${fmt(m.age)} Ma)`; return; }
+  const [la,lo]=V.toLL(m.d); $('#methen').textContent=fmtLL(la,lo); const al=Math.abs(la); $('#mezone').textContent=al<23.4?'tropicale':al<35?'subtropicale':al<60?'tempérée':'polaire';
+  const x=Math.min(eng.WW-1,Math.floor((lo+180)/360*eng.WW)), y=Math.min(eng.WH-1,Math.floor((90-la)/180*eng.WH)); const c=eng.texel(eng.tC,x,y);
+  $('#meground').textContent= c[1]>30?`glace, surface à ${fmt(c[0])} m`: c[0]>0?`terre émergée, ~${fmt(c[0])} m`:(c[2]<0?`mer peu profonde, −${fmt(-c[0])} m`:`océan, −${fmt(-c[0])} m`); }
+function pickDir(d){ const [la,lo]=V.toLL(d); const X=Math.min(eng.WW-1,Math.floor((lo+180)/360*eng.WW)), Y=Math.min(eng.WH-1,Math.floor((90-la)/180*eng.WH)); const k=Math.round(eng.texel(eng.tC2,X,Y)[3]);
+  if(k<0){ $('#locmsg').textContent='Aucune croûte continentale à proximité à cette époque : choisis un autre point.'; return; }
+  const q=[qb.q[k*4],-qb.q[k*4+1],-qb.q[k*4+2],-qb.q[k*4+3]]; const [l0,o0]=V.toLL(Q.rot(q,d)); setMarker('Repère ('+fmtLL(l0,o0)+' aujourd\'hui)',l0,o0); st.pick=false; $('#pick').setAttribute('aria-pressed','false'); $('#cv').style.cursor=''; }
+function bindLoc(){ $('#cities').innerHTML=CITIES.map(c=>`<option value="${c[0]}"></option>`).join('');
+  $('#locbtn').addEventListener('click',()=>{ const p=$('#locpop'); p.hidden=!p.hidden; $('#locbtn').setAttribute('aria-expanded',!p.hidden); if(!p.hidden) $('#city').focus(); });
+  const go=()=>{ const q=norm($('#city').value); if(!q) return; const c=CITIES.find(c=>norm(c[0])===q)||CITIES.find(c=>norm(c[0]).startsWith(q)); if(!c){ $('#locmsg').textContent='Ville absente de la liste : pose ton repère d\'un clic sur le globe.'; return; } setMarker(c[0],c[1],c[2]); $('#locpop').hidden=true; };
+  $('#city').addEventListener('change',go); $('#city').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); go(); } });
+  $('#gps').addEventListener('click',()=>{ const msg=$('#locmsg'); const fail=()=>{ msg.textContent='La position automatique est bloquée dans cette page. Choisis une ville ou pose ton repère d\'un clic.'; };
+    try{ if(!navigator.geolocation) return fail(); msg.textContent='Recherche de la position…'; navigator.geolocation.getCurrentPosition(p=>{ setMarker('Ma position',p.coords.latitude,p.coords.longitude); $('#locpop').hidden=true; },fail,{timeout:8000,maximumAge:600000}); }catch(e){ fail(); } });
+  $('#pick').addEventListener('click',()=>{ st.pick=!st.pick; $('#pick').setAttribute('aria-pressed',st.pick); $('#cv').style.cursor=st.pick?'crosshair':''; $('#locmsg').textContent=st.pick?'Clique sur le globe ou la carte à l\'endroit voulu.':''; });
+  $('#follow').addEventListener('change',e=>st.follow=e.target.checked); $('#meclear').addEventListener('click',()=>{ st.mk=null; $('#me').hidden=true; $('#trail').setAttribute('d',''); }); }
+// ---- calques HTML : noms et trajectoire ----
+let LAB=[];
+function initLabels(){ LAB=LABELS.map(([n,a,b,k,m,pts])=>({n,a,b,k,m,an:pts.map(p=>anchor(p[0],p[1])),el:null}));
+  $('#labels').innerHTML=LAB.map((l,i)=>`<span class="lb ${l.k}" data-i="${i}" hidden>${l.n}</span>`).join(''); document.querySelectorAll('#labels .lb').forEach(e=>LAB[+e.dataset.i].el=e); }
+function overlays(t){ const cv=$('#cv'); PW=cv.clientWidth; PH=cv.clientHeight;
+  for(const l of LAB){ let show=st.names&&t<=l.a&&t>=l.b, x=0,y=0; if(show){ let s=[0,0,0], ok=true; for(const a of l.an){ const d=dirAt(a,t); if(!d||(a.age<t&&t>0)){ ok=false; break; } s=V.add(s,d); }
+      if(!ok||Math.hypot(...s)<0.25||(l.k==='o'&&l.m==='m'&&Math.hypot(...s)>1.985)) show=false; else { let d=V.norm(s); if(l.m==='a') d=V.mul(d,-1); const p=proj(d); if(!p[2]) show=false; else { x=p[0]; y=p[1]; } } }
+    if(show){ const fade=Math.min(1,(l.a-t)/(0.04*(l.a-l.b))+0.15,(t-l.b)/(0.04*(l.a-l.b))+0.15); l.el.hidden=false; l.el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; l.el.style.opacity=fade.toFixed(2); } else l.el.hidden=true; }
+  const L=$('#mklabel'); if(st.mk&&st.mk.d&&(st.mk.age>=t||t<=0)){ const p=proj(st.mk.d); L.hidden=!p[2]; L.style.transform=`translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`;
+    let s='', pen=false, px=0; for(const d of st.mk.path){ if(!d){ pen=false; continue; } const q=proj(d); if(!q[2]||(pen&&Math.abs(q[0]-px)>PW*0.4)){ pen=false; if(!q[2]) continue; } s+=(pen?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1); pen=true; px=q[0]; } $('#trail').setAttribute('d',s); }
+  else { L.hidden=true; if(!st.mk) return; $('#trail').setAttribute('d',''); } }
+// ---- sites géologiques remarquables ----
+const STYPE={o:['Roches les plus anciennes','#f4d35e'],v:['Volcans et magmas','#ff6b4a'],t:['Plis, failles et chaînes','#c79bff'],i:['Impacts','#ffffff'],g:['Glaciers','#8fe3ff'],s:['Sédiments et érosion','#f2b36b'],k:['Karsts','#9be28a'],f:['Fossiles','#59d4a0']};
+let SI=[], siteSel=-1; const siteOn=new Set(Object.keys(STYPE)); let sitesShow=true;
+const ageTxt=a=>a>=1000?(a/1000).toLocaleString('fr-FR',{maximumFractionDigits:2})+' milliards d\'années':a>=1?fmt(a)+' millions d\'années':fmt(a*1e6)+' ans';
+const siteDir=(s,t)=>s.a.kM?dirAt(s.a,t):s.a.p0;
+function lookAt(d){ if(!d) return; const [la,lo]=V.toLL(d); st.lon=lo; st.lat=Math.max(-80,Math.min(80,la)); st.lon0=lo; setAuto(false); st.follow=false; $('#follow').checked=false; }
+function selectSite(i){ siteSel=i; const c=$('#site'); document.querySelectorAll('#sites .sd.on').forEach(e=>e.classList.remove('on')); if(i<0){ c.hidden=true; $('#sitesel').value=''; return; }
+  const s=SI[i]; s.el.classList.add('on'); c.hidden=false; $('#sname').textContent=s.n; $('#smeta').textContent=STYPE[s.k][0]+' · formé il y a '+ageTxt(s.age); $('#stext').textContent=s.x; $('#sitesel').value=String(i);
+  const q=encodeURIComponent(s.q); $('#sph').href='https://commons.wikimedia.org/w/index.php?title=Special:MediaSearch&type=image&search='+q; $('#swk').href='https://fr.wikipedia.org/w/index.php?search='+encodeURIComponent(s.n.replace(/ \(.*\)$/,''));
+  const t=u2t(st.u); if(t>s.age+0.3){ st.u=t2u(Math.max(s.age,0)); st.playing=false; syncPlay(); } lookAt(siteDir(s,Math.min(u2t(st.u),s.age))); }
+function initSites(){ SI=SITES.map(s=>({n:s[0],age:s[3],k:s[4],x:s[5],q:s[6]||s[0],a:anchor(s[1],s[2]),el:null}));
+  const box=$('#sites'); SI.forEach((s,i)=>{ const b=document.createElement('button'); b.className='sd'; b.style.setProperty('--c',STYPE[s.k][1]); b.title=s.n; b.setAttribute('aria-label',s.n); b.hidden=true; b.addEventListener('click',e=>{ e.stopPropagation(); selectSite(i); }); box.appendChild(b); s.el=b; });
+  const sel=$('#sitesel'); [...SI.keys()].sort((a,b)=>SI[b].age-SI[a].age).forEach(i=>{ const o=document.createElement('option'); o.value=String(i); o.textContent=SI[i].n; sel.appendChild(o); }); sel.addEventListener('change',()=>selectSite(sel.value===''?-1:+sel.value));
+  const chips=$('#stypes'); for(const k in STYPE){ const b=document.createElement('button'); b.className='chip'; b.setAttribute('aria-pressed','true'); b.style.setProperty('--c',STYPE[k][1]); b.textContent=STYPE[k][0]+' ('+SI.filter(s=>s.k===k).length+')'; b.addEventListener('click',()=>{ const on=!siteOn.has(k); on?siteOn.add(k):siteOn.delete(k); b.setAttribute('aria-pressed',on); }); chips.appendChild(b); }
+  $('#sitesT').addEventListener('change',e=>sitesShow=e.target.checked); $('#sclose').addEventListener('click',()=>selectSite(-1));
+  $('#sgo').addEventListener('click',()=>{ const s=SI[siteSel]; if(!s) return; st.u=t2u(Math.max(s.age,0)); st.playing=false; syncPlay(); lookAt(siteDir(s,s.age)); }); }
+function drawSites(t){ for(const s of SI){ let show=sitesShow&&siteOn.has(s.k)&&t<=s.age+0.3, p=null; if(show){ const d=siteDir(s,t); if(!d) show=false; else { p=proj(d); if(!p[2]) show=false; } }
+    s.el.hidden=!show; if(show) s.el.style.transform=`translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-50%)`; } }
+// ---- qualité, export ----
+function setQ(level){ if(eng.level===level) return; eng.setQuality(level); st.dirty=true; }
+let hiLoad=null;
+// relief fin : si topoh.webp n'est pas à côté de la page (copie pour un site web), le choix « Fine » est désactivé
+function checkFine(){ if(EMB) return; fetch('topoh.webp',{method:'HEAD',cache:'no-store'}).then(r=>{ if(r.status!==404) return; const b=$('#qual').querySelectorAll('button')[3]; if(!b) return; b.disabled=true; b.title='Relief fin indisponible : le fichier topoh.webp n’est pas sur ce site.'; }).catch(()=>{}); }
+async function goFine(){ const note=$('#qnote'); try{ if(!eng.tTopoH){ note.textContent=EMB?'Préparation du relief fin…':'Chargement du relief fin (environ '+mb(MAN['topoh.webp']||4.6e6)+' Mo)…'; hiLoad=hiLoad||getFile('topoh.webp',false).then(bitmap).then(im=>eng.setHiTopo(im)); await hiLoad; }
+    if(st.qual==='fine'){ setQ(2); note.textContent='Relief à ~10 km par point. Mode gourmand : repasse en « Normale » si l\'animation saccade.'; } }
+  catch(e){ hiLoad=null; note.textContent='Le relief fin n\'a pas pu être chargé.'; } }
+async function initExport(){ let dl=null; if(!EMB){ try{ if(window.claude&&claude.use) dl=await claude.use('downloads'); }catch(e){} if(!dl&&window.self!==window.top) return; }   /* sur un site web (page hors cadre) : téléchargement du navigateur */ $('#export').hidden=false; const msg=$('#expmsg');
+  const save= dl ? async(filename,data)=>{ try{ await dl.save({filename,data}); msg.textContent='Fichier enregistré.'; }catch(e){ msg.textContent=e&&e.code==='declined'?'Enregistrement annulé.':'Enregistrement impossible ici.'; } }
+    : async(filename,data)=>{ const l=document.createElement('a'); l.href=URL.createObjectURL(data); l.download=filename; document.body.appendChild(l); l.click(); setTimeout(()=>{ URL.revokeObjectURL(l.href); l.remove(); },4000); msg.textContent='Fichier enregistré dans le dossier des téléchargements.'; };
+  $('#shot').addEventListener('click',()=>{ $('#cv').toBlob(b=>{ if(b) save('terre-'+Math.round(u2t(st.u))+'Ma.png',b); },'image/png'); });
+  $('#rec').addEventListener('click',()=>{ if(!window.MediaRecorder||!$('#cv').captureStream){ msg.textContent='Enregistrement vidéo non pris en charge par ce navigateur.'; return; }
+    const mime=['video/webm;codecs=vp9','video/webm'].find(m=>MediaRecorder.isTypeSupported(m)); if(!mime){ msg.textContent='Format vidéo WebM non pris en charge par ce navigateur.'; return; }
+    const rec=new MediaRecorder($('#cv').captureStream(30),{mimeType:mime,videoBitsPerSecond:6e6}); const chunks=[]; rec.ondataavailable=e=>chunks.push(e.data); rec.onstop=()=>save('terre.webm',new Blob(chunks,{type:'video/webm'}));
+    if(st.u>=1) st.u=0; st.playing=true; syncPlay(); rec.start(); $('#rec').disabled=true; msg.textContent='Enregistrement de 15 s en cours…'; setTimeout(()=>{ rec.stop(); $('#rec').disabled=false; },15000); }); }
+// ---- boucle ----
+function resize(){ const cv=$('#cv'); const dpr=Math.min(eng.level?2:1.25,window.devicePixelRatio||1); const w=Math.round(cv.clientWidth*dpr), h=Math.round(cv.clientHeight*dpr); if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; } }
+let lastFrame=performance.now(), S=null, fN=0, fAcc=0, lastCompute=-1e9, busy=0, lastGap=0, introKey='';
+function frame(now){ window.__frames=(window.__frames||0)+1; const raw=now-lastFrame; const dt=Math.min(0.1,raw/1000); lastFrame=now; st.clock+=dt;
+  const w0=waiting; waiting=coreReady&&!chunkReady(u2t(st.u)); if(w0!==waiting) showLoad();
+  if(st.playing&&coreReady&&!waiting){ st.u+=dt*st.speed/170; if(st.u>=1){ st.u=1; st.playing=false; syncPlay(); }
+    if(st.qual==='auto'&&eng.level===1){ fAcc+=raw; if(++fN>=40){ if(fAcc/fN>60) { setQ(0); $('#qnote').textContent='Qualité réduite automatiquement pour garder l\'animation fluide.'; } fN=0; fAcc=0; } } }
+  if(st.auto&&!st.map&&!(st.mk&&st.follow)) st.lon-=dt*5;
+  // tant que les données arrivent, on ne redessine l'océan de magma que si la vue change : le chargement garde toute la machine
+  if(!coreReady){ const cv=$('#cv'), k=[st.lon.toFixed(2),st.lat.toFixed(2),st.dist.toFixed(3),st.map,st.mapZoom.toFixed(3),cv.clientWidth,cv.clientHeight].join(); if(k===introKey){ requestAnimationFrame(frame); return; } introKey=k; }
+  const t=coreReady?u2t(st.u):4567;
+  if(!coreReady) S=S||stateIntro(t);
+  else if((st.dirty||Math.abs(t-st.last)>0.01)&&now-lastCompute>=33){ S=stateAt(t); eng.compute(S); lastCompute=now; st.last=t; st.dirty=false; updateHUD(S); st.needRead=true; }
+  let mk=[0,0,1,0];
+  if(st.mk){ const d=dirAt(st.mk,t); st.mk.d=d; if(d&&(st.mk.age>=t||t<=0)){ mk=[d[0],d[1],d[2],1];
+      if(st.follow&&!st.map){ const [la,lo]=V.toLL(d); st.lon+=(((lo-st.lon+540)%360)-180)*Math.min(1,dt*4); st.lat+=(Math.max(-80,Math.min(80,la))-st.lat)*Math.min(1,dt*4); } }
+    if(st.needRead&&(!st.playing||now-st.lastRead>300)){ st.needRead=false; st.lastRead=now; updateMarker(S); } }
+  resize(); PM=model();
+  eng.draw({fov:30*D2R,dist:st.dist,model:flat(PM),exag:st.exag,dry:st.dry,map:st.map,shade:Math.min(40,Math.max(8,st.exag*0.9)),light:V.norm([-0.55,-0.75,0.5]),veg:S.veg,clock:st.clock,lon0:st.lon0,mapZoom:st.mapZoom,mk,temp:S.temp,magma:S.magma,seaIce:S.seaIce,mode:st.mode,lines:st.lines,clouds:st.clouds});
+  if(coreReady){ overlays(t); drawSites(t); } if(window.__terre) window.__terre.firstFrame=true;
+  // pendant le chargement, si l'affichage est lent (machine peu puissante), on espace les images pour laisser la place au chargement
+  const cost=Math.max(0,raw-lastGap); busy=busy*.6+cost*.4; lastGap=allReady||busy<40?0:Math.min(1500,2*busy);
+  if(lastGap>0) setTimeout(()=>requestAnimationFrame(frame),lastGap); else requestAnimationFrame(frame); }
+addEventListener('load',()=>{ const l=document.querySelector('link[data-fonts]'); if(l&&l.media!=='all') l.media='all'; });   // polices : au cas où l'attribut onload serait bloqué
+async function start(){ legend(); buildTimeline(); bindUI(); bindLoc(); syncPlay(); setAuto(false); checkFine();
+  { const cv=$('#cv'), r=cv.clientWidth/Math.max(1,cv.clientHeight); if(r<1.15) st.dist=Math.min(9,Math.max(4.8,1/Math.sin(Math.atan(.9*r*Math.tan(15*D2R))))); }   // écran étroit : le globe entier reste visible
+  try{ eng=new Engine($('#cv')); }catch(err){ $('#load').innerHTML='<p>Ce navigateur ne permet pas le rendu WebGL2 nécessaire.<br><small></small></p>'; $('#load small').textContent=String(err.message).slice(0,300); return; }
+  // tous les téléchargements partent tout de suite, les plus urgents d'abord
+  const fut=[st.scen,...SCEN.filter(s=>s!==st.scen)].map(s=>'F-'+s);
+  const crit=['data.json','topo.webp','auxi.webp','oro.webp','oroi.webp','shore.webp','oc-P-a.webp','oc-P-o.webp'];
+  const rest=['oc-M-a.webp','oc-M-o.webp',...fut.flatMap(c=>['oc-'+c+'-a.webp','oc-'+c+'-o.webp'])];
+  const F={}; for(const n of crit){ F[n]=getFile(n); F[n].catch(()=>{}); }
+  const wave1=Promise.allSettled(crit.map(n=>F[n])); for(const n of rest){ F[n]=wave1.then(()=>getFile(n)); F[n].catch(()=>{}); }
+  window.__terre={get ready(){ return coreReady; }, get allData(){ return allReady; }, firstFrame:false, st, setT:t=>{st.u=t2u(t);st.playing=false;syncPlay();}, city:n=>{$('#city').value=n; $('#city').dispatchEvent(new Event('change'));}, texel:(la,lo)=>eng.texel(eng.tC,Math.floor((lo+180)/360*eng.WW),Math.floor((90-la)/180*eng.WH)), dirty:()=>st.dirty=true, site:selectSite, setQ, fine:()=>document.querySelectorAll('#qual button')[3].click(), lvl:()=>eng.level, rot:()=>$('#rotbtn').click()};
+  TL('requêtes lancées'); try{ await eng.compiled(); TL('shaders prêts'); }catch(err){ $('#load').innerHTML='<p>Le rendu 3D n\'a pas pu démarrer sur ce navigateur.<br><small></small></p>'; $('#load small').textContent=String(err.message).slice(0,300); console.error(err); return; }
+  $('#load').hidden=true; showLoad(); if(!window.__NOINTRO) requestAnimationFrame(frame);           // le globe (océan de magma) s'affiche pendant le chargement
+  try{
+    DJ=JSON.parse(await (await F['data.json']).text()); TL('data.json'); eng.allocOcean(DJ.oc.n,DJ.oc.w,DJ.oc.h); ocOK=new Uint8Array(DJ.oc.n);
+    const [topo,aux,oid,oin,shore]=await Promise.all(['topo.webp','auxi.webp','oro.webp','oroi.webp','shore.webp'].map(n=>F[n].then(bitmap))); TL('images de base décodées');
+    W0=DJ.W; H0=DJ.H; const N=W0*H0; elev=new Int16Array(N); labM=new Uint8Array(N); labP=new Uint8Array(N); ageA=new Float32Array(N);
+    const tp=pixels(topo), ax=pixels(aux); TL('pixels lus');
+    for(let i=0;i<N;i++){ elev[i]=tp[i*4]*256+tp[i*4+1]-11000; labM[i]=tp[i*4+2]; labP[i]=ax[i*4+2]; const c=ax[i*4]/255; ageA[i]=c*c*4600; }
+    QM=b64f(DJ.QM); QP=b64f(DJ.QP); for(const s of SCEN) FUT[s]=b64f(DJ.fut[s]);
+    const mk=(cap,tmax,area,sup)=>({cap,tmax,area,sup,cosT:cap.map(c=>Math.cos(Math.min(Math.PI,Math.acos(Math.max(-1,Math.min(1,c[3])))+4.3*D2R))),order:[...cap.keys()].sort((a,b)=>area[b]-area[a])});
+    GR=[mk(DJ.capM,DJ.tmaxM,DJ.areaM,DJ.supM),mk(DJ.capP,DJ.tmaxP,DJ.areaP,DJ.p2m.map(m=>DJ.supM[m-1]))];
+    DJ.oc.snaps.forEach(([t,reg,sc],i)=>{ const e={t,i}; if(sc){ (snapsF[sc]=snapsF[sc]||[]).push(e); } else if(reg==='P') snapsP.push(e); else snapsM.push(e); });
+    const now=snapsM[snapsM.length-1]; for(const s of SCEN) snapsF[s].unshift(now);
+    BELT=OROGENS.map(beltHistory); OROAGE=DJ.oroAge;
+    const belt=new Float32Array(128*4); OROGENS.forEach((o,i)=>{ let n=[0,0,0]; if(o.pts){ const P=o.pts.map(p=>V.ll(p[1],p[0])); for(let j=0;j+1<P.length;j++) n=V.add(n,V.norm(V.cross(P[j],P[j+1]))); } n=Math.hypot(...n)>1e-6?V.norm(n):[0,0,1]; belt.set(n,i*4); });
+    eng.setBase({topo,aux,shore,oid,oin,belt}); TL('textures de base');
+    const loadChunk=async c=>{ const [ia,io]=await Promise.all([F['oc-'+c.name+'-a.webp'].then(bitmap),F['oc-'+c.name+'-o.webp'].then(bitmap)]); TL('fonds '+c.name+' décodés'); eng.uploadOceanChunk(ia,io,c.first,c.count,c.cols); for(let k=0;k<c.count;k++) ocOK[c.first+k]=1; st.dirty=true; TL('fonds '+c.name+' envoyés'); };
+    const byName=Object.fromEntries(DJ.oc.chunks.map(c=>[c.name,c])); const seq=['P','M',...fut];
+    const jobs=seq.map(n=>loadChunk(byName[n]).catch(e=>{ console.error(e); loadErr='Une partie des fonds océaniques n\'a pas pu être chargée.'; showLoad(); }));
+    await jobs[0];
+    initLabels(); initSites(); initExport(); coreReady=true; TL('prêt'); if(window.__NOINTRO) requestAnimationFrame(frame); st.dirty=true; showLoad();
+    Promise.all(jobs).then(()=>{ allReady=true; showLoad(); TL('tout chargé'); });
+  }catch(err){ $('#load').hidden=false; $('#load').innerHTML='<p>Les données n\'ont pas pu être chargées.<br><small></small></p>'; $('#load small').textContent=String(err&&err.message||err).slice(0,300); console.error(err); } }
+start();
+}
+
+
+</script>
+</body>
+</html>
