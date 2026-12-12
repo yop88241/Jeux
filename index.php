@@ -25,6 +25,7 @@ $projets = [
     'AtomixTycoon'      => ['Atomix Tycoon', 'Le labo des molécules : récolte des éléments et fais-les réagir dans le réacteur.'],
     'JardinDeSyracuse'  => ['Le Jardin de Syracuse', 'La suite de Collatz en jardin : l’arbre pousse depuis 1 et des nombres géants viennent s’y greffer.'],
     'Menagerie'         => ['Ménagerie', 'Bâtis le plus beau zoo du monde : enclos, biotopes et expéditions.'],
+    'EchecsALaCarte'    => ['Échecs à la carte', 'Les échecs joués avec des cartes : chaque carte désigne une pièce, et la pièce obéit. Six adversaires à battre en tournoi.'],
 ];
 
 function h(string $s): string { return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
@@ -42,11 +43,16 @@ function ouvre(string $d, string $classe): string {
 function ferme(string $d): string { return present($d) ? '</a>' : '</g>'; }
 
 /* étiquette de papier : pendue à une ficelle (ancre = [x, y]) ou punaisée au mur */
-function etiquette(string $d, int $x, int $y, int $rot, ?array $ancre = null): string {
+function etiquette(string $d, int $x, int $y, int $rot, ?array $ancre = null, ?array $lignes = null): string {
     global $projets;
     if (!present($d)) return '';
-    $nom = $projets[$d][0];
-    $w = 2 * (int) ceil((preg_match_all('/./u', $nom) * 12.2 + 44) / 2);
+    $lignes = $lignes ?: [$projets[$d][0]];
+    $n = 0;
+    foreach ($lignes as $l) $n = max($n, preg_match_all('/./u', $l));
+    $w = 2 * (int) ceil(($n * 12.2 + 44) / 2);
+    $hauteur = 44 + 26 * (count($lignes) - 1);
+    $texte = '';
+    foreach ($lignes as $i => $l) $texte .= '<tspan x="0" y="' . (13 + 26 * $i) . '">' . h($l) . '</tspan>';
     $s = '';
     if ($ancre) {
         [$ax, $ay] = $ancre;
@@ -56,9 +62,9 @@ function etiquette(string $d, int $x, int $y, int $rot, ?array $ancre = null): s
         $s .= '<path class="ficelle" d="M' . $ax . ',' . $ay . ' Q' . $mx . ',' . $my . ' ' . $x . ',' . $ty . '"/>';
     }
     $s .= '<g class="etiquette" transform="translate(' . $x . ' ' . $y . ') rotate(' . $rot . ')">'
-        . '<rect class="papier" x="' . (-intdiv($w, 2)) . '" y="-22" width="' . $w . '" height="44" rx="5"/>'
+        . '<rect class="papier" x="' . (-intdiv($w, 2)) . '" y="-22" width="' . $w . '" height="' . $hauteur . '" rx="5"/>'
         . ($ancre ? '<circle class="oeillet" cx="0" cy="-12" r="3.5"/>' : '<circle class="punaise" cx="0" cy="-13" r="5"/>')
-        . '<text x="0" y="13" text-anchor="middle">' . h($nom) . '</text></g>';
+        . '<text x="0" y="13" text-anchor="middle">' . $texte . '</text></g>';
     return $s;
 }
 
@@ -75,7 +81,7 @@ $explorateur = is_file($ici . '/explorateur.php');
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Le salon-labo : jeux et expériences</title>
-<meta name="description" content="Jeux et expériences de Xav et Tonio : un planétarium, la dérive des continents, l’atome et les molécules, la suite de Collatz et un zoo.">
+<meta name="description" content="Jeux et expériences de Xav et Tonio : un planétarium, la dérive des continents, l’atome et les molécules, la suite de Collatz, un zoo et des échecs à la carte.">
 <meta name="theme-color" content="#1c3342">
 <link rel="canonical" href="https://a-n-t-o-i-n-e.fr/jeux/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231c3342'/%3E%3Cpath d='M32 10l5 16 17 6-17 6-5 16-5-16-17-6 17-6z' fill='%23ecd08a'/%3E%3C/svg%3E">
@@ -154,12 +160,16 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
   .objet:hover .bulle-air:nth-of-type(3),.objet:focus-visible .bulle-air:nth-of-type(3){animation-delay:1s}
   .objet:hover .flamme,.objet:focus-visible .flamme{transform:scaleY(1.35)}
   .objet:hover .orbites,.objet:focus-visible .orbites{animation:gravite 5s linear infinite}
+  .objet:hover .carte-flotte,.objet:focus-visible .carte-flotte{animation:flotte 1.4s ease-in-out infinite alternate}
+  .objet:hover .cavalier,.objet:focus-visible .cavalier{animation:saut 1.4s ease-in-out infinite alternate}
 }
 @keyframes tourne{to{transform:translateX(-192px)}}
 @keyframes balance{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
 @keyframes greffe{0%{opacity:0;transform:translateY(-120px)}20%{opacity:1}85%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(0)}}
 @keyframes monte{0%{opacity:0;transform:translateY(0)}25%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
 @keyframes gravite{to{transform:rotate(360deg)}}
+@keyframes flotte{to{transform:translateY(-10px)}}
+@keyframes saut{0%{transform:translate(0,0)}50%{transform:translate(-5px,-15px)}100%{transform:translate(-10px,-3px)}}
 
 /* bulle d'information au survol */
 .bulle{position:absolute;z-index:3;left:0;top:0;width:max-content;max-width:min(19rem,calc(100vw - 2rem));padding:.6rem .85rem .7rem;background:#f5e8cc;color:var(--encre);border-radius:6px;box-shadow:0 12px 32px rgba(4,10,18,.5);font-size:.95rem;line-height:1.4;pointer-events:none;opacity:0;transform:translateY(5px);transition:opacity .15s,transform .15s}
@@ -205,15 +215,15 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
 <body>
 <header class="entete">
   <h1>Bienvenue au <span class="insecable">salon-labo</span></h1>
-  <p>Ici, on joue avec les étoiles, les continents, les atomes, les nombres et les animaux. Choisis un objet de la pièce pour l’ouvrir.</p>
-  <p class="astuce">Fais glisser la pièce pour en faire le tour.</p>
+  <p>Ici, on joue avec les étoiles, les continents, les atomes, les nombres, les animaux et les pièces d’échecs. Choisis un objet du salon pour l’ouvrir.</p>
+  <p class="astuce">Fais glisser le salon pour en faire le tour.</p>
 </header>
 
 <main>
 <div class="scene" id="scene">
  <div class="scene-interieur" id="scene-interieur">
   <svg class="piece" viewBox="0 40 1600 860" role="group" aria-labelledby="scene-titre">
-   <title id="scene-titre">Un salon qui sert aussi de laboratoire : une bibliothèque avec un perroquet, un fauteuil sous un lampadaire, un globe, un télescope tourné vers la fenêtre étoilée, un arbre en pot et une paillasse de chimie.</title>
+   <title id="scene-titre">Un salon qui sert aussi de laboratoire : une bibliothèque avec un perroquet, un fauteuil sous un lampadaire, une table basse avec un échiquier, un globe, un télescope tourné vers la fenêtre étoilée, un arbre en pot et une paillasse de chimie.</title>
    <defs>
     <linearGradient id="g-ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#081028"/><stop offset=".7" stop-color="#13234a"/><stop offset="1" stop-color="#1f3561"/></linearGradient>
     <linearGradient id="g-sol" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#46301f"/><stop offset="1" stop-color="#2c1b11"/></linearGradient>
@@ -627,6 +637,97 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
     <?= etiquette('Menagerie', 300, 118, -3) ?>
    <?= ferme('Menagerie') ?>
 
+   <!-- Échecs à la carte : l'échiquier sur la table basse -->
+   <?= ouvre('EchecsALaCarte', 'echecs') ?>
+    <rect class="zone" x="262" y="700" width="242" height="182"/>
+    <g class="forme"><g transform="translate(383 874) scale(1.35) translate(-383 -874)">
+     <ellipse cx="383" cy="877" rx="96" ry="6" fill="#000" opacity=".25"/>
+     <rect x="320" y="834" width="7" height="32" fill="#4a2d1a"/><rect x="440" y="834" width="7" height="32" fill="#4a2d1a"/>
+     <polygon points="312,800 454,800 470,830 296,830" fill="#8f5a34"/>
+     <rect x="296" y="830" width="174" height="10" fill="#6e4428"/>
+     <path d="M302,840 h10 v8 q3,6 0,12 v14 h-10 v-14 q-3,-6 0,-12 Z M454,840 h10 v8 q3,6 0,12 v14 h-10 v-14 q-3,-6 0,-12 Z" fill="#5b3822"/>
+     <g>
+      <polygon points="324.5,799.5 441.5,799.5 456.5,830.5 309.5,830.5" fill="#6b5b95"/>
+      <polygon points="326.0,802.00 340.2,802.00 338.9,805.25 324.2,805.25" fill="#f3ead0"/>
+      <polygon points="340.2,802.00 354.5,802.00 353.6,805.25 338.9,805.25" fill="#7cad5e"/>
+      <polygon points="354.5,802.00 368.8,802.00 368.3,805.25 353.6,805.25" fill="#f3ead0"/>
+      <polygon points="368.8,802.00 383.0,802.00 383.0,805.25 368.3,805.25" fill="#7cad5e"/>
+      <polygon points="383.0,802.00 397.2,802.00 397.7,805.25 383.0,805.25" fill="#f3ead0"/>
+      <polygon points="397.2,802.00 411.5,802.00 412.4,805.25 397.7,805.25" fill="#7cad5e"/>
+      <polygon points="411.5,802.00 425.8,802.00 427.1,805.25 412.4,805.25" fill="#f3ead0"/>
+      <polygon points="425.8,802.00 440.0,802.00 441.8,805.25 427.1,805.25" fill="#7cad5e"/>
+      <polygon points="324.2,805.25 338.9,805.25 337.6,808.50 322.5,808.50" fill="#7cad5e"/>
+      <polygon points="338.9,805.25 353.6,805.25 352.8,808.50 337.6,808.50" fill="#f3ead0"/>
+      <polygon points="353.6,805.25 368.3,805.25 367.9,808.50 352.8,808.50" fill="#7cad5e"/>
+      <polygon points="368.3,805.25 383.0,805.25 383.0,808.50 367.9,808.50" fill="#f3ead0"/>
+      <polygon points="383.0,805.25 397.7,805.25 398.1,808.50 383.0,808.50" fill="#7cad5e"/>
+      <polygon points="397.7,805.25 412.4,805.25 413.2,808.50 398.1,808.50" fill="#f3ead0"/>
+      <polygon points="412.4,805.25 427.1,805.25 428.4,808.50 413.2,808.50" fill="#7cad5e"/>
+      <polygon points="427.1,805.25 441.8,805.25 443.5,808.50 428.4,808.50" fill="#f3ead0"/>
+      <polygon points="322.5,808.50 337.6,808.50 336.3,811.75 320.8,811.75" fill="#f3ead0"/>
+      <polygon points="337.6,808.50 352.8,808.50 351.9,811.75 336.3,811.75" fill="#7cad5e"/>
+      <polygon points="352.8,808.50 367.9,808.50 367.4,811.75 351.9,811.75" fill="#f3ead0"/>
+      <polygon points="367.9,808.50 383.0,808.50 383.0,811.75 367.4,811.75" fill="#7cad5e"/>
+      <polygon points="383.0,808.50 398.1,808.50 398.6,811.75 383.0,811.75" fill="#f3ead0"/>
+      <polygon points="398.1,808.50 413.2,808.50 414.1,811.75 398.6,811.75" fill="#7cad5e"/>
+      <polygon points="413.2,808.50 428.4,808.50 429.7,811.75 414.1,811.75" fill="#f3ead0"/>
+      <polygon points="428.4,808.50 443.5,808.50 445.2,811.75 429.7,811.75" fill="#7cad5e"/>
+      <polygon points="320.8,811.75 336.3,811.75 335.0,815.00 319.0,815.00" fill="#7cad5e"/>
+      <polygon points="336.3,811.75 351.9,811.75 351.0,815.00 335.0,815.00" fill="#f3ead0"/>
+      <polygon points="351.9,811.75 367.4,811.75 367.0,815.00 351.0,815.00" fill="#7cad5e"/>
+      <polygon points="367.4,811.75 383.0,811.75 383.0,815.00 367.0,815.00" fill="#f3ead0"/>
+      <polygon points="383.0,811.75 398.6,811.75 399.0,815.00 383.0,815.00" fill="#7cad5e"/>
+      <polygon points="398.6,811.75 414.1,811.75 415.0,815.00 399.0,815.00" fill="#f3ead0"/>
+      <polygon points="414.1,811.75 429.7,811.75 431.0,815.00 415.0,815.00" fill="#7cad5e"/>
+      <polygon points="429.7,811.75 445.2,811.75 447.0,815.00 431.0,815.00" fill="#f3ead0"/>
+      <polygon points="319.0,815.00 335.0,815.00 333.7,818.25 317.2,818.25" fill="#f3ead0"/>
+      <polygon points="335.0,815.00 351.0,815.00 350.1,818.25 333.7,818.25" fill="#7cad5e"/>
+      <polygon points="351.0,815.00 367.0,815.00 366.6,818.25 350.1,818.25" fill="#f3ead0"/>
+      <polygon points="367.0,815.00 383.0,815.00 383.0,818.25 366.6,818.25" fill="#7cad5e"/>
+      <polygon points="383.0,815.00 399.0,815.00 399.4,818.25 383.0,818.25" fill="#f3ead0"/>
+      <polygon points="399.0,815.00 415.0,815.00 415.9,818.25 399.4,818.25" fill="#7cad5e"/>
+      <polygon points="415.0,815.00 431.0,815.00 432.3,818.25 415.9,818.25" fill="#f3ead0"/>
+      <polygon points="431.0,815.00 447.0,815.00 448.8,818.25 432.3,818.25" fill="#7cad5e"/>
+      <polygon points="317.2,818.25 333.7,818.25 332.4,821.50 315.5,821.50" fill="#7cad5e"/>
+      <polygon points="333.7,818.25 350.1,818.25 349.2,821.50 332.4,821.50" fill="#f3ead0"/>
+      <polygon points="350.1,818.25 366.6,818.25 366.1,821.50 349.2,821.50" fill="#7cad5e"/>
+      <polygon points="366.6,818.25 383.0,818.25 383.0,821.50 366.1,821.50" fill="#f3ead0"/>
+      <polygon points="383.0,818.25 399.4,818.25 399.9,821.50 383.0,821.50" fill="#7cad5e"/>
+      <polygon points="399.4,818.25 415.9,818.25 416.8,821.50 399.9,821.50" fill="#f3ead0"/>
+      <polygon points="415.9,818.25 432.3,818.25 433.6,821.50 416.8,821.50" fill="#7cad5e"/>
+      <polygon points="432.3,818.25 448.8,818.25 450.5,821.50 433.6,821.50" fill="#f3ead0"/>
+      <polygon points="315.5,821.50 332.4,821.50 331.1,824.75 313.8,824.75" fill="#f3ead0"/>
+      <polygon points="332.4,821.50 349.2,821.50 348.4,824.75 331.1,824.75" fill="#7cad5e"/>
+      <polygon points="349.2,821.50 366.1,821.50 365.7,824.75 348.4,824.75" fill="#f3ead0"/>
+      <polygon points="366.1,821.50 383.0,821.50 383.0,824.75 365.7,824.75" fill="#7cad5e"/>
+      <polygon points="383.0,821.50 399.9,821.50 400.3,824.75 383.0,824.75" fill="#f3ead0"/>
+      <polygon points="399.9,821.50 416.8,821.50 417.6,824.75 400.3,824.75" fill="#7cad5e"/>
+      <polygon points="416.8,821.50 433.6,821.50 434.9,824.75 417.6,824.75" fill="#f3ead0"/>
+      <polygon points="433.6,821.50 450.5,821.50 452.2,824.75 434.9,824.75" fill="#7cad5e"/>
+      <polygon points="313.8,824.75 331.1,824.75 329.8,828.00 312.0,828.00" fill="#7cad5e"/>
+      <polygon points="331.1,824.75 348.4,824.75 347.5,828.00 329.8,828.00" fill="#f3ead0"/>
+      <polygon points="348.4,824.75 365.7,824.75 365.2,828.00 347.5,828.00" fill="#7cad5e"/>
+      <polygon points="365.7,824.75 383.0,824.75 383.0,828.00 365.2,828.00" fill="#f3ead0"/>
+      <polygon points="383.0,824.75 400.3,824.75 400.8,828.00 383.0,828.00" fill="#7cad5e"/>
+      <polygon points="400.3,824.75 417.6,824.75 418.5,828.00 400.8,828.00" fill="#f3ead0"/>
+      <polygon points="417.6,824.75 434.9,824.75 436.2,828.00 418.5,828.00" fill="#7cad5e"/>
+      <polygon points="434.9,824.75 452.2,824.75 454.0,828.00 436.2,828.00" fill="#f3ead0"/>
+      <g transform="translate(360.6 807.0)"><g><ellipse cy="0" rx="6.5" ry="2.2" fill="#4b3f72" stroke="#2f2750"/><path d="M-5,0 Q-5,-3 -3,-5 L-2,-8.5 L2,-8.5 L3,-5 Q5,-3 5,0 Z" fill="#4b3f72" stroke="#2f2750"/><circle cy="-12" r="4.6" fill="#4b3f72" stroke="#2f2750"/><circle cx="-1.7" cy="-12.4" r="0.95" fill="#fff"/><circle cx="1.7" cy="-12.4" r="0.95" fill="#fff"/></g></g>
+      <g transform="translate(406.0 810.3)"><g class="cavalier"><ellipse cy="0" rx="7" ry="2.3" fill="#4b3f72" stroke="#2f2750"/><path d="M-6,0 L6,0 L5,-4 Q7.5,-12 2.5,-20 Q-1,-24.5 -6.5,-21 L-9.5,-15.5 Q-9,-12.5 -5.5,-13.8 Q-3,-12 -4,-8.5 Q-6,-5 -6,0 Z" fill="#4b3f72" stroke="#2f2750"/><circle cx="-2.5" cy="-17.6" r="1.15" fill="#fff"/></g></g>
+      <g transform="translate(358.0 820.0)"><g><ellipse cy="0" rx="6.5" ry="2.2" fill="#f6f0e0" stroke="#b9ab8c"/><path d="M-5,0 Q-5,-3 -3,-5 L-2,-8.5 L2,-8.5 L3,-5 Q5,-3 5,0 Z" fill="#f6f0e0" stroke="#b9ab8c"/><circle cy="-12" r="4.6" fill="#f6f0e0" stroke="#b9ab8c"/><circle cx="-1.7" cy="-12.4" r="0.95" fill="#3b2f55"/><circle cx="1.7" cy="-12.4" r="0.95" fill="#3b2f55"/></g></g>
+      <g transform="translate(391.6 823.3)"><ellipse cy="0" rx="8.5" ry="2.7" fill="#f6f0e0" stroke="#b9ab8c"/><path d="M-7,0 Q-7,-4 -4,-6 L-3,-18 Q-6,-20 -5,-22.5 L5,-22.5 Q6,-20 3,-18 L4,-6 Q7,-4 7,0 Z" fill="#f6f0e0" stroke="#b9ab8c"/><rect x="-1.2" y="-31" width="2.4" height="8.5" fill="#f6f0e0" stroke="#b9ab8c" stroke-width=".8"/><rect x="-3.8" y="-28.2" width="7.6" height="2.4" fill="#f6f0e0" stroke="#b9ab8c" stroke-width=".8"/><circle cx="-1.9" cy="-13.5" r="1.05" fill="#3b2f55"/><circle cx="1.9" cy="-13.5" r="1.05" fill="#3b2f55"/></g>
+     </g>
+     <g fill="#ffd76a"><path d="M392,752 l1.6,4 4,1.6 -4,1.6 -1.6,4 -1.6,-4 -4,-1.6 4,-1.6 Z"/><path d="M440,766 l1.2,3 3,1.2 -3,1.2 -1.2,3 -1.2,-3 -3,-1.2 3,-1.2 Z"/><path d="M432,744 l1,2.5 2.5,1 -2.5,1 -1,2.5 -1,-2.5 -2.5,-1 2.5,-1 Z"/></g>
+     <g transform="translate(416 770) rotate(12)"><g class="carte-flotte">
+      <rect x="-13" y="-18" width="26" height="36" rx="3.5" fill="#fffaf0" stroke="#d6c59a" stroke-width="1.2"/>
+      <rect x="-9.5" y="-14.5" width="19" height="21" rx="2.5" fill="#f08a24"/>
+      <path d="M-3.5,4 Q-3.5,1.5 -2,0 L-1.5,-3 L1.5,-3 L2,0 Q3.5,1.5 3.5,4 Z M0,-8.6 m-3.2,0 a3.2,3.2 0 1 0 6.4,0 a3.2,3.2 0 1 0 -6.4,0" fill="#fff"/>
+      <rect x="-7" y="10" width="14" height="3" rx="1.5" fill="#cdbb8e"/>
+     </g></g>
+    </g></g>
+    <?= etiquette('EchecsALaCarte', 628, 862, 2, [497, 826]) ?>
+   <?= ferme('EchecsALaCarte') ?>
+
    <!-- Planétarium : le télescope -->
    <?= ouvre('Planetarium', 'telescope') ?>
     <path class="zone" d="M600,540 L700,300 L930,250 L900,420 L800,800 L630,800 Z"/>
@@ -684,7 +785,7 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
      <circle cx="540" cy="612" r="48" fill="url(#g-globe)"/>
      <path d="M540,668 A56,56 0 0 1 540,556" fill="none" stroke="url(#g-laiton)" stroke-width="5" transform="rotate(-23 540 612)"/>
     </g>
-    <?= etiquette('TerreEnMouvement', 505, 803, -2, [505, 703]) ?>
+    <?= etiquette('TerreEnMouvement', 522, 498, -2, null, ['La Terre', 'en mouvement']) ?>
    <?= ferme('TerreEnMouvement') ?>
 
    <!-- Le Jardin de Syracuse : l'arbre en pot -->
@@ -811,7 +912,9 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
     for (var i = 0; i < tags.length; i++) {
       var t = tags[i].querySelector('text'), r = tags[i].querySelector('rect');
       if (!t || !r || !t.getComputedTextLength) continue;
-      var w = Math.ceil(t.getComputedTextLength() + 44);
+      var lignes = t.querySelectorAll('tspan'), lg = 0;
+      for (var k = 0; k < lignes.length; k++) lg = Math.max(lg, lignes[k].getComputedTextLength());
+      var w = Math.ceil((lignes.length ? lg : t.getComputedTextLength()) + 44);
       if (w > 60) { r.setAttribute('width', w); r.setAttribute('x', -w / 2); }
     }
   }
