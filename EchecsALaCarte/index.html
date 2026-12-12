@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Échecs à la carte</title>
-<meta name="claude:search" content="Jeu de cartes sur un échiquier : chaque carte désigne un type de pièce, le jeu propose ses deux meilleurs coups et la pièce obéit. Tournoi de six adversaires à battre pour gagner des cartes, atelier pour composer son deck, statistiques. On joue aussi à deux sur le même écran ou en ligne avec un code. Décor de livre d'images : ciel, collines, échiquier en cour de château, pièces avec des yeux, cartes façon autocollants. Variante d'échecs avec deck, deck-building, card chess.">
+<meta name="claude:search" content="Jeu d'échecs qui se joue avec des cartes : chaque carte permet de déplacer une pièce de ce type, comme on veut. Des trappes s'ouvrent sur l'échiquier et avalent les pièces. Tournoi de sept adversaires à battre pour gagner des cartes (Gel, Trappe, Échange, Charge), atelier de deck, statistiques. On joue aussi à deux sur le même écran ou en ligne. Décor de livre d'images, pièces avec des yeux. Variante d'échecs avec deck, deck-building, card chess.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
@@ -44,6 +44,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
     <symbol id="ic-SHD" viewBox="0 0 100 100"><path d="M50 10l30 10v24c0 22-13 36-30 46-17-10-30-24-30-46V20z"/></symbol>
     <symbol id="ic-REN" viewBox="0 0 100 100"><path d="M50 76V26M30 46l20-20 20 20M26 88h48" fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="ic-GEL" viewBox="0 0 100 100"><path d="M50 12v76M17 31l66 38M17 69l66-38M40 18l10 10 10-10M40 82l10-10 10 10" fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-TRP" viewBox="0 0 100 100"><ellipse cx="50" cy="56" rx="34" ry="22" fill="none" stroke-width="8"/><path d="M50 14v30M38 34l12 12 12-12" fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-SWP" viewBox="0 0 100 100"><path d="M18 36h56M60 20l16 16-16 16M82 66H26M40 50L24 66l16 16" fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-CHG" viewBox="0 0 100 100"><path d="M24 44l26-22 26 22M24 64l26-22 26 22M24 84l26-22 26 22" fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="ic-STR" viewBox="0 0 100 100"><rect x="20" y="28" width="34" height="48" rx="5" transform="rotate(-12 37 52)"/><rect x="46" y="24" width="34" height="48" rx="5" transform="rotate(10 63 48)"/></symbol>
   </defs>
 </svg>
@@ -91,6 +94,8 @@ claude-header.top{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding
 .sq.can{box-shadow:inset 0 0 0 3px var(--berry)}
 .sq.threat{box-shadow:inset 0 0 0 4px var(--red)}
 .sq.dst::after{content:"";position:absolute;left:50%;top:50%;width:30%;height:30%;margin:-15% 0 0 -15%;border-radius:50%;background:rgba(43,33,64,.4)}
+.sq.dst.bad::after{background:var(--red)}
+.sq.dst.bad.occ::after{background:transparent;border-style:dashed}
 .sq.dst.occ::after{width:86%;height:86%;margin:-43% 0 0 -43%;background:transparent;border:4px solid var(--red)}
 .pc{position:absolute;inset:4%;width:92%;height:92%;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
 .pc.w{fill:#fffaf0;stroke:var(--ink);color:var(--ink)}
@@ -108,6 +113,10 @@ claude-header.top{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding
 .shard.w{background:#fffaf0}.shard.b{background:#56447c}
 .dust{position:absolute;left:0;top:0;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.95),rgba(255,255,255,0) 70%)}
 .bubble{position:absolute;left:0;top:0;z-index:2;background:var(--paper);color:var(--ink);font:700 13px/1.1 var(--display);padding:5px 10px;border:2px solid var(--ink);border-radius:12px;white-space:nowrap;box-shadow:0 3px 0 var(--ink)}
+.pit{position:absolute;inset:5%;border-radius:50%;background:radial-gradient(circle at 50% 62%,#0b0714 0 52%,#2c2140 76%,#75619a 100%);box-shadow:inset 0 7px 9px #000b,0 0 0 2px var(--ink);pointer-events:none}
+.crk{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--ink);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.cnt{position:absolute;left:4%;bottom:4%;z-index:1;display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--red);color:#fff;font:800 11px/1 var(--body);box-shadow:0 0 0 1.5px var(--ink);pointer-events:none}
+.faller{position:absolute;left:0;top:0;will-change:transform}
 .badge.ice{right:auto;left:1%;fill:none;stroke:#0b7ea1}
 .pc.frozen{filter:saturate(.35) brightness(1.12) drop-shadow(0 0 3px var(--ice))}
 .badge{position:absolute;right:1%;top:1%;width:40%;height:40%;fill:var(--blue);stroke:var(--ink);stroke-width:8;pointer-events:none}
@@ -120,6 +129,7 @@ claude-header.top{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding
 .hint.err{background:#ffe3e3;color:#9d1c2b}
 .chip{border:2px solid var(--ink);background:var(--paper);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:800}
 .chip.on{background:var(--sun)}
+.chip:disabled{opacity:.38;cursor:default}
 .chip.bad{border-color:var(--red);color:#9d1c2b}
 .chip .n,.num{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--ink);color:#fff;font:800 11px/1 var(--body)}
 .chip .n{margin-right:5px;vertical-align:1px}
@@ -137,7 +147,7 @@ claude-header.top{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding
 .card .nm{position:absolute;left:0;right:0;bottom:5%;text-align:center;font-size:8px;font-size:15cqw;font-weight:800;letter-spacing:.02em;text-transform:uppercase}
 .card svg{position:absolute;inset:auto;left:16%;top:19%;width:68%;height:auto;aspect-ratio:1}
 .card.sp{color:#fff}
-.card.c-JOK{background:var(--berry)}.card.c-SHD{background:var(--blue)}.card.c-REN{background:var(--leaf)}.card.c-STR{background:var(--orange)}.card.c-GEL{background:var(--ice)}
+.card.c-JOK{background:var(--berry)}.card.c-SHD{background:var(--blue)}.card.c-REN{background:var(--leaf)}.card.c-STR{background:var(--orange)}.card.c-GEL{background:var(--ice)}.card.c-TRP{background:var(--wall-d)}.card.c-SWP{background:#0e9a86}.card.c-CHG{background:var(--red)}
 .card.sp svg{fill:#fff;stroke:#fff;stroke-width:0}
 .card.save{box-shadow:0 4px 0 var(--ink),0 0 0 4px var(--leaf)}
 .card.risk{box-shadow:0 4px 0 var(--ink),0 0 0 4px var(--red)}
@@ -234,9 +244,12 @@ claude-header.top{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding
       <span class="seg" role="radiogroup" aria-label="Niveau">
         <input type="radio" name="lvl" id="lvl-novice" value="novice"><label for="lvl-novice">Débutant</label>
         <input type="radio" name="lvl" id="lvl-rookie" value="rookie"><label for="lvl-rookie">Apprenti</label>
-        <input type="radio" name="lvl" id="lvl-easy" value="easy"><label for="lvl-easy">Facile</label>
-        <input type="radio" name="lvl" id="lvl-normal" value="normal" checked><label for="lvl-normal">Normal</label>
-        <input type="radio" name="lvl" id="lvl-hard" value="hard"><label for="lvl-hard">Difficile</label>
+        <input type="radio" name="lvl" id="lvl-junior" value="junior"><label for="lvl-junior">Amateur</label>
+        <input type="radio" name="lvl" id="lvl-easy" value="easy"><label for="lvl-easy">Confirmé</label>
+        <input type="radio" name="lvl" id="lvl-medium" value="medium"><label for="lvl-medium">Aguerri</label>
+        <input type="radio" name="lvl" id="lvl-strong" value="strong"><label for="lvl-strong">Fort</label>
+        <input type="radio" name="lvl" id="lvl-normal" value="normal" checked><label for="lvl-normal">Très fort</label>
+        <input type="radio" name="lvl" id="lvl-hard" value="hard"><label for="lvl-hard">Expert</label>
       </span>
       <button class="sbtn pri" id="goAI" type="button">Jouer</button>
     </div>
@@ -245,7 +258,7 @@ claude-header.top{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding
     <p><button class="sbtn pri" id="goLocal" type="button">Jouer à deux</button></p>
     <h3>Options</h3>
     <div class="row">
-      <label class="opt" for="optAuto"><input type="checkbox" id="optAuto" checked> Coup automatique</label>
+      <label class="opt" for="optTraps"><input type="checkbox" id="optTraps" checked> Trappes</label>
       <label class="opt" for="optSound"><input type="checkbox" id="optSound" checked> Sons</label>
       <label class="opt" for="optQuips"><input type="checkbox" id="optQuips" checked> Répliques des pièces</label>
     </div>
@@ -264,28 +277,34 @@ claude-header.top{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding
   <div class="sheet" role="dialog" aria-labelledby="rulesT">
     <button class="close" type="button" data-close>Fermer</button>
     <h2 id="rulesT">Règles</h2>
-    <p><b>But :</b> capturer le roi adverse. Il n'y a ni échec ni mat. Un roi menacé peut rester en prise si tu paries que l'adversaire n'a pas la bonne carte.</p>
+    <p><b>But :</b> capturer le roi adverse, ou le voir tomber dans une trappe. Il n'y a ni échec ni mat : un roi menacé peut rester en prise, à tes risques.</p>
     <h3>Ton tour</h3>
     <p>Tu commences avec 7 cartes. À chaque tour tu en pioches 1 (8 en main au plus), puis tu fais une seule de ces actions :</p>
     <ul>
-      <li><b>Carte pièce :</b> le jeu te propose les deux meilleurs coups pour ce type de pièce, et tu choisis (roque avec la carte Roi, prise en passant, promotion en dame).</li>
-      <li><b>Coup libre :</b> sélectionne 2 cartes, elles sont défaussées et tu choisis entre les deux meilleurs coups de ton camp, toutes pièces confondues.</li>
-      <li><b>Carte spéciale :</b> voir ci-dessous.</li>
+      <li><b>Carte pièce :</b> déplace une pièce de ce type, comme tu veux, selon les règles habituelles (roque avec la carte Roi, prise en passant, promotion en dame).</li>
+      <li><b>Coup libre :</b> sélectionne 2 cartes, elles sont défaussées et tu déplaces la pièce de ton choix.</li>
+      <li><b>Carte spéciale :</b> voir plus bas.</li>
       <li><b>Se refaire :</b> défausse les cartes que tu veux, complète ta main à 7. Ton tour est fini.</li>
     </ul>
-    <p class="note">Les coups proposés sont ceux que le moteur du jeu juge les meilleurs en calculant 4 demi-coups à l'avance. Ce ne sont pas forcément les coups parfaits, et le second peut être nettement moins bon que le premier. Dans « Partie », décoche « Coup automatique » pour choisir toi-même la pièce et la case.</p>
-    <h3>Le deck de chaque joueur, 21 cartes</h3>
+    <p class="note">Un point rouge sur une case d'arrivée signale que ce coup laisserait ton roi en prise.</p>
+    <h3>Les trappes</h3>
+    <p>Tous les 6 coups, une case se fissure. Le chiffre rouge indique dans combien de coups elle s'ouvre, en comptant les coups des deux camps. À l'ouverture, la pièce qui s'y trouve tombe : elle est perdue, et si c'est un roi, son camp perd la partie. Le trou reste ouvert 8 coups. Personne ne peut y entrer et il coupe les lignes des tours, des fous et des dames. Une fissure n'apparaît jamais sous un roi.</p>
+    <h3>Le deck classique, 21 cartes</h3>
     <p>8 Pions (P), 2 Cavaliers (C), 2 Fous (F), 2 Tours (T), 1 Dame (D), 1 Roi (R) et 5 cartes spéciales. Pioche vide : la défausse est remélangée.</p>
     <h3>Cartes spéciales</h3>
     <ul>
-      <li><b>Joker (×2) :</b> tu choisis entre les deux meilleurs coups de ton camp, toutes pièces confondues.</li>
-      <li><b>Bouclier :</b> une de tes pièces devient imprenable jusqu'à ton prochain tour. Compte comme ton coup.</li>
-      <li><b>Renfort :</b> ramène une de tes pièces capturées (sauf la dame) sur une case libre de ta première rangée, un pion sur ta deuxième. Compte comme ton coup.</li>
+      <li><b>Joker :</b> déplace n'importe laquelle de tes pièces.</li>
+      <li><b>Bouclier :</b> une de tes pièces devient imprenable jusqu'à ton prochain tour.</li>
+      <li><b>Renfort :</b> ramène une de tes pièces perdues (sauf la dame) sur une case libre de ta première rangée, un pion sur ta deuxième.</li>
       <li><b>Stratège :</b> pioche 2 cartes, puis joue ton coup normalement.</li>
-      <li><b>Gel :</b> une pièce adverse ne peut pas bouger à son prochain tour. Compte comme ton coup. Cette carte se gagne au tournoi.</li>
+      <li><b>Gel :</b> une pièce adverse ne peut pas bouger à son prochain tour.</li>
+      <li><b>Trappe :</b> fissure la case de ton choix (pas celle d'un roi). Elle s'ouvre 4 coups plus tard.</li>
+      <li><b>Échange :</b> deux de tes pièces échangent leurs places.</li>
+      <li><b>Charge :</b> tous tes pions dont la case de devant est libre avancent d'une case.</li>
     </ul>
+    <p class="note">Sauf le Stratège, chaque carte spéciale compte comme ton coup. Gel, Trappe, Échange et Charge se gagnent au tournoi.</p>
     <h3>Tournoi et deck</h3>
-    <p>Six adversaires, chacun avec son deck. Chaque première victoire débloque le suivant et te donne des cartes. Dans « Mon deck », compose 18 à 24 cartes avec tes points : Pion 1, Cavalier 3, Fou 3, Tour 4, Dame 7, Roi 3, Joker 5, Bouclier 3, Renfort 4, Stratège 3, Gel 5.</p>
+    <p>Sept adversaires, chacun avec son deck et son caractère. Ils voient ta défausse et le nombre de tes cartes, jamais ta main. Chaque première victoire débloque le suivant et te donne des cartes. Dans « Mon deck », compose 18 à 24 cartes avec tes points : Pion 1, Cavalier 3, Fou 3, Tour 4, Dame 7, Roi 3, Joker 5, Bouclier 3, Renfort 4, Stratège 3, Gel 5, Trappe 4, Échange 4, Charge 4.</p>
     <h3>Partie nulle</h3>
     <p>Il ne reste que les rois, ou 50 tours chacun sans prise ni coup de pion.</p>
   </div>
@@ -295,36 +314,41 @@ claude-header.top{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding
   <div class="sheet" role="dialog" aria-labelledby="tipsT">
     <button class="close" type="button" data-close>Fermer</button>
     <h2 id="tipsT">Conseils de stratégie</h2>
+    <h3>Bien jouer tes cartes</h3>
+    <ul>
+      <li>Raccourci : touche directement une pièce, sa carte se sélectionne toute seule.</li>
+      <li>Une pièce aux yeux inquiets est attaquée.</li>
+      <li>Avant de jouer une carte, demande-toi si tu en auras besoin au tour suivant : la carte Dame jouée, ta dame ne rebouge qu'avec un Joker ou un coup libre.</li>
+    </ul>
     <h3>Protéger ton roi</h3>
     <ul>
-      <li>Garde toujours une parade en main : la carte Roi, un Joker, le Bouclier, ou au moins 2 cartes pour un coup libre.</li>
-      <li>Ne descends pas sous 2 cartes. Avec 0 ou 1 carte, plus de coup libre : une seule menace peut suffire à prendre ton roi.</li>
-      <li>Quand ton roi est menacé, les cartes cerclées de vert sont celles qui peuvent le sauver.</li>
-      <li>Une carte cerclée de rouge exposerait ton roi : tous les coups de cette pièce le laissent en prise. Un coup proposé en rouge fait de même.</li>
+      <li>Quand ton roi est menacé, il te faut la bonne carte : la carte Roi pour fuir, ou celle d'une pièce capable de prendre ou de bloquer l'attaquant. Sinon, tente un coup libre.</li>
+      <li>Garde une parade en main : la carte Roi, un Joker, le Bouclier, l'Échange, ou au moins 2 cartes pour un coup libre.</li>
+      <li>Un point rouge sur une case d'arrivée : ce coup laisserait ton roi en prise.</li>
       <li>Ne te « refais » pas quand ton roi est menacé : tu passerais ton tour.</li>
+    </ul>
+    <h3>Jouer avec les trappes</h3>
+    <ul>
+      <li>Surveille les chiffres rouges. Une pièce posée sur une fissure doit partir avant l'ouverture, et il te faut la bonne carte pour ça.</li>
+      <li>Un trou coupe les lignes : il peut abriter ton roi d'une tour, ou bloquer la tienne.</li>
+      <li>Gèle une pièce adverse posée sur une fissure : elle ne pourra pas s'enfuir.</li>
+      <li>Ne laisse jamais ton roi à côté d'une fissure s'il risque d'y être poussé par une menace.</li>
     </ul>
     <h3>Gérer ta main</h3>
     <ul>
-      <li>Une carte morte (pièce capturée, pions bloqués) n'est pas perdue : deux cartes mortes paient un coup libre.</li>
+      <li>Une carte morte (pièce perdue, pions bloqués) n'est pas perdue : deux cartes mortes paient un coup libre.</li>
       <li>Joue le Stratège dès que tu l'as : il ne coûte pas ton coup.</li>
-      <li>Dans le deck classique, 8 cartes sur 21 sont des Pions. Garde des pions capables d'avancer, sinon ces cartes ne servent qu'à payer des coups libres.</li>
-      <li>En coup automatique, essaie chaque carte avant de confirmer : ses deux coups proposés s'affichent, compare-les. Le coup 1 est celui que le moteur préfère.</li>
-    </ul>
-    <h3>Lire l'adversaire</h3>
-    <ul>
-      <li>Regarde les yeux : une pièce inquiète est attaquée.</li>
-      <li>Compte ses cartes, en haut de l'écran. À 0 ou 1 carte, il ne peut pas faire de coup libre : c'est le moment de menacer son roi.</li>
-      <li>Suis le journal des coups. Chaque deck n'a qu'une carte Dame et une carte Roi : une fois jouée, la pièce ne rebouge qu'avec un Joker ou un coup libre, jusqu'à ce que la défausse soit remélangée.</li>
-      <li>Menace son roi souvent : chaque parade lui coûte la bonne carte, ou deux cartes.</li>
-      <li>Une carte qui brille peut capturer le roi adverse. Joue-la.</li>
-      <li>Laisser ton roi en prise est un pari. Il ne tient que si l'adversaire n'a ni la carte de la pièce qui attaque, ni Joker, ni 2 cartes. C'est rare.</li>
+      <li>Chaque adversaire du tournoi a son caractère, décrit dans « Partie ». Le peureux recule, le brutal mord aux appâts, le joueur parie sur les cartes que tu n'as pas : montre-lui qu'il se trompe.</li>
+      <li>Compte les cartes de l'adversaire, en haut de l'écran. À 0 ou 1 carte, il ne peut pas faire de coup libre : c'est le moment de menacer son roi.</li>
+      <li>Chaque deck classique n'a qu'une carte Dame et une carte Roi : une fois jouée, la pièce ne rebouge qu'avec un Joker ou un coup libre, jusqu'au remélange.</li>
     </ul>
     <h3>Cartes spéciales</h3>
     <ul>
-      <li><b>Bouclier :</b> réserve-le au roi ou à la dame. Il ne protège que pendant le tour adverse et compte comme ton coup.</li>
-      <li><b>Renfort :</b> plus rentable tard dans la partie, pour ramener une tour. La dame ne revient pas.</li>
-      <li><b>Joker :</b> garde-en un pour l'urgence plutôt que pour un coup ordinaire.</li>
-      <li><b>Gel :</b> gèle la pièce qui menace ton roi ou ta dame, ou gèle le roi adverse quand il est attaqué : il ne pourra pas fuir.</li>
+      <li><b>Trappe :</b> posée sous une pièce précieuse, elle force l'adversaire à dépenser la carte de cette pièce.</li>
+      <li><b>Échange :</b> sort ton roi d'une menace en le permutant avec une pièce moins précieuse.</li>
+      <li><b>Charge :</b> garde-la pour le moment où plusieurs pions sont près de la promotion.</li>
+      <li><b>Bouclier :</b> il ne protège que pendant le tour adverse. Réserve-le au roi ou à la dame.</li>
+      <li><b>Renfort :</b> plus rentable tard dans la partie, pour ramener une tour.</li>
     </ul>
     <h3>Composer ton deck</h3>
     <ul>
@@ -398,10 +422,10 @@ claude-header.top{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding
 'use strict';
 const E = window.EAC, R = Math.random;
 const $ = id => document.getElementById(id);
-const NAME = {P:'Pion',N:'Cavalier',B:'Fou',R:'Tour',Q:'Dame',K:'Roi',JOK:'Joker',SHD:'Bouclier',REN:'Renfort',STR:'Stratège',GEL:'Gel'};
-const IX = {P:'P',N:'C',B:'F',R:'T',Q:'D',K:'R',JOK:'J',SHD:'B',REN:'+',STR:'S',GEL:'G'};
+const NAME = {P:'Pion',N:'Cavalier',B:'Fou',R:'Tour',Q:'Dame',K:'Roi',JOK:'Joker',SHD:'Bouclier',REN:'Renfort',STR:'Stratège',GEL:'Gel',TRP:'Trappe',SWP:'Échange',CHG:'Charge'};
+const IX = {P:'P',N:'C',B:'F',R:'T',Q:'D',K:'R',JOK:'J',SHD:'B',REN:'+',STR:'S',GEL:'G',TRP:'O',SWP:'E',CHG:'»'};
 const ART = {P:'le pion',N:'le cavalier',B:'le fou',R:'la tour',Q:'la dame',K:'le roi'};
-const COL = {w:'Blancs',b:'Noirs'}, LVL = {novice:'Débutant',rookie:'Apprenti',easy:'Facile',normal:'Normal',hard:'Difficile'};
+const COL = {w:'Blancs',b:'Noirs'}, LVL = {novice:'Débutant',rookie:'Apprenti',junior:'Amateur',easy:'Confirmé',medium:'Aguerri',strong:'Fort',normal:'Très fort',hard:'Expert'};
 const sqName = s => 'abcdefgh'[s & 7] + (8 - (s >> 3));
 const isPiece = c => c.length === 1 && 'PNBRQK'.includes(c);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -437,16 +461,22 @@ const CARD_OK = c => typeof c === 'string' && c in NAME;
 function cleanLast(l){
   if (typeof l === 'string') { try { l = JSON.parse(l); } catch(e){ return null; } }
   if (!l || typeof l !== 'object') return null;
-  const k = ['move','shield','renfort','strat','rest','gel'].includes(l.k) ? l.k : '';
+  const k = ['move','shield','renfort','strat','rest','gel','trap','swap','charge'].includes(l.k) ? l.k : '';
   if (!k) return null;
   return {c: l.c === 'b' ? 'b' : 'w', k, cards: Array.isArray(l.cards) ? l.cards.filter(CARD_OK).slice(0,2) : [],
     piece: isPiece(String(l.piece||'')) ? l.piece : 'P', from: int(l.from,0,63,-1), to: int(l.to,0,63,-1), sq: int(l.sq,0,63,-1),
-    cap: isPiece(String(l.cap||'')) ? l.cap : '', capSq: int(l.capSq,0,63,-1), cs: l.cs === 'Q' ? 'Q' : l.cs ? 'K' : '', promo: !!l.promo, count: int(l.count,0,7,0)};
+    cap: isPiece(String(l.cap||'')) ? l.cap : '', capSq: int(l.capSq,0,63,-1), cs: l.cs === 'Q' ? 'Q' : l.cs ? 'K' : '', promo: !!l.promo, count: int(l.count,0,8,0)};
 }
 function cleanPub(d){
   if (!d || !Array.isArray(d.board) || d.board.length !== 64) return null;
   const p = E.newPub();
-  p.board = d.board.map(x => /^[wb][PNBRQK]$/.test(x) ? x : '');
+  p.board = d.board.map(x => (x === '##' || /^[wb][PNBRQK]$/.test(x)) ? x : '');
+  p.auto = d.auto !== false;
+  const sqs = (a, key) => Array.isArray(a) ? a.filter(x => x && Number.isInteger(x.sq) && x.sq >= 0 && x.sq <= 63 && Number.isInteger(x[key])).slice(0, 16).map(x => ({sq: x.sq, [key]: x[key]})) : [];
+  p.traps = sqs(d.traps, 'at'); p.holes = sqs(d.holes, 'until').filter(h => p.board[h.sq] === '##');
+  p.board = p.board.map((x, i) => x === '##' && !p.holes.some(h => h.sq === i) ? '' : x);
+  p.falls = Array.isArray(d.falls) ? d.falls.filter(x => x && Number.isInteger(x.sq) && x.sq >= 0 && x.sq <= 63 && /^[wb][PNBRQK]$/.test(x.piece)).slice(0, 8).map(x => ({sq: x.sq, piece: x.piece})) : [];
+  p.fallV = int(d.fallV,-1,1e6,-1);
   for (const k of ['wK','wQ','bK','bQ']) p.rights[k] = !!(d.rights && d.rights[k]);
   p.ep = int(d.ep,0,63,-1); p.turn = d.turn === 'b' ? 'b' : 'w';
   p.shield = {w: int(d.shield && d.shield.w,0,63,-1), b: int(d.shield && d.shield.b,0,63,-1)};
@@ -465,22 +495,41 @@ function cleanPriv(d){
   return (p.deck.length + p.hand.length + p.discard.length) > 0 ? p : null;
 }
 const wirePub = p => ({board:p.board.slice(), rights:Object.assign({},p.rights), ep:p.ep, turn:p.turn, shield:{w:p.shield.w,b:p.shield.b}, frozen:{w:p.frozen.w,b:p.frozen.b},
-  captured:{w:p.captured.w.slice(), b:p.captured.b.slice()}, half:p.half, n:p.n, v:p.v, winner:p.winner, last: p.last ? JSON.stringify(p.last) : ''});
+  captured:{w:p.captured.w.slice(), b:p.captured.b.slice()}, auto:p.auto, traps:p.traps.map(t => ({sq:t.sq, at:t.at})), holes:p.holes.map(h => ({sq:h.sq, until:h.until})), falls:p.falls.map(f => ({sq:f.sq, piece:f.piece})), fallV:p.fallV, half:p.half, n:p.n, v:p.v, winner:p.winner, last: p.last ? JSON.stringify(p.last) : ''});
 const wirePriv = p => ({deck:p.deck.slice(), hand:p.hand.slice(), discard:p.discard.slice(), drawnN:p.drawnN});
 
 /* ---------- tournoi, profil et deck du joueur ---------- */
-const CARDS = ['P','N','B','R','Q','K','JOK','SHD','REN','STR','GEL'];
-const BASE_CAPS = {P:10,N:2,B:2,R:2,Q:1,K:2,JOK:2,SHD:1,REN:1,STR:1,GEL:0}, BASE_BUDGET = 58;
+const CARDS = ['P','N','B','R','Q','K','JOK','SHD','REN','STR','GEL','TRP','SWP','CHG'];
+const BASE_CAPS = {P:10,N:2,B:2,R:2,Q:1,K:2,JOK:2,SHD:1,REN:1,STR:1,GEL:0,TRP:0,SWP:0,CHG:0}, BASE_BUDGET = 58;
 const listOf = o => { const a = []; for (const k of CARDS) for (let i = 0; i < (o[k] || 0); i++) a.push(k); return a; };
 const countOf = l => { const o = {}; for (const k of CARDS) o[k] = 0; for (const c of l) if (c in o) o[c]++; return o; };
+/* Chaque adversaire a un deck, un niveau, un caractère (réglé dans le moteur, E.STYLES) et ses répliques. */
 const FOES = [
-  {id:'gontran', name:'Gontran le Trouillard', short:'Gontran', level:'novice', deck:null, blurb:'Il protège son roi en fermant les yeux.', caps:{GEL:1}, gift:'la carte Gel, une carte toute nouvelle'},
-  {id:'petronille', name:'Dame Pétronille', short:'Pétronille', level:'rookie', deck:{P:11,N:2,B:2,R:1,Q:1,K:1,JOK:2,SHD:1}, blurb:'Onze cartes Pion. Elle avance, toujours.', caps:{N:3,B:3}, gift:'une 3e carte Cavalier et une 3e carte Fou'},
-  {id:'tourmente', name:'Sœur Tourmente', short:'Sœur Tourmente', level:'easy', deck:{P:6,N:2,B:2,R:4,Q:1,K:1,JOK:1,SHD:2,REN:1,STR:1}, blurb:'Des tours, des boucliers et de la patience.', caps:{SHD:2,REN:2,R:3}, gift:'un 2e Bouclier, un 2e Renfort et une 3e carte Tour'},
-  {id:'cavale', name:'Baron Cavale', short:'Le Baron', level:'normal', deck:{P:6,N:4,B:2,R:2,Q:1,K:1,JOK:2,SHD:1,REN:1,STR:1}, blurb:'Quatre cartes Cavalier. Ça saute dans tous les sens.', caps:{JOK:3}, gift:'un 3e Joker'},
-  {id:'reine', name:'La Reine Mère', short:'La Reine Mère', level:'hard', deck:{P:5,N:2,B:2,R:2,Q:2,K:2,JOK:2,SHD:1,REN:1,STR:1,GEL:1}, blurb:"Deux cartes Dame. Elle n'a jamais perdu, dit-elle.", caps:{Q:2}, budget:6, gift:'une 2e carte Dame et 6 points de deck en plus'},
-  {id:'embrouille', name:'Mage Embrouille', short:'Le Mage', level:'hard', deck:{P:5,N:2,B:2,R:2,Q:1,K:1,JOK:3,SHD:1,REN:1,STR:2,GEL:1}, blurb:'Trois Jokers et un Gel. On ne sait jamais ce qui vient.', caps:{GEL:2,STR:2}, gift:'un 2e Gel et un 2e Stratège'}
+  {id:'gontran', name:'Gontran le Trouillard', short:'Gontran', level:'novice', deck:null, blurb:"Peureux : il recule dès qu'on le menace et n'ose presque jamais prendre.", caps:{GEL:1}, gift:'la carte Gel : une pièce adverse reste immobile un tour',
+    lines:{start:['Doucement, hein…'], cap:['Oh ! Pardon.','Je… je l\'ai eue ?'], hit:['Aïe !','Je savais que ça finirait mal.']}},
+  {id:'petronille', name:'Dame Pétronille', short:'Pétronille', level:'rookie', deck:{P:11,N:2,B:2,R:1,Q:1,K:1,JOK:2,CHG:1}, blurb:"Obstinée : onze cartes Pion, qu'elle pousse coûte que coûte, et une Charge qu'elle lance dès qu'elle l'a.", caps:{CHG:1}, gift:"la carte Charge : tous tes pions avancent d'une case",
+    lines:{start:['En rang, mes petits !'], cap:['Un pion suffit.','Au pas !'], hit:['Il en reste dix autres.','Mes petits !']}},
+  {id:'balourd', name:'Sire Balourd', short:'Balourd', level:'junior', deck:null, blurb:"Brutal : il prend tout ce qui passe à portée et fonce sur ton roi, même si c'est un piège.", caps:{N:3,B:3}, gift:'une 3e carte Cavalier et une 3e carte Fou',
+    lines:{start:['On cogne. On discute après.'], cap:['BAM.','Et de une !'], hit:['Hé ! C\'était à moi.','Grr.']}},
+  {id:'tourmente', name:'Sœur Tourmente', short:'Sœur Tourmente', level:'easy', deck:{P:6,N:2,B:2,R:4,Q:1,K:1,JOK:1,SHD:2,REN:1,TRP:1}, blurb:'Patiente : elle se barricade derrière ses tours, garde ses cartes et pose des trappes.', caps:{TRP:1,SHD:2}, gift:'la carte Trappe : fissure la case de ton choix, et un 2e Bouclier',
+    lines:{start:['J\'ai tout mon temps.'], cap:['Patience récompensée.','Voilà.'], hit:['Cela ne presse pas.','Soit.']}},
+  {id:'cavale', name:'Baron Cavale', short:'Le Baron', level:'medium', deck:{P:6,N:4,B:2,R:2,Q:1,K:1,JOK:2,SHD:1,SWP:1,STR:1}, blurb:'Cavalier dans l\'âme : quatre cartes Cavalier, qu\'il joue avant tout, et il cherche ton roi.', caps:{SWP:1,JOK:3}, gift:'la carte Échange : deux de tes pièces permutent, et un 3e Joker',
+    lines:{start:['Au galop !'], cap:['Hop là !','Par ici la sortie.'], hit:['Diantre !','Vous me le paierez.']}},
+  {id:'reine', name:'La Reine Mère', short:'La Reine Mère', level:'strong', deck:{P:5,N:2,B:2,R:2,Q:2,K:2,JOK:2,SHD:1,REN:1,TRP:1,GEL:1}, blurb:'Hautaine : deux cartes Dame, tout passe par sa dame, et elle ne la risque jamais.', caps:{Q:2,REN:2,R:3,GEL:2}, gift:'une 2e carte Dame, un 2e Renfort, une 3e carte Tour et un 2e Gel',
+    lines:{start:['On ne touche pas à ma dame.'], cap:['Débarrassez.','Suivant.'], hit:['Quelle insolence.','Gardes !']}},
+  {id:'embrouille', name:'Mage Embrouille', short:'Le Mage', level:'hard', deck:{P:5,N:2,B:2,R:2,Q:1,K:1,JOK:3,SHD:1,SWP:1,STR:1,GEL:1,TRP:1}, blurb:'Joueur : il lit ta défausse, et laisse des pièces en prise quand il parie que tu n\'as pas la carte.', caps:{TRP:2,SWP:2,STR:2,CHG:2}, budget:6, gift:'un 2e exemplaire de Trappe, Échange, Stratège et Charge, plus 6 points de deck',
+    lines:{start:['Montre-moi ta défausse…'], cap:['Je l\'avais lu.','Abracadabra.'], hit:['Tiens, tu avais la carte.','Intéressant.'], bluff:['Tu n\'as pas la carte, n\'est-ce pas ?','Je parie que non.']}}
 ];
+/* L'adversaire parle : une bulle au-dessus de son roi. */
+function foeSay(kind, delay){
+  const f = foeById(app.foe), gid = app.gid;
+  if (app.mode !== 'ai' || !f || !f.lines[kind]) return;
+  setTimeout(() => {
+    if (gid !== app.gid) return;
+    const k = E.kingSq(app.pub, E.other(app.human));
+    if (k >= 0) bubble(k, pick(f.lines[kind]));
+  }, delay || 0);
+}
 const foeById = id => FOES.find(f => f.id === id) || null;
 const prof = {wins:0, losses:0, draws:0, streak:0, best:0, beaten:{}, deck:null};
 function caps(){ const c = Object.assign({}, BASE_CAPS); for (const f of FOES) if (prof.beaten[f.id]) for (const k in f.caps) c[k] = Math.max(c[k], f.caps[k]); return c; }
@@ -539,7 +588,7 @@ const me = () => app.mode === 'ai' ? app.human : app.mode === 'online' ? net.col
 const canAct = () => !app.pub.winner && app.pub.turn === me() && !app.cover && !app.busy && !app.animating;
 const myPriv = () => app.priv[app.view];
 const newId = () => 'g' + Date.now().toString(36) + Math.floor(R() * 46656).toString(36);
-function resetSel(){ app.sel = {cards:[], from:-1, ren:'', pick:0}; app.armed = false; }
+function resetSel(){ app.sel = {cards:[], from:-1, ren:'', ord:''}; app.armed = false; }
 function say(msg){ app.flash = msg; clearTimeout(app.flashT); app.flashT = setTimeout(() => { app.flash = ''; render(); }, 3200); render(); }
 
 function newGame(mode, foeId){
@@ -547,7 +596,8 @@ function newGame(mode, foeId){
   const foe = mode === 'ai' ? foeById(foeId) : null;
   app.gid++; app.mode = mode; app.busy = false; app.endSeen = false; app.foe = foe ? foe.id : '';
   if (foe) app.level = foe.level;
-  app.pub = E.newPub(); app.priv = {w:E.newPriv(R), b:E.newPriv(R)};
+  app.pub = E.newPub(opts.traps); app.priv = {w:E.newPriv(R), b:E.newPriv(R)};
+  app.trapSeen = [];
   if (mode === 'ai') {                                   // ton deck contre celui de l'adversaire
     app.priv[app.human] = E.newPriv(R, null, myDeck());
     app.priv[E.other(app.human)] = E.newPriv(R, null, foe && foe.deck ? listOf(foe.deck) : null);
@@ -558,6 +608,7 @@ function newGame(mode, foeId){
   app.cover = mode === 'local';
   if (mode === 'ai') { if (app.human === 'w') E.ensureDrawn(app.pub, app.priv.w, R); else scheduleAI(); }
   save(); render();
+  foeSay('start', 700);
 }
 
 function doAct(a){
@@ -588,7 +639,13 @@ function aiStep(gid){
   const pv = app.priv[app.pub.turn];
   E.ensureDrawn(app.pub, pv, R);
   let res = {ok:false};
-  try { const a = E.aiChoose(app.pub, pv, app.level, R); if (a) res = E.act(app.pub, pv, a, R); } catch(e){}
+  let bluff = false;
+  try {
+    const f = foeById(app.foe), hp = app.priv[app.human];        // l'IA voit ta défausse et le nombre de tes cartes, pas ta main
+    const a = E.aiChoose(app.pub, pv, app.level, R, {style: f ? E.STYLES[f.id] : null, opp: {hand: hp.hand.length, discard: hp.discard, list: hp.hand.concat(hp.deck, hp.discard)}});
+    if (a) { res = E.act(app.pub, pv, a, R); bluff = res.ok && !!a.bluff; }
+  } catch(e){}
+  if (bluff) foeSay('bluff', 1300);
   if (!res.ok) res = E.act(app.pub, pv, {k:'rest', cards:[]}, R);
   if (res.ok && !res.endTurn) { save(); render(); setTimeout(() => aiStep(gid), 800); return; }
   app.busy = false;
@@ -601,11 +658,10 @@ function selMoves(){
   return E.movesFor(app.pub, myPriv(), app.sel.cards);
 }
 function selCard(){ return app.sel.cards.length === 1 ? myPriv().hand[app.sel.cards[0]] : ''; }
-/* Coup automatique : meilleur coup que le moteur trouve pour la sélection (carte pièce, Joker ou 2 cartes). */
+/* Ordres : une carte désigne un type de pièce (Joker ou 2 cartes : toutes les pièces) et le joueur choisit l'ordre. Rien n'est choisi d'avance. */
+const ORD = [['att', 'Attaquer'], ['def', 'Défendre'], ['adv', 'Avancer']];
 const pvCache = {pub:null, v:-1, m:{}};
-/* Sécurité du roi. Un coup est « sûr » si le roi n'est pas en prise après lui. Par type de pièce : a-t-il un coup, a-t-il un coup sûr ? */
-const dgCache = {pub:null, v:-1, d:null};
-function moveRisky(m){
+function moveRisky(m){          // le coup laisse-t-il le roi en prise ?
   const pub = app.pub, c = pub.turn, q = pub.board[m.t];
   if (q && q[1] === 'K') return false;
   const s2 = E.light(pub), mm = E.genMoves(pub, c, pub.board[m.f][1]).find(x => x.f === m.f && x.t === m.t);
@@ -613,42 +669,23 @@ function moveRisky(m){
   E.applyMove(s2, mm);
   return E.kingThreatened(s2, c);
 }
-function danger(){
-  const pub = app.pub, c = pub.turn;
-  if (dgCache.pub === pub && dgCache.v === pub.v) return dgCache.d;
-  const d = {on: !pub.winner && E.kingThreatened(pub, c), has: {}, safe: {}, any: false, kill: {}, anyKill: false};
-  for (const m of E.genMoves(pub, c, null)) {
-    const t = pub.board[m.f][1];
-    d.has[t] = 1;
-    const q = pub.board[m.t];
-    if (q && q[1] === 'K') { d.kill[t] = 1; d.anyKill = true; }
-    if (d.safe[t]) continue;
-    const s2 = E.light(pub);
-    E.applyMove(s2, m);
-    if ((q && q[1] === 'K') || !E.kingThreatened(s2, c)) { d.safe[t] = 1; d.any = true; }
-  }
-  dgCache.pub = pub; dgCache.v = pub.v; dgCache.d = d;
-  return d;
-}
-const cardSaves = card => { const d = danger(); return d.on && (card === 'SHD' || (card === 'JOK' && d.any) || !!d.safe[card]); };   // sauve un roi menacé
-const cardWins = card => { const d = danger(); return !!d.kill[card] || (card === 'JOK' && d.anyKill); };                              // peut capturer le roi adverse
-const cardRisky = card => { const d = danger(); return !d.on && isPiece(card) && !!d.has[card] && !d.safe[card]; };                   // tous ses coups exposent le roi
-/* Les deux meilleurs coups proposés ; app.sel.pick dit lequel est choisi. */
-function previews(){
-  if (!opts.auto || !canAct()) return [];
+function orders(){              // {att, def, adv} pour la sélection, ou null si ce n'est pas un coup de pièce
+  if (!opts.auto || !canAct()) return null;
   const n = app.sel.cards.length, card = selCard();
   const wild = n === 2 || card === 'JOK';
-  if (!wild && !(n === 1 && isPiece(card))) return [];
+  if (!wild && !(n === 1 && isPiece(card))) return null;
   if (pvCache.pub !== app.pub || pvCache.v !== app.pub.v) { pvCache.pub = app.pub; pvCache.v = app.pub.v; pvCache.m = {}; }
   const key = wild ? '*' : card;
-  if (!(key in pvCache.m)) pvCache.m[key] = E.bestMoves(app.pub, key === '*' ? '' : key, 4, 2);
+  if (!(key in pvCache.m)) pvCache.m[key] = E.orderMoves(app.pub, app.pub.turn, key === '*' ? '' : key);
   return pvCache.m[key];
 }
-const pickIdx = l => l.length ? Math.min(app.sel.pick || 0, l.length - 1) : -1;
-function preview(){ const l = previews(); return l.length ? l[pickIdx(l)] : null; }
+function preview(){ const o = orders(); return o && app.sel.ord ? o[app.sel.ord] : null; }
+const moveText = m => sqName(m.f) + (app.pub.board[m.t] ? '×' : '→') + sqName(m.t);
 function onPlay(){
   if (!canAct()) return;
-  if (selCard() === 'STR') { doAct({k:'strat', card:app.sel.cards[0]}); return; }
+  const card = selCard();
+  if (card === 'STR') { doAct({k:'strat', card:app.sel.cards[0]}); return; }
+  if (card === 'CHG') { doAct({k:'charge', card:app.sel.cards[0]}); return; }
   const pm = preview();
   if (pm) doAct({k:'move', cards:app.sel.cards.slice(), from:pm.f, to:pm.t});
 }
@@ -656,14 +693,25 @@ function onCard(i){
   if (app.pub.winner || app.cover) return;
   const s = app.sel, k = s.cards.indexOf(i);
   if (k >= 0) s.cards.splice(k, 1); else s.cards.push(i);
-  s.from = -1; s.ren = ''; s.pick = 0; app.armed = false; app.flash = '';
+  s.from = -1; s.ren = ''; s.ord = ''; app.armed = false; app.flash = '';
   render();
 }
 function onSquare(sq){
   if (!canAct()) return;
   const s = app.sel, pub = app.pub, c = pub.turn, hand = myPriv().hand, p = pub.board[sq], mine = p && p[0] === c, card = selCard();
   if (card === 'SHD') { if (mine) doAct({k:'shield', card:s.cards[0], sq}); else say('Bouclier : touche une de tes pièces.'); return; }
-  if (card === 'GEL') { if (p && !mine) doAct({k:'gel', card:s.cards[0], sq}); else say('Gel : touche une pièce adverse.'); return; }
+  if (card === 'GEL') { if (p && p[0] === E.other(c)) doAct({k:'gel', card:s.cards[0], sq}); else say('Gel : touche une pièce adverse.'); return; }
+  if (card === 'TRP') {
+    if (p !== '##' && !(p && p[1] === 'K') && !pub.traps.some(t => t.sq === sq)) doAct({k:'trap', card:s.cards[0], sq});
+    else say('Trappe : ni sous un roi, ni sur une case déjà fissurée ou ouverte.');
+    return;
+  }
+  if (card === 'SWP') {
+    if (!mine) { say('Échange : touche deux de tes pièces.'); return; }
+    if (s.from < 0 || s.from === sq) { s.from = s.from === sq ? -1 : sq; render(); return; }
+    if (E.swapOk(pub, c, s.from, sq)) doAct({k:'swap', card:s.cards[0], a:s.from, b:sq}); else say('Échange impossible entre ces deux pièces.');
+    return;
+  }
   if (card === 'REN') {
     const types = E.renfortTypes(pub, c), t = s.ren || types[0];
     if (t && E.renfortSquares(pub, c, t).includes(sq)) doAct({k:'renfort', card:s.cards[0], sq, type:t});
@@ -671,15 +719,13 @@ function onSquare(sq){
     return;
   }
   if (opts.auto) {
-    const pl = previews(), pk = pickIdx(pl), pm = pl[pk], alt = pl.length > 1 ? pl[1 - pk] : null;
-    if (pm && sq === pm.t) { onPlay(); return; }
-    if (alt && (sq === alt.t || (sq === alt.f && alt.f !== pm.f))) { s.pick = 1 - pk; render(); return; }   // premier appui : choisir l'autre coup
-    if (pm && sq === pm.f) { onPlay(); return; }
+    const pm = preview();
+    if (pm && (sq === pm.t || sq === pm.f)) { onPlay(); return; }
     if (mine && s.cards.length <= 1) {
       const i = hand.indexOf(p[1]);
       if (i < 0) { say('Pas de carte ' + NAME[p[1]] + ' en main.'); return; }
-      s.cards = [i]; s.from = -1; s.pick = 0; render();
-    } else if (!pm) say('Choisis une carte : deux coups te sont proposés.');
+      s.cards = [i]; s.from = -1; s.ord = ''; render();
+    } else if (!pm) say(orders() ? 'Choisis un ordre : Attaquer, Défendre ou Avancer.' : "Choisis une carte, puis donne un ordre.");
     return;
   }
   const moves = selMoves();
@@ -736,6 +782,9 @@ function describe(l, neutral){
   }
   if (l.k === 'shield') return w + ' : Bouclier sur ' + ART[l.piece] + ' en ' + sqName(l.sq);
   if (l.k === 'gel') return w + ' : Gel sur ' + ART[l.piece] + ' en ' + sqName(l.sq);
+  if (l.k === 'trap') return w + ' : Trappe en ' + sqName(l.sq);
+  if (l.k === 'swap') return w + ' : Échange, ' + NAME[l.piece].toLowerCase() + ' ' + sqName(l.from) + ' ↔ ' + (l.cap ? NAME[l.cap].toLowerCase() + ' ' : '') + sqName(l.to);
+  if (l.k === 'charge') return w + ' : Charge, ' + l.count + ' pion' + (l.count > 1 ? 's avancent' : ' avance');
   if (l.k === 'renfort') return w + ' : Renfort, ' + NAME[l.piece].toLowerCase() + ' en ' + sqName(l.sq);
   if (l.k === 'strat') return w + ' : Stratège, pioche des cartes';
   return w + ' : ' + (l.count ? 'défausse ' + l.count + ' carte' + (l.count > 1 ? 's' : '') + ' et repioche' : 'passe son tour');
@@ -743,34 +792,30 @@ function describe(l, neutral){
 
 function renderBoard(){
   const pub = app.pub, flip = app.view === 'b', act = canAct(), c = pub.turn, s = app.sel, card = selCard();
-  const pl = act ? previews() : [], pk = pickIdx(pl), pm = pk >= 0 ? pl[pk] : null, alt = pl.length > 1 ? pl[1 - pk] : null;
+  const pm = act ? preview() : null;
   const moves = act && !opts.auto ? selMoves() : [];
-  const canFrom = new Set(moves.map(m => m.f)), dst = new Set(s.from >= 0 ? moves.filter(m => m.f === s.from).map(m => m.t) : []);
+  const canFrom = new Set(moves.map(m => m.f)), fromMoves = s.from >= 0 ? moves.filter(m => m.f === s.from) : [], dst = new Set(fromMoves.map(m => m.t));
+  const riskyDst = new Set(fromMoves.filter(m => moveRisky(m)).map(m => m.t));
   let targets = new Set();
   if (act && card === 'SHD') pub.board.forEach((p, i) => { if (p && p[0] === c) targets.add(i); });
-  if (act && card === 'GEL') pub.board.forEach((p, i) => { if (p && p[0] !== c) targets.add(i); });
+  if (act && card === 'GEL') pub.board.forEach((p, i) => { if (p && p[0] === E.other(c)) targets.add(i); });
+  if (act && card === 'SWP') pub.board.forEach((p, i) => { if (p && p[0] === c && i !== s.from) targets.add(i); });
   if (act && card === 'REN') { const t = s.ren || E.renfortTypes(pub, c)[0]; if (t) targets = new Set(E.renfortSquares(pub, c, t)); }
   const l = pub.last, threat = {};
   for (const k of ['w','b']) if (!pub.winner && E.kingThreatened(pub, k)) threat[E.kingSq(pub, k)] = 1;
   for (let d = 0; d < 64; d++) {
-    const sq = flip ? 63 - d : d, el = cells[d], p = pub.board[sq], r = sq >> 3, f = sq & 7;
+    const sq = flip ? 63 - d : d, el = cells[d], raw = pub.board[sq], hole = raw === '##', p = hole ? '' : raw, r = sq >> 3, f = sq & 7;
+    const trap = pub.traps.find(t => t.sq === sq);
     let cls = 'sq' + (((r + f) & 1) ? ' dk' : '');
-    if (l && (l.k === 'move' ? (sq === l.from || sq === l.to) : sq === l.sq)) cls += ' last';
+    if (l && ((l.k === 'move' || l.k === 'swap') ? (sq === l.from || sq === l.to) : sq === l.sq)) cls += ' last';
     if (sq === s.from) cls += ' from';
     else if (canFrom.has(sq) && s.from < 0) cls += ' can';
-    if (dst.has(sq)) cls += ' dst' + (p ? ' occ' : '');
+    if (dst.has(sq)) cls += ' dst' + (p ? ' occ' : '') + (riskyDst.has(sq) ? ' bad' : '');
     if (targets.has(sq)) cls += p ? ' can' : ' dst';
-    let num = '';
-    if (pm) {
-      if (sq === pm.f) cls += ' from'; else if (alt && sq === alt.f) cls += ' alt';
-      if (sq === pm.t || (alt && sq === alt.t)) {
-        cls += ' dst' + (p ? ' occ' : '');
-        if (alt) num = '<span class="num' + (sq === pm.t ? '' : ' alt') + '">' + (sq === pm.t ? pk + 1 : 2 - pk) + '</span>';
-      }
-    }
+    if (pm) { if (sq === pm.f) cls += ' from'; else if (sq === pm.t) cls += ' dst' + (p ? ' occ' : ''); }
     if (threat[sq]) cls += ' threat';
     const shown = p && !app.hide.has(sq);
-    let h = '';
+    let h = hole ? '<span class="pit"></span>' : trap ? '<svg class="crk" viewBox="0 0 100 100" aria-hidden="true"><path d="M6 42l20 7-5 15 27-5 9 17 15-24 22 7M48 59l-5-27 17-9M57 76l-3 18"/></svg>' : '';
     if (shown) {
       const win = pub.winner === p[0];
       const ice = pub.frozen[p[0]] === sq;
@@ -782,11 +827,11 @@ function renderBoard(){
     if (shown && (pub.shield.w === sq || pub.shield.b === sq)) h += '<svg class="badge" viewBox="0 0 100 100" aria-hidden="true"><use href="#ic-SHD"/></svg>';
     if (d % 8 === 0) h += '<span class="coord r">' + (8 - r) + '</span>';
     if (d >= 56) h += '<span class="coord f">' + 'abcdefgh'[f] + '</span>';
-    h += num;
+    if (trap && !hole) h += '<span class="cnt">' + Math.max(1, trap.at - pub.n) + '</span>';
     if (el.className !== cls) el.className = cls;
     if (el._h !== h) { el.innerHTML = h; el._h = h; }
     el.dataset.sq = sq;
-    el.setAttribute('aria-label', sqName(sq) + (p ? ', ' + NAME[p[1]].toLowerCase() + ' ' + (p[0] === 'w' ? 'blanc' : 'noir') : ''));
+    el.setAttribute('aria-label', sqName(sq) + (hole ? ', trou' : '') + (p ? ', ' + NAME[p[1]].toLowerCase() + ' ' + (p[0] === 'w' ? 'blanc' : 'noir') : '') + (trap && !hole ? ', fissure, ouverture dans ' + Math.max(1, trap.at - pub.n) + ' coups' : ''));
   }
 }
 function lostHtml(c){
@@ -802,10 +847,7 @@ function renderHand(){
     const b = document.createElement('button');
     b.type = 'button';
     let cls = 'card' + (isPiece(card) ? '' : ' sp c-' + card), dead = false;
-    if (act) dead = isPiece(card) ? !E.genMoves(app.pub, app.pub.turn, card).length : (card === 'REN' && !E.renfortTypes(app.pub, app.pub.turn).length);
-    if (act && cardWins(card)) cls += ' win';
-    else if (act && cardSaves(card)) cls += ' save';
-    else if (act && cardRisky(card)) cls += ' risk';
+    if (act) dead = isPiece(card) ? !E.genMoves(app.pub, app.pub.turn, card).length : card === 'REN' ? !E.renfortTypes(app.pub, app.pub.turn).length : card === 'CHG' ? !E.chargeCount(app.pub, app.pub.turn) : false;
     if (app.sel.cards.includes(i)) cls += ' sel';
     else if (dead) cls += ' idle';
     b.className = cls;
@@ -831,23 +873,19 @@ function renderHint(){
     if (app.mode === 'online' && net.stale) add('connexion lente', 'warn');
     return;
   }
-  if (E.kingThreatened(pub, pub.turn)) add('Roi menacé', 'warn');
-  if (pub.frozen[pub.turn] >= 0 && pub.board[pub.frozen[pub.turn]]) add('Gel sur ' + ART[pub.board[pub.frozen[pub.turn]][1]], 'warn');
+  let warned = false;
+  if (E.kingThreatened(pub, pub.turn)) { add('Roi menacé', 'warn'); warned = true; }
+  if (pub.frozen[pub.turn] >= 0 && pub.board[pub.frozen[pub.turn]]) { add('Gel sur ' + ART[pub.board[pub.frozen[pub.turn]][1]], 'warn'); warned = true; }
+  const tw = pub.traps.find(t => pub.board[t.sq] && pub.board[t.sq][0] === pub.turn);
+  if (tw) { add('Fissure sous ' + ART[pub.board[tw.sq][1]], 'warn'); warned = true; }
   const n = s.cards.length, card = selCard(), moves = selMoves();
-  if (n === 0 && danger().anyKill) {
-    const hand = myPriv().hand;
-    add(hand.some(cardWins) ? 'Tu peux capturer le roi adverse : joue la carte qui brille.' : hand.length >= 2 ? 'Tu peux capturer le roi adverse avec un coup libre : sélectionne 2 cartes.' : 'Le roi adverse est en prise, mais il te manque la carte.');
-    return;
-  }
-  if (n === 0 && danger().on) {
-    const d = danger(), hand = myPriv().hand;
-    add(hand.some(cardSaves) ? 'Les cartes cerclées de vert le sauvent.' : d.any && hand.length >= 2 ? 'Aucune carte seule ne le sauve : sélectionne 2 cartes pour un coup libre.' : 'Aucune parade en main.');
-    return;
-  }
-  if (n === 0) add(app.mode === 'online' && !net.players.b ? 'Tu peux commencer. Code pour ton ami : ' + net.code : opts.auto ? 'Choisis une carte : deux coups te sont proposés.' : 'Choisis une carte, puis la pièce à déplacer.');
+  if (n === 0) add(app.mode === 'online' && !net.players.b ? 'Tu peux commencer. Code pour ton ami : ' + net.code : warned ? '' : opts.auto ? 'Choisis une carte, puis donne un ordre.' : 'Choisis une carte, puis la pièce à déplacer.');
   else if (card === 'STR') add('Stratège : pioche 2 cartes, puis joue ton coup.');
   else if (card === 'SHD') add('Bouclier : touche la pièce à rendre imprenable.');
   else if (card === 'GEL') add('Gel : touche la pièce adverse à immobiliser pour un tour.');
+  else if (card === 'TRP') add("Trappe : touche une case. Elle s'ouvrira dans " + E.TRAP_WARN + ' coups.');
+  else if (card === 'SWP') add(s.from < 0 ? 'Échange : touche la première de tes deux pièces.' : 'Échange : touche la seconde pièce.');
+  else if (card === 'CHG') add(E.chargeCount(pub, pub.turn) ? "Charge : tous tes pions libres avancent d'une case." : 'Charge : aucun pion ne peut avancer.');
   else if (card === 'REN') {
     const types = E.renfortTypes(pub, pub.turn);
     if (!types.length) add("Renfort : aucune pièce à ramener pour l'instant.");
@@ -864,19 +902,19 @@ function renderHint(){
   }
   else if (n > 2) add('Trop de cartes pour un coup. Tu peux les défausser.');
   else if (opts.auto) {
-    const pl = previews(), pk = pickIdx(pl);
-    if (!pl.length) add(n === 2 || card === 'JOK' ? 'Aucun coup possible.' : 'Aucun coup avec ' + ART[card] + '. Autre carte, ou 2 cartes pour un coup libre.');
-    else pl.forEach((m, i) => {
-      const b = document.createElement('button'), k = document.createElement('span');
-      b.type = 'button'; b.className = 'chip' + (i === pk ? ' on' : '') + (moveRisky(m) ? ' bad' : '');
-      k.className = 'n'; k.textContent = pl.length > 1 ? String(i + 1) : '✓';
-      b.appendChild(k);
-      b.appendChild(document.createTextNode(NAME[pub.board[m.f][1]].toLowerCase() + ' ' + sqName(m.f) + (pub.board[m.t] ? '×' : '→') + sqName(m.t)));
-      b.setAttribute('aria-pressed', i === pk ? 'true' : 'false');
-      b.addEventListener('click', () => { s.pick = i; render(); });
-      el.appendChild(b);
-    });
-    if (pl.length && moveRisky(pl[pk])) add('Ce coup laisse ton roi en prise', 'warn');
+    const o = orders();
+    if (!o || !(o.att || o.def || o.adv)) add(n === 2 || card === 'JOK' ? 'Aucun coup possible.' : 'Aucun coup avec ' + ART[card] + '. Autre carte, ou 2 cartes pour un coup libre.');
+    else {
+      ORD.forEach(od => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'chip' + (s.ord === od[0] ? ' on' : ''); b.textContent = od[1]; b.disabled = !o[od[0]];
+        b.setAttribute('aria-pressed', s.ord === od[0] ? 'true' : 'false');
+        b.addEventListener('click', () => { s.ord = od[0]; render(); });
+        el.appendChild(b);
+      });
+      const pm = preview();
+      if (pm && moveRisky(pm)) add('Roi exposé', 'warn');
+    }
   }
   else if (s.from >= 0) add("Touche la case d'arrivée.");
   else if (n === 2) add('Coup libre : ces 2 cartes sont défaussées, déplace la pièce de ton choix.');
@@ -895,13 +933,13 @@ function render(){
   const backs = $('oppBacks'); backs.textContent = '';
   for (let i = 0; i < Math.min(nb, 8); i++) { const d = document.createElement('span'); d.className = 'back'; backs.appendChild(d); }
   const lo = document.createElement('span'); lo.className = 'lost'; lo.innerHTML = lostHtml(opp); lo.style.marginLeft = '6px'; backs.appendChild(lo);
-  $('journal').textContent = describe(pub.last);
+  $('journal').textContent = describe(pub.last) + (pub.fallV === pub.v && pub.falls.length ? ' · Trappe : ' + ART[pub.falls[0].piece[1]] + ' tombe !' : '');
   maybeAnimate();
   renderBoard(); renderHand(); renderHint();
-  const btn = $('btnAct'), play = $('btnPlay'), n = app.sel.cards.length, act = canAct(), str = selCard() === 'STR';
-  const showPlay = act && (str || !!preview());
-  const pl = previews();
-  play.hidden = !showPlay; play.textContent = str ? 'Piocher 2 cartes' : pl.length > 1 ? 'Jouer le coup ' + (pickIdx(pl) + 1) : 'Jouer ce coup';
+  const btn = $('btnAct'), play = $('btnPlay'), n = app.sel.cards.length, act = canAct(), card1 = selCard(), str = card1 === 'STR';
+  const chg = card1 === 'CHG' && act && E.chargeCount(pub, pub.turn) > 0, pmv = act ? preview() : null;
+  const showPlay = act && (str || chg || !!pmv);
+  play.hidden = !showPlay; play.textContent = str ? 'Piocher 2 cartes' : chg ? 'Lancer la charge' : pmv ? 'Jouer ' + moveText(pmv) : '';
   btn.disabled = !act; btn.className = 'btn';
   if (n) btn.textContent = showPlay ? 'Défausser ' + n : 'Défausser ' + n + ' carte' + (n > 1 ? 's' : '') + ', fin du tour';
   else if (app.armed) { btn.textContent = 'Confirmer : passer'; btn.className = 'btn pri'; }
@@ -934,14 +972,15 @@ function render(){
 
 /* ---------- pièces vivantes : déplacements, éclats, sons, répliques ---------- */
 const fx = document.createElement('div'); fx.className = 'fx'; boardEl.appendChild(fx);
-const opts = {sound:true, quips:true, auto:true};
+const opts = {sound:true, quips:true, auto:true, traps:true};
 try { Object.assign(opts, JSON.parse(localStorage.getItem('eac-opts') || '{}')); } catch(e){}
-opts.sound = opts.sound !== false; opts.quips = opts.quips !== false; opts.auto = opts.auto !== false;
+opts.sound = opts.sound !== false; opts.quips = opts.quips !== false; opts.auto = false; opts.traps = opts.traps !== false;        // une carte = une pièce jouée librement
 const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 const QUIP = {
   cap: ['Pulvérisé !','Du balai !','Et voilà le travail.','Place nette !','Sans rancune.','À qui le tour ?','En miettes !','Ça, c\'est fait.','Circulez !'],
   king: ['Le roi est tombé !'], promo: ['Me voilà dame !'], castle: ["À l'abri !"],
-  threat: ['On me vise !','Gardes !','Euh… un coup de main ?'], shield: ['Intouchable !'], renfort: ['De retour !'], gel: ['Brrr !','Je… ne… bouge… plus.','Glagla !']
+  threat: ['On me vise !','Gardes !','Euh… un coup de main ?'], shield: ['Intouchable !'], renfort: ['De retour !'], gel: ['Brrr !','Je… ne… bouge… plus.','Glagla !'],
+  fall: ['Aaaah !','Oups…','Qui a ouvert ça ?','Je tombe !'], charge: ['En avant !','Chargez !'], swap: ['Hop !','À ta place.'], crack: ['Ça craque…','Hum. Pas bon signe.']
 };
 const pick = a => a[Math.floor(R() * a.length)];
 const sfx = {
@@ -1005,7 +1044,7 @@ function pop(sq, sel){
   const d = app.view === 'b' ? 63 - sq : sq, el = cells[d] && cells[d].querySelector(sel);
   if (el) run(el, [{transform:'scale(0)'}, {transform:'scale(1.3)'}, {transform:'scale(1)'}], {duration:480, easing:'ease-out', fill:'none'});
 }
-async function animateMove(l){
+async function animateMove(l, lateFalls){
   stopFx();
   const id = app.animId, live = () => id === app.animId, ease = 'cubic-bezier(.4,0,.3,1)';
   app.animating = true;
@@ -1036,7 +1075,9 @@ async function animateMove(l){
       await run(g, [{transform:T(nx, ny, 'rotate(0deg) scale(1)')}, {transform:back}], {duration:big ? 340 : 200, easing:'ease-out'});
       await run(g, [{transform:back}, {transform:hit}], {duration:110, easing:'ease-in'});
       if (!live()) return;
-      vict.remove(); shatter(c, opp, big); sfx.smash(big); bubble(l.to, pick(big ? QUIP.king : QUIP.cap));
+      const fl = app.mode === 'ai' && foeById(app.foe) ? foeById(app.foe).lines : null, foeMoves = fl && l.c !== app.human;
+      vict.remove(); shatter(c, opp, big); sfx.smash(big); bubble(l.to, pick(big ? QUIP.king : foeMoves ? fl.cap : QUIP.cap));
+      if (fl && !foeMoves && !big && R() < 0.6) foeSay('hit', 900);
       await run(g, [{transform:hit}, {transform:T(b.x, b.y, 'rotate(0deg) scale(1)')}], {duration:big ? 440 : 250, easing:'ease-out'});
       if (big && live()) await sleep(650);
     }
@@ -1044,6 +1085,7 @@ async function animateMove(l){
   if (!live()) return;
   app.hide.clear(); fx.querySelectorAll('.mover').forEach(e => e.remove()); app.animating = false;
   render();
+  if (lateFalls && lateFalls.length) { fallFx(lateFalls); return; }
   if (l.promo) { pop(l.to, '.pc'); sfx.chime(); if (!l.cap) bubble(l.to, pick(QUIP.promo)); }
   else if (l.cs) bubble(l.to, pick(QUIP.castle));
   else if (!l.cap) threatQuip();
@@ -1052,16 +1094,40 @@ function threatQuip(){
   const pub = app.pub, c = app.mode === 'local' ? '' : me();
   if (c && !pub.winner && pub.turn === c && E.kingThreatened(pub, c)) bubble(E.kingSq(pub, c), pick(QUIP.threat));
 }
+function fallFx(falls){            // la pièce tombe dans la trappe qui vient de s'ouvrir
+  if (!falls.length) return;
+  sfx.tone(760, 80, 0.7, 0.14, 'sine'); sfx.thud();
+  if (reduce) return;
+  falls.forEach(f => {
+    const p = cellPos(f.sq), g = mk('faller', pcSvg(f.piece[1], f.piece[0], 'worried', 0));
+    g.style.width = g.style.height = p.size + 'px';
+    run(g, [{transform:T(p.x, p.y, 'scale(1) rotate(0deg)'), opacity:1}, {transform:T(p.x, p.y + p.size * 0.12, 'scale(.05) rotate(340deg)'), opacity:0.2}], {duration:760, easing:'cubic-bezier(.5,0,.8,.4)'}).then(() => g.remove());
+    bubble(f.sq, pick(QUIP.fall));
+  });
+}
 function maybeAnimate(){
   const pub = app.pub, l = pub.last;
   if (pub.v === app.shownV) return;
   app.shownV = pub.v;
+  const falls = pub.fallV === pub.v ? pub.falls : [];
+  const fresh = pub.traps.filter(t => !(app.trapSeen || []).includes(t.sq + '@' + t.at));       // fissures nouvelles
+  app.trapSeen = pub.traps.map(t => t.sq + '@' + t.at);
   if (!l) return;
-  app.log.push(describe(l, true)); if (app.log.length > 600) app.log.shift();
-  if (l.k === 'move') { if (reduce) { sfx.thud(); return; } animateMove(l); }
-  else if (l.k === 'shield') { sfx.chime(); setTimeout(() => { pop(l.sq, '.badge'); bubble(l.sq, pick(QUIP.shield)); }, 0); }
-  else if (l.k === 'gel') { sfx.chime(); setTimeout(() => { pop(l.sq, '.badge'); bubble(l.sq, pick(QUIP.gel)); }, 0); }
-  else if (l.k === 'renfort') { sfx.chime(); setTimeout(() => { pop(l.sq, '.pc'); bubble(l.sq, pick(QUIP.renfort)); }, 0); }
+  app.log.push(describe(l, true));
+  falls.forEach(f => app.log.push('Trappe en ' + sqName(f.sq) + ' : ' + ART[f.piece[1]] + ' ' + (f.piece[0] === 'w' ? 'des Blancs' : 'des Noirs') + ' tombe'));
+  fresh.forEach(t => { if (!(l.k === 'trap' && l.sq === t.sq)) app.log.push('Une fissure apparaît en ' + sqName(t.sq)); });
+  while (app.log.length > 600) app.log.shift();
+  const late = l.k === 'move' ? falls.filter(f => f.sq === l.to) : [], early = falls.filter(f => !late.includes(f));
+  if (l.k === 'move') { if (reduce) { sfx.thud(); fallFx(falls); } else { animateMove(l, late); fallFx(early); } }
+  else {
+    setTimeout(() => fallFx(falls), 0);
+    if (l.k === 'shield') { sfx.chime(); setTimeout(() => { pop(l.sq, '.badge'); bubble(l.sq, pick(QUIP.shield)); }, 0); }
+    else if (l.k === 'gel') { sfx.chime(); setTimeout(() => { pop(l.sq, '.badge'); bubble(l.sq, pick(QUIP.gel)); }, 0); }
+    else if (l.k === 'renfort') { sfx.chime(); setTimeout(() => { pop(l.sq, '.pc'); bubble(l.sq, pick(QUIP.renfort)); }, 0); }
+    else if (l.k === 'swap') { sfx.slide(260); setTimeout(() => { pop(l.from, '.pc'); pop(l.to, '.pc'); bubble(l.to, pick(QUIP.swap)); }, 0); }
+    else if (l.k === 'charge') { sfx.slide(420); setTimeout(() => { const k = E.kingSq(app.pub, l.c); if (k >= 0) bubble(k, pick(QUIP.charge)); }, 0); }
+  }
+  if (fresh.length) { sfx.slide(220); setTimeout(() => fresh.forEach(t => { pop(t.sq, '.crk'); if (pub.board[t.sq] && pub.board[t.sq] !== '##') bubble(t.sq, pick(QUIP.crack)); }), l.k === 'move' ? 500 : 0); }
 }
 
 /* ---------- parties enregistrées ---------- */
@@ -1130,7 +1196,7 @@ function deckRefresh(){
 function openDeck(){
   edit.n = countOf(myDeck()); edit.rows = {};
   const box = $('deckRows'), c = caps(); box.textContent = '';
-  const COLR = {JOK:'var(--berry)', SHD:'var(--blue)', REN:'var(--leaf)', STR:'var(--orange)', GEL:'var(--ice)'};
+  const COLR = {JOK:'var(--berry)', SHD:'var(--blue)', REN:'var(--leaf)', STR:'var(--orange)', GEL:'var(--ice)', TRP:'var(--wall-d)', SWP:'#0e9a86', CHG:'var(--red)'};
   for (const k of CARDS) {
     const row = document.createElement('div'), ic = document.createElement('span'), mid = document.createElement('div'), b = document.createElement('b'), sm = document.createElement('small');
     const st = document.createElement('div'), minus = document.createElement('button'), num = document.createElement('span'), plus = document.createElement('button');
@@ -1152,13 +1218,13 @@ function openDeck(){
 /* ---------- en ligne ---------- */
 function netNote(t){ $('netNote').textContent = t; }
 function refreshMenu(){
-  const ok = net.ready && net.db && net.id && net.canWrite;
-  $('goCreate').disabled = !ok; $('goJoin').disabled = !ok;
   if (!(window.claude && window.claude.use)) {   /* sur un site web : la partie en ligne passe par Claude */
     netNote("La partie en ligne passe par Claude : elle n'est pas disponible sur ce site. Joue contre l'IA, ou à deux sur cet écran.");
     $('netRow').style.display = 'none';
     return;
   }
+  const ok = net.ready && net.db && net.id && net.canWrite;
+  $('goCreate').disabled = !ok; $('goJoin').disabled = !ok;
   if (!net.ready) netNote('Connexion au service de parties en ligne…');
   else if (!net.db || !net.id) netNote("Le jeu en ligne n'est pas disponible dans cette vue. Il faut être connecté à Claude et ouvrir la page publiée.");
   else if (!net.canWrite) netNote("Tu as un accès en lecture seule. Demande au propriétaire de la page le droit de contribuer pour jouer en ligne.");
@@ -1202,7 +1268,7 @@ async function createOnline(){
       ref = null;
     }
     if (!ref) { netNote('Impossible de créer la partie pour le moment. Réessaie.'); return; }
-    const pub = E.newPub(), pv = E.newPriv(R);
+    const pub = E.newPub(opts.traps), pv = E.newPriv(R);
     const data = wirePub(pub); data.players = {w: net.id, b: ''}; data.counts = {w: pv.hand.length, b: 5}; data.created = Date.now();
     await ref.set(data);
     await net.db.doc('data/users/' + net.id + '/eac-' + code).set(wirePriv(pv));
@@ -1238,7 +1304,7 @@ function enterRoom(code, color, pub, pv){
   app.gid++; app.mode = 'online'; app.busy = false; app.cover = false; app.endSeen = false;
   net.code = code; net.color = color; app.view = color;
   app.pub = pub; app.priv = {w:null, b:null}; app.priv[color] = pv;
-  stopFx(); app.shownV = pub.v; app.log = []; app.archived = false;
+  stopFx(); app.shownV = pub.v; app.log = []; app.archived = false; app.trapSeen = pub.traps.map(t => t.sq + '@' + t.at);
   net.gameRef = net.db.doc('games/' + code); net.privRef = net.db.doc('data/users/' + net.id + '/eac-' + code);
   net.chain = Promise.resolve();
   resetSel();
@@ -1279,10 +1345,10 @@ function commitOnline(){
 }
 
 /* ---------- boutons ---------- */
-$('optSound').checked = opts.sound; $('optQuips').checked = opts.quips; $('optAuto').checked = opts.auto;
-const saveOpts = () => { opts.sound = $('optSound').checked; opts.quips = $('optQuips').checked; opts.auto = $('optAuto').checked; try { localStorage.setItem('eac-opts', JSON.stringify(opts)); } catch(e){} if (opts.sound) { sfx.get(); sfx.chime(); } };
+$('optSound').checked = opts.sound; $('optQuips').checked = opts.quips; $('optTraps').checked = opts.traps;
+const saveOpts = () => { opts.sound = $('optSound').checked; opts.quips = $('optQuips').checked; opts.traps = $('optTraps').checked; try { localStorage.setItem('eac-opts', JSON.stringify(opts)); } catch(e){} if (opts.sound) { sfx.get(); sfx.chime(); } };
 $('optSound').addEventListener('change', saveOpts); $('optQuips').addEventListener('change', saveOpts);
-$('optAuto').addEventListener('change', () => { saveOpts(); resetSel(); render(); });
+$('optTraps').addEventListener('change', saveOpts);
 $('btnPlay').addEventListener('click', onPlay);
 $('journal').addEventListener('click', openLog);
 $('logCopy').addEventListener('click', () => {
@@ -1332,7 +1398,7 @@ function start(data){
   try { code = (data && data.mode === 'online' && data.code) || localStorage.getItem('eac-online') || ''; } catch(e){}
   if (!ok) newGame('ai', nextFoe().id);                 // première visite : le tournoi commence tout de suite
   else {
-    app.shownV = app.pub.v;
+    app.shownV = app.pub.v; app.trapSeen = app.pub.traps.map(t => t.sq + '@' + t.at);
     if (app.mode === 'ai' && !app.pub.winner) { if (app.pub.turn !== app.human) scheduleAI(); else E.ensureDrawn(app.pub, app.priv[app.human], R); }
   }
   render();
