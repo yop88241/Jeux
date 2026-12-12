@@ -6,7 +6,7 @@ declare(strict_types=1);
    Chaque objet de la pièce ouvre le dossier du même nom, s'il est là
    (avec un index.html ou un index.php). Un dossier absent laisse l'objet
    en simple décor ; un dossier inconnu apparaît dans les tiroirs.
-   L'ancien explorateur de fichiers est dans explorateur.php.
+   L'ancien explorateur de fichiers reste à l'adresse explorateur.php, sans lien depuis cette page.
    ===================================================================== */
 
 $ici = __DIR__;
@@ -17,17 +17,17 @@ foreach (scandir($ici) ?: [] as $nom) {
     if (is_dir($chemin) && (is_file($chemin . '/index.html') || is_file($chemin . '/index.php'))) $dossiers[$nom] = true;
 }
 
-/* dossier => [nom affiché, une phrase] — l'ordre est celui des tiroirs */
+/* dossier => [nom affiché, une phrase, rayon (explorer ou jouer), genre] — l'ordre est celui des tiroirs */
 $projets = [
-    'Planetarium'       => ['Planétarium', 'Le Système solaire et ses astéroïdes en 3D, et le ciel de ce soir vu de chez toi.'],
-    'TerreEnMouvement'  => ['La Terre en mouvement', 'La dérive des continents sur un globe en relief, de la naissance de la Terre à son futur lointain.'],
-    'NuageElectronique' => ['Nuage électronique', 'Découvrir l’atome par l’expérience, de Rutherford au calcul numérique.'],
-    'AtomixTycoon'      => ['Atomix Tycoon', 'Le labo des molécules : récolte des éléments et fais-les réagir dans le réacteur.'],
-    'JardinDeSyracuse'  => ['Le Jardin de Syracuse', 'La suite de Collatz en jardin : l’arbre pousse depuis 1 et des nombres géants viennent s’y greffer.'],
-    'Menagerie'         => ['Ménagerie', 'Bâtis le plus beau zoo du monde : enclos, biotopes et expéditions.'],
-    'EchecsALaCarte'    => ['Échecs à la carte', 'Les échecs joués avec des cartes : chaque carte fait bouger une pièce de ce type, et des trappes s’ouvrent sur l’échiquier. Sept adversaires à battre en tournoi.'],
-    'Cordee'            => ['Cordée', 'Deux cordées s’affrontent sur un plateau de 7 × 7 : prends le Guide adverse ou fais traverser le tien, sans jamais lâcher la corde.'],
-    'ArchipelTycoon'    => ['Archipel Tycoon', 'Fais de l’Île Mère un archipel prospère : explore la brume, récolte, construis et fonde des comptoirs. La production continue jeu fermé.'],
+    'Planetarium'       => ['Planétarium', 'Le Système solaire et ses astéroïdes en 3D, et le ciel de ce soir vu de chez toi.', 'explorer', 'Simulation à explorer librement'],
+    'TerreEnMouvement'  => ['La Terre en mouvement', 'La dérive des continents sur un globe en relief, de la naissance de la Terre à son futur lointain.', 'explorer', 'Animation à regarder et à parcourir'],
+    'NuageElectronique' => ['Nuage électronique', 'Découvrir l’atome par l’expérience, de Rutherford au calcul numérique.', 'explorer', 'Parcours en 18 chapitres'],
+    'AtomixTycoon'      => ['Atomix Tycoon', 'Le labo des molécules : récolte des éléments et fais-les réagir dans le réacteur.', 'jouer', 'Jeu de gestion au long cours'],
+    'JardinDeSyracuse'  => ['Le Jardin de Syracuse', 'La suite de Collatz en jardin : l’arbre pousse depuis 1 et des nombres géants viennent s’y greffer.', 'jouer', 'Jeu de patience au long cours'],
+    'Menagerie'         => ['Ménagerie', 'Bâtis le plus beau zoo du monde : enclos, biotopes et expéditions.', 'jouer', 'Jeu de gestion au long cours'],
+    'EchecsALaCarte'    => ['Échecs à la carte', 'Les échecs joués avec des cartes : chaque carte fait bouger une pièce de ce type, et des trappes s’ouvrent sur l’échiquier. Sept adversaires à battre en tournoi.', 'jouer', 'Jeu de réflexion, partie par partie'],
+    'Cordee'            => ['Cordée', 'Deux cordées s’affrontent sur un plateau de 7 × 7 : prends le Guide adverse ou fais traverser le tien, sans jamais lâcher la corde.', 'jouer', 'Jeu de réflexion, seul ou à deux'],
+    'ArchipelTycoon'    => ['Archipel Tycoon', 'Fais de l’Île Mère un archipel prospère : explore la brume, récolte, construis et fonde des comptoirs. La production continue jeu fermé.', 'jouer', 'Jeu de gestion au long cours'],
 ];
 
 function h(string $s): string { return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
@@ -70,13 +70,15 @@ function etiquette(string $d, int $x, int $y, int $rot, ?array $ancre = null, ?a
     return $s;
 }
 
-/* les tiroirs : les projets connus présents, puis les autres dossiers */
-$tiroirs = [];
-foreach ($projets as $d => $p) if (present($d)) $tiroirs[] = [$d, $p[0], $p[1]];
+/* les tiroirs, par rayon : les projets connus présents, puis les autres dossiers */
+$rayons = ['explorer' => ['À explorer', []], 'jouer' => ['À jouer', []], 'autres' => ['Autres dossiers', []]];
+foreach ($projets as $d => $p) if (present($d)) $rayons[$p[2]][1][] = [$d, $p[0], $p[1], $p[3]];
 $autres = array_diff(array_keys($dossiers), array_keys($projets));
 natcasesort($autres);
-foreach ($autres as $d) $tiroirs[] = [$d, $d, ''];
-$explorateur = is_file($ici . '/explorateur.php');
+foreach ($autres as $d) $rayons['autres'][1][] = [$d, $d, '', ''];
+$rayons = array_filter($rayons, fn($r) => (bool) $r[1]);
+$apropos = is_file($ici . '/a-propos.html');
+function vignette(string $d): bool { global $ici; return is_file($ici . '/' . $d . '/vignette.jpg'); }
 $maintenant = new DateTime('now', new DateTimeZone('Europe/Paris'));
 $moisFr = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 $jourCal = (int) $maintenant->format('j');
@@ -90,6 +92,17 @@ $moisCal = $moisFr[(int) $maintenant->format('n') - 1];
 <meta name="description" content="Jeux et expériences de Xav et Tonio : un planétarium, la dérive des continents, l’atome et les molécules, la suite de Collatz, un zoo, un archipel, Cordée et des échecs à la carte. Et un défi chaque jour.">
 <meta name="theme-color" content="#1c3342">
 <link rel="canonical" href="https://a-n-t-o-i-n-e.fr/jeux/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Le salon-labo">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Le salon-labo : jeux et expériences">
+<meta property="og:description" content="Un planétarium, la dérive des continents, l’atome et les molécules, la suite de Collatz, un zoo, un archipel, Cordée et des échecs à la carte. Et un défi chaque jour.">
+<meta property="og:url" content="https://a-n-t-o-i-n-e.fr/jeux/">
+<meta property="og:image" content="https://a-n-t-o-i-n-e.fr/jeux/apercu.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Un salon dessiné qui sert aussi de laboratoire : bibliothèque, télescope devant la fenêtre, globe, paillasse de chimie.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231c3342'/%3E%3Cpath d='M32 10l5 16 17 6-17 6-5 16-5-16-17-6 17-6z' fill='%23ecd08a'/%3E%3C/svg%3E">
 <script>document.documentElement.className += ' js';</script>
 <style>
@@ -196,7 +209,15 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
 
 /* ---------- les tiroirs ---------- */
 .tiroirs{max-width:74rem;margin:0 auto;padding:clamp(2.2rem,5vw,3.6rem) clamp(1.1rem,4vw,2.5rem) 0}
-.tiroirs h2{margin:0 0 1rem;font-weight:400;font-size:clamp(1.6rem,3vw,2.2rem);line-height:1.15;color:#f7ead0}
+.tiroirs h2{margin:0 0 .35rem;font-weight:400;font-size:clamp(1.6rem,3vw,2.2rem);line-height:1.15;color:#f7ead0}
+.tiroirs-intro{margin:0 0 1.4rem;max-width:44em;color:var(--papier-doux)}
+.tiroirs-intro a{color:var(--papier);text-underline-offset:3px}
+.tiroirs-intro a:focus-visible{outline:3px solid var(--laiton-clair);outline-offset:3px}
+.rayon{display:flex;align-items:center;gap:.9rem;margin:16px 4px 12px;font-weight:400;font-style:italic;font-size:1.12rem;line-height:1.2;color:var(--laiton-clair)}
+.rayon:first-child{margin-top:4px}
+.rayon::before,.rayon::after{content:"";flex:1;height:2px;background:linear-gradient(#6b4229,#3a2314)}
+.vignette{display:block;width:100%;max-width:17rem;height:auto;aspect-ratio:480/252;object-fit:cover;background:#1a100a;border:3px solid var(--laiton);border-radius:3px;box-shadow:0 0 0 1px #8a6a2c inset,0 2px 0 #3a2314}
+.genre{max-width:30ch;margin-top:-.25rem;color:var(--papier-doux);font-size:.9rem;line-height:1.35}
 .meuble{background:var(--carcasse);padding:12px;border-top:16px solid #6b4229;border-bottom:12px solid #4a2d1a;box-shadow:0 -4px 0 #8a5634,0 18px 30px rgba(4,10,18,.35)}
 .casiers{list-style:none;margin:0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr))}
 .casiers li{display:flex}
@@ -242,6 +263,18 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
 .pied a:focus-visible{outline:3px solid var(--laiton-clair);outline-offset:3px}
 
 /* ---------- téléphone : la pièce se fait glisser de côté ---------- */
+@media (max-width:560px){
+  /* tiroirs en lignes : la vignette à gauche, le texte à droite */
+  .tiroir{display:grid;grid-template-columns:minmax(5.5rem,30%) 1fr;grid-auto-rows:min-content;column-gap:.85rem;row-gap:.3rem;align-content:start;align-items:start;justify-items:start;padding:.8rem;text-align:left}
+  .tiroir .vignette{grid-column:1;grid-row:1 / span 3;max-width:none}
+  .tiroir .progres[hidden]{display:none}
+  .tiroir .porte-etiquette,.tiroir .genre,.tiroir .desc,.tiroir .progres{grid-column:2;max-width:none}
+  .tiroir:not(:has(.vignette)){grid-template-columns:1fr}
+  .tiroir:not(:has(.vignette)) > *{grid-column:1}
+  .tiroir .poignee{display:none}
+  .tiroir .porte-etiquette{font-size:1.05rem;padding:.25rem .7rem .3rem}
+  .tiroir .genre{margin-top:0}
+}
 @media (max-width:760px){
   .astuce{display:block}
   .scene{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#5e3a22 transparent}
@@ -980,13 +1013,19 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
 
 <section class="tiroirs" aria-labelledby="titre-tiroirs">
   <h2 id="titre-tiroirs">Jeux et expériences</h2>
+<?php if ($rayons): ?>
+  <p class="tiroirs-intro">Des expériences à explorer librement, des jeux pour une partie ou pour des semaines.<?php if (present('Planetarium') && present('EchecsALaCarte')): ?> Pour une première visite, ouvre le <a href="<?= h(lien('Planetarium')) ?>">Planétarium</a> ou joue une partie d’<a href="<?= h(lien('EchecsALaCarte')) ?>">Échecs à la carte</a>.<?php endif; ?></p>
+<?php endif; ?>
   <div class="meuble">
-<?php if ($tiroirs): ?>
+<?php if ($rayons): ?>
+<?php foreach ($rayons as [$titre, $liste]): ?>
+    <h3 class="rayon"><?= h($titre) ?></h3>
     <ul class="casiers">
-<?php foreach ($tiroirs as [$d, $nom, $desc]): ?>
-      <li><a class="tiroir" href="<?= h(lien($d)) ?>"><span class="porte-etiquette"><?= h($nom) ?></span><span class="poignee" aria-hidden="true"></span><?php if ($desc !== ''): ?><span class="desc"><?= h($desc) ?></span><?php endif; ?><span class="progres" data-progres="<?= h($d) ?>" hidden></span></a></li>
+<?php foreach ($liste as [$d, $nom, $desc, $genre]): ?>
+      <li><a class="tiroir" href="<?= h(lien($d)) ?>"><?php if (vignette($d)): ?><img class="vignette" src="<?= h(lien($d)) ?>vignette.jpg" alt="" width="480" height="252" loading="lazy" decoding="async"><?php endif; ?><span class="porte-etiquette"><?= h($nom) ?></span><span class="poignee" aria-hidden="true"></span><?php if ($genre !== ''): ?><span class="genre"><?= h($genre) ?></span><?php endif; ?><?php if ($desc !== ''): ?><span class="desc"><?= h($desc) ?></span><?php endif; ?><span class="progres" data-progres="<?= h($d) ?>" hidden></span></a></li>
 <?php endforeach; ?>
     </ul>
+<?php endforeach; ?>
 <?php else: ?>
     <p class="vide">Les tiroirs sont encore vides.</p>
 <?php endif; ?>
@@ -1018,9 +1057,9 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
 </main>
 
 <footer class="pied">
-  <p>Made with ❤️ by Xav, Tonio et Claude</p>
-<?php if ($explorateur): ?>
-  <p><a href="explorateur.php">Tous les fichiers</a></p>
+  <p>Fait avec ❤️ par Xav, Tonio et Claude</p>
+<?php if ($apropos): ?>
+  <p><a href="a-propos.html">À propos du salon-labo</a></p>
 <?php endif; ?>
 </footer>
 

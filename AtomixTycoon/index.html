@@ -160,7 +160,21 @@ button{touch-action:manipulation}
 .crmr{display:flex;justify-content:space-between;gap:8px;border:1px solid var(--bd);border-radius:10px;padding:6px 10px;margin:4px 0;font-size:13px}.crmr small{color:var(--mut)}
 .e .crb{position:absolute;top:1px;right:2px;font-size:8px;line-height:1;font-weight:400}
 .ver{font-size:11px;font-weight:600;color:var(--mut);margin-left:4px;letter-spacing:0;vertical-align:middle}#rdbar{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);z-index:6;display:flex;gap:6px;align-items:center;background:var(--card,#fff);border:1px solid var(--bd);border-radius:14px;padding:6px 8px;box-shadow:0 4px 14px rgba(0,0,0,.25);font-size:13px;max-width:94%;flex-wrap:wrap;justify-content:center}.icsr{display:flex;align-items:center;gap:8px;border:2px solid var(--bd);border-radius:12px;padding:8px;margin:6px 0;cursor:pointer;background:var(--bg)}.icsr.on{border-color:#2f7ef7}.icsr b{min-width:96px;text-align:left}.icsr img{width:30px;height:30px}.icsr .em{font-size:24px;line-height:30px}.odh{margin:12px 0 4px;font-size:14px}.odo{display:flex;gap:8px;align-items:center;border:1px solid var(--bd);border-radius:12px;padding:8px 10px;margin:6px 0;background:var(--bg)}.odo>i{font-style:normal;font-size:20px}.odo>div{flex:1;min-width:0}.odo small{display:block;color:var(--mut);font-size:12px}.odl{color:var(--mut);font-size:13px;margin:6px 0}.fam{display:inline-block;color:#fff;border-radius:8px;padding:1px 7px;font-size:12px;font-weight:700}.ebs{margin:0 0 10px;font-size:13px}.ebs summary{cursor:pointer;font-weight:700}.ebt{width:100%;border-collapse:collapse;margin:6px 0}.ebt td{padding:3px 4px;border-bottom:1px solid var(--bd)}
-</style></head><body>
+</style><!-- salon-labo : commun -->
+<meta name="description" content="Le labo des molécules : récolte des éléments et fais-les réagir dans le réacteur.">
+<link rel="canonical" href="https://a-n-t-o-i-n-e.fr/jeux/AtomixTycoon/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Le salon-labo">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Atomix Tycoon – le labo des molécules">
+<meta property="og:description" content="Le labo des molécules : récolte des éléments et fais-les réagir dans le réacteur.">
+<meta property="og:url" content="https://a-n-t-o-i-n-e.fr/jeux/AtomixTycoon/">
+<meta property="og:image" content="https://a-n-t-o-i-n-e.fr/jeux/AtomixTycoon/apercu.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231c3342'/%3E%3Cpath d='M32 10l5 16 17 6-17 6-5 16-5-16-17-6 17-6z' fill='%23ecd08a'/%3E%3C/svg%3E">
+</head><body>
 <header><h1>Atom<span>ix</span> <em>Tycoon</em> <small class="ver">v19f</small></h1>
 <div class="hud"><button class="pill" onclick="tab('mkt')" aria-label="Crédits, ouvrir le Comptoir"><span>💰 <b id="cash">0</b></span><small id="cps">Comptoir</small></button><div class="pill en" title="Électricité : réserve et bilan"><span>⚡ <b id="enl">0</b><small id="enc"></small></span><i><u id="enb"></u></i><small id="ens"></small></div></div>
 <button class="bt sm" onclick="tuAgain()" title="Revoir le tutoriel" aria-label="Tutoriel">?</button></header>
@@ -1652,4 +1666,5 @@ setInterval(()=>{if(RDD&&(RDD.ex||RDD.ey)){cam.x+=RDD.ex*.35;cam.y+=RDD.ey*.35;k
 v19Fix();icoLoad();
 setInterval(()=>{const a=performance.now();step();const b=performance.now()-a;PFs=PFs?PFs*.7+b*.3:b},1000);setInterval(()=>{W.cx+=Math.cos(W.wd)*W.ws*.04;W.cy+=Math.sin(W.wd)*W.ws*.04},150);
 requestAnimationFrame(frame);tuR();if(FRESH)psv();
-</script></body></html>
+</script><script src="../salon.js" data-dans="header > button.bt.sm" data-ou="avant" data-classe="bt sm" data-style="padding-left:8px;padding-right:8px" data-css="@media (max-width:425px){header h1 em{display:none}}"></script>
+</body></html>

@@ -1,0 +1,34 @@
+# Le salon-labo : réglages du serveur pour le dossier /jeux/
+#
+# Si le site répond « 500 Internal Server Error » après la mise en ligne de ce fichier,
+# c'est que l'hébergeur refuse une de ces directives : retirer ce fichier remet tout comme avant.
+
+# ---- 1. Cache -------------------------------------------------------------
+# Les pages et les scripts sont revérifiés à chaque visite (une mise à jour se voit tout de suite) ;
+# les images et les polices, qui ne changent presque jamais, sont gardées une semaine.
+<IfModule mod_headers.c>
+  Header always unset Cache-Control
+  Header always unset Pragma
+  Header always unset Expires
+  Header unset Pragma
+  Header unset Expires
+  Header set Cache-Control "no-cache"
+  <FilesMatch "\.(webp|jpe?g|png|gif|svg|ico|woff2?)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+</IfModule>
+# de quoi revérifier sans tout retélécharger (réponse « 304 Not Modified »)
+FileETag MTime Size
+
+# ---- 2. Données compressées ------------------------------------------------
+<IfModule mod_deflate.c>
+  <IfModule mod_filter.c>
+    AddOutputFilterByType DEFLATE application/json application/xml image/svg+xml
+  </IfModule>
+</IfModule>
+
+# ---- 3. Page « introuvable » ------------------------------------------------
+ErrorDocument 404 /jeux/introuvable.html
+
+# ---- 4. Fichiers de travail, sans intérêt pour un visiteur ------------------
+RedirectMatch 404 "(?i)/(README\.md|desktop\.ini|LISEZ-MOI\.txt)$"
