@@ -1,4 +1,4 @@
-/* Le salon-labo : bouton « Retour au salon », commun à toutes les applis du site.
+/* Les Récréations : bouton de retour à l'accueil (le salon), commun à toutes les applis du site.
    Chaque appli le charge en fin de page :
      <script src="../salon.js" data-dans="header" data-ou="debut" data-classe="bt sm" data-style="margin-right:8px"></script>
    dans   : sélecteur CSS de l'élément de l'appli qui sert de repère (son en-tête, un bouton voisin…)
@@ -6,7 +6,7 @@
    classe : classes de l'appli à donner au bouton, pour qu'il prenne son style ; sans elles, un petit rond discret
    style  : réglages CSS en plus pour ce bouton
    css    : règles CSS en plus pour la page (par exemple pour faire de la place sur un petit écran)
-   menu   : sélecteur d'un menu de l'appli où ajouter aussi une ligne « Retour au salon-labo » ; menu-classe : ses classes
+   menu   : sélecteur d'un menu de l'appli où ajouter aussi une ligne « Accueil des Récréations » ; menu-classe : ses classes
    Repère introuvable : le bouton se pose en bas à gauche de l'écran. Dans un cadre ou hors d'un site web : pas de bouton. */
 (function () {
   'use strict';
@@ -24,7 +24,7 @@
     + '@media print{.vers-salon{display:none}}' + (d.css || '');
   var st = document.createElement('style'); st.textContent = css;
   var a = document.createElement('a');
-  a.href = '../'; a.title = 'Retour au salon-labo'; a.setAttribute('aria-label', 'Retour au salon-labo');
+  a.href = '../'; a.title = 'Retour à l’accueil des Récréations'; a.setAttribute('aria-label', 'Retour à l’accueil des Récréations');
   a.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.5 10 3.5l7 6"/><path d="M5 8.5V16.5h10V8.5"/><path d="M8.5 16.5v-4.5h3v4.5"/></svg>';
   function pose() {
     if (!st.isConnected) document.head.appendChild(st);
@@ -42,7 +42,7 @@
     var m = null; try { m = document.querySelector(d.menu); } catch (e) { m = null; }
     if (m) {
       var p = document.createElement('p'); p.style.cssText = 'margin-top:18px';
-      var l = document.createElement('a'); l.href = '../'; l.textContent = 'Retour au salon-labo';
+      var l = document.createElement('a'); l.href = '../'; l.textContent = 'Accueil des Récréations';
       l.className = 'vers-salon-texte' + (d.menuClasse ? ' ' + d.menuClasse : ''); l.style.cssText = 'display:inline-block;text-decoration:none;color:inherit';
       p.appendChild(l); m.appendChild(p);
     }

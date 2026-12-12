@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /* =====================================================================
-   Le salon-labo : page d'accueil du dossier des jeux.
+   Les Récréations : page d'accueil du dossier des jeux (un salon qui sert aussi de laboratoire).
    Chaque objet de la pièce ouvre le dossier du même nom, s'il est là
    (avec un index.html ou un index.php). Un dossier absent laisse l'objet
    en simple décor ; un dossier inconnu apparaît dans les tiroirs.
@@ -88,14 +88,14 @@ $moisCal = $moisFr[(int) $maintenant->format('n') - 1];
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Le salon-labo : jeux et expériences</title>
+<title>Les Récréations : jeux et expériences</title>
 <meta name="description" content="Jeux et expériences de Xav et Tonio : un planétarium, la dérive des continents, l’atome et les molécules, la suite de Collatz, un zoo, un archipel, Cordée et des échecs à la carte. Et un défi chaque jour.">
 <meta name="theme-color" content="#1c3342">
 <link rel="canonical" href="https://a-n-t-o-i-n-e.fr/jeux/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Le salon-labo">
+<meta property="og:site_name" content="Les Récréations">
 <meta property="og:locale" content="fr_FR">
-<meta property="og:title" content="Le salon-labo : jeux et expériences">
+<meta property="og:title" content="Les Récréations : jeux et expériences">
 <meta property="og:description" content="Un planétarium, la dérive des continents, l’atome et les molécules, la suite de Collatz, un zoo, un archipel, Cordée et des échecs à la carte. Et un défi chaque jour.">
 <meta property="og:url" content="https://a-n-t-o-i-n-e.fr/jeux/">
 <meta property="og:image" content="https://a-n-t-o-i-n-e.fr/jeux/apercu.jpg">
@@ -293,7 +293,7 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
 </head>
 <body>
 <header class="entete">
-  <h1>Bienvenue au <span class="insecable">salon-labo</span></h1>
+  <h1>Bienvenue aux <span class="insecable">Récréations</span></h1>
   <p>Ici, on joue avec les étoiles, les continents, les atomes, les nombres, les animaux, les îles et les échiquiers. Choisis un objet du salon pour l’ouvrir.</p>
   <p class="astuce">Fais glisser le salon pour en faire le tour.</p>
 </header>
@@ -1059,7 +1059,7 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
 <footer class="pied">
   <p>Fait avec ❤️ par Xav, Tonio et Claude</p>
 <?php if ($apropos): ?>
-  <p><a href="a-propos.html">À propos du salon-labo</a></p>
+  <p><a href="a-propos.html">À propos des Récréations</a></p>
 <?php endif; ?>
 </footer>
 

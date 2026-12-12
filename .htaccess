@@ -1,4 +1,4 @@
-# Le salon-labo : réglages du serveur pour le dossier /jeux/
+# Les Récréations : réglages du serveur pour le dossier /jeux/
 #
 # Si le site répond « 500 Internal Server Error » après la mise en ligne de ce fichier,
 # c'est que l'hébergeur refuse une de ces directives : retirer ce fichier remet tout comme avant.
@@ -20,10 +20,12 @@
 # de quoi revérifier sans tout retélécharger (réponse « 304 Not Modified »)
 FileETag MTime Size
 
-# ---- 2. Données compressées ------------------------------------------------
+# ---- 2. Compression ---------------------------------------------------------
+# La liste doit être complète : elle remplace celle du serveur pour ce dossier
+# (sans text/html ni application/javascript, les pages ne sont plus compressées).
 <IfModule mod_deflate.c>
   <IfModule mod_filter.c>
-    AddOutputFilterByType DEFLATE application/json application/xml image/svg+xml
+    AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml text/javascript application/javascript application/x-javascript application/json application/xml application/xhtml+xml image/svg+xml
   </IfModule>
 </IfModule>
 
