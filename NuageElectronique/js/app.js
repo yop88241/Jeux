@@ -823,6 +823,15 @@
       if (!insOuvert(S.instrument)) montreInstrument('atome'); else rendInstruments();
       touche();
     }
+    /* adresse venue d'une autre page du site : #Z=26 ouvre le fer en mode libre (ta partie n'est pas touchée) */
+    function suisAdresse() {
+      var m = /^#Z=(\d{1,2})$/.exec(location.hash); if (!m) return;
+      var Z = +m[1]; if (!(Z >= 1 && Z <= P.ZMAX)) return;
+      change('libre'); choisit(Z, true); montreInstrument('atome');
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* adresse laissée telle quelle */ }
+    }
+    window.addEventListener('hashchange', suisAdresse);
+    setTimeout(suisAdresse, 0);
     Array.prototype.forEach.call(document.querySelectorAll('[data-vitesse]'), function (b) {
       b.addEventListener('click', function () { S.vitesse = +b.dataset.vitesse; rendReglages(); sauve(); });
     });

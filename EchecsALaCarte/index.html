@@ -256,6 +256,12 @@ claude-header.top{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding
     <h3>À deux sur cet écran</h3>
     <p class="note">Entre chaque tour, un écran cache la main : passez-vous l'appareil.</p>
     <p><button class="sbtn pri" id="goLocal" type="button">Jouer à deux</button></p>
+    <h3>Avec un ami, par lien</h3>
+    <p class="note">Joue ton coup, puis envoie le lien par message. Ton ami joue le sien et te renvoie un lien. Pas besoin d'être là en même temps.</p>
+    <p><button class="sbtn pri" id="goLien" type="button">Commencer une partie par lien</button></p>
+    <h3>Partie du jour</h3>
+    <p class="note" id="defiNote">Même donne pour tout le monde aujourd'hui, contre le même adversaire.</p>
+    <p><button class="sbtn pri" id="goDefi" type="button">Jouer la partie du jour</button></p>
     <h3>Options</h3>
     <div class="row">
       <label class="opt" for="optTraps"><input type="checkbox" id="optTraps" checked> Trappes</label>
@@ -390,8 +396,19 @@ claude-header.top{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding
     <div class="row" style="justify-content:center;margin-top:12px">
       <button class="sbtn pri" id="endNext" type="button" hidden>Adversaire suivant</button>
       <button class="sbtn pri" id="endAgain" type="button">Rejouer</button>
+      <button class="sbtn" id="endShare" type="button" hidden>Copier mon résultat</button>
       <button class="sbtn" id="endSee" type="button">Voir l'échiquier</button>
     </div>
+  </div>
+</div>
+
+<div class="veil" id="vLien" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="lienT">
+    <button class="close" type="button" data-close>Fermer</button>
+    <h2 id="lienT">Envoie ce lien à ton ami</h2>
+    <p class="note" id="lienP">Il ouvre le lien, joue son coup et t'en renvoie un.</p>
+    <p><input id="lienUrl" type="text" readonly aria-label="Lien de la partie" style="width:100%;font:600 14px/1.3 var(--body);padding:8px 10px;border:2.5px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink)"></p>
+    <div class="row"><button class="sbtn pri" id="lienCopy" type="button">Copier le lien</button><button class="sbtn" id="lienShare" type="button" hidden>Partager…</button></div>
   </div>
 </div>
 
@@ -420,7 +437,16 @@ claude-header.top{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding
 <script>
 (function(){
 'use strict';
-const E = window.EAC, R = Math.random;
+const E = window.EAC; let RNG = Math.random; const R = () => RNG();
+/* ---------- version du site : partie du jour et partie par lien ---------- */
+const cleJour = () => { const d = new Date(), p = n => (n < 10 ? '0' : '') + n; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+const MOIS_FR = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const dateLongue = c => { const [y, m, d] = c.split('-').map(Number); return d + (d === 1 ? 'er' : '') + ' ' + MOIS_FR[m - 1] + ' ' + y; };
+function fnv(t){ let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
+function mulberry(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+async function copie(t){ try { await navigator.clipboard.writeText(t); return true; } catch(e){ return false; } }
+function defiLu(){ try { const d = JSON.parse(localStorage.getItem('eac-defi') || 'null'); return d && d.cle === cleJour() ? d : null; } catch(e){ return null; } }
+const resTxt = r => r === 'w' ? 'gagnée' : r === 'l' ? 'perdue' : 'nulle';
 const $ = id => document.getElementById(id);
 const NAME = {P:'Pion',N:'Cavalier',B:'Fou',R:'Tour',Q:'Dame',K:'Roi',JOK:'Joker',SHD:'Bouclier',REN:'Renfort',STR:'Stratège',GEL:'Gel',TRP:'Trappe',SWP:'Échange',CHG:'Charge'};
 const IX = {P:'P',N:'C',B:'F',R:'T',Q:'D',K:'R',JOK:'J',SHD:'B',REN:'+',STR:'S',GEL:'G',TRP:'O',SWP:'E',CHG:'»'};
@@ -560,7 +586,7 @@ function saveProf(){
 
 /* ---------- sauvegarde ---------- */
 function snapshot(){
-  const s = {mode:app.mode, level:app.level, human:app.human, foe:app.foe, view:app.view, cover:app.cover, code:net.code, log:app.log.slice(), gameId:app.gameId, archived:app.archived};
+  const s = {mode:app.mode, level:app.level, human:app.human, foe:app.foe, view:app.view, cover:app.cover, code:net.code, log:app.log.slice(), gameId:app.gameId, archived:app.archived, defi:app.defi || '', lienColor:app.lienColor || ''};
   if (app.mode !== 'online') { s.pub = wirePub(app.pub); s.priv = {w:wirePriv(app.priv.w), b:wirePriv(app.priv.b)}; }
   return s;
 }
@@ -573,9 +599,12 @@ function restore(s){
   if (s.mode === 'online') return false;
   app.foe = s.mode === 'ai' && foeById(s.foe) ? s.foe : '';
   const pub = cleanPub(s.pub), w = cleanPriv(s.priv && s.priv.w), b = cleanPriv(s.priv && s.priv.b);
-  if (!pub || !w || !b || (s.mode !== 'ai' && s.mode !== 'local')) return false;
-  app.mode = s.mode; app.pub = pub; app.priv = {w, b};
-  app.view = s.mode === 'ai' ? app.human : (s.view === 'b' ? 'b' : 'w');
+  if (!pub || !w || !b || (s.mode !== 'ai' && s.mode !== 'local' && s.mode !== 'lien')) return false;
+  const lc = s.mode === 'lien' && (s.lienColor === 'w' || s.lienColor === 'b') ? s.lienColor : '';
+  if (s.mode === 'lien' && !lc) return false;
+  app.mode = s.mode; app.pub = pub; app.priv = {w, b}; app.lienColor = lc;
+  app.defi = s.mode === 'ai' && typeof s.defi === 'string' && /^\d{4}-\d\d-\d\d$/.test(s.defi) ? s.defi : '';
+  app.view = s.mode === 'ai' ? app.human : s.mode === 'lien' ? lc : (s.view === 'b' ? 'b' : 'w');
   app.cover = s.mode === 'local' && !!s.cover && !pub.winner;
   app.log = Array.isArray(s.log) ? s.log.filter(x => typeof x === 'string').slice(-600) : [];
   app.gameId = typeof s.gameId === 'string' && /^[a-z0-9]{1,24}$/.test(s.gameId) ? s.gameId : newId();
@@ -584,22 +613,23 @@ function restore(s){
 }
 
 /* ---------- déroulement ---------- */
-const me = () => app.mode === 'ai' ? app.human : app.mode === 'online' ? net.color : app.pub.turn;
+const me = () => app.mode === 'ai' ? app.human : app.mode === 'online' ? net.color : app.mode === 'lien' ? app.lienColor : app.pub.turn;
 const canAct = () => !app.pub.winner && app.pub.turn === me() && !app.cover && !app.busy && !app.animating;
 const myPriv = () => app.priv[app.view];
 const newId = () => 'g' + Date.now().toString(36) + Math.floor(R() * 46656).toString(36);
 function resetSel(){ app.sel = {cards:[], from:-1, ren:'', ord:''}; app.armed = false; }
 function say(msg){ app.flash = msg; clearTimeout(app.flashT); app.flashT = setTimeout(() => { app.flash = ''; render(); }, 3200); render(); }
 
-function newGame(mode, foeId){
+function newGame(mode, foeId, extra){
   leaveOnline();
   const foe = mode === 'ai' ? foeById(foeId) : null;
   app.gid++; app.mode = mode; app.busy = false; app.endSeen = false; app.foe = foe ? foe.id : '';
+  app.defi = mode === 'ai' && extra && extra.defi || ''; app.lienColor = mode === 'lien' ? 'w' : '';
   if (foe) app.level = foe.level;
-  app.pub = E.newPub(opts.traps); app.priv = {w:E.newPriv(R), b:E.newPriv(R)};
+  app.pub = E.newPub(app.defi ? true : opts.traps); app.priv = {w:E.newPriv(R), b:E.newPriv(R)};
   app.trapSeen = [];
   if (mode === 'ai') {                                   // ton deck contre celui de l'adversaire
-    app.priv[app.human] = E.newPriv(R, null, myDeck());
+    app.priv[app.human] = E.newPriv(R, null, app.defi ? null : myDeck());
     app.priv[E.other(app.human)] = E.newPriv(R, null, foe && foe.deck ? listOf(foe.deck) : null);
   }
   stopFx(); app.shownV = 0; app.log = []; app.gameId = newId(); app.archived = false;
@@ -607,8 +637,16 @@ function newGame(mode, foeId){
   app.view = mode === 'ai' ? app.human : 'w';
   app.cover = mode === 'local';
   if (mode === 'ai') { if (app.human === 'w') E.ensureDrawn(app.pub, app.priv.w, R); else scheduleAI(); }
+  else if (mode === 'lien') { lienNote(app.gameId, 'w'); E.ensureDrawn(app.pub, app.priv.w, R); }
   save(); render();
   foeSay('start', 700);
+}
+
+function newDefi(){                                        // même tirage pour tout le monde : il ne dépend que de la date
+  const cle = cleJour(), seed = fnv('eac-defi|' + cle), foe = FOES[seed % FOES.length];
+  app.human = 'w';
+  RNG = mulberry(seed);
+  try { newGame('ai', foe.id, {defi: cle}); } finally { RNG = Math.random; }
 }
 
 function doAct(a){
@@ -624,6 +662,7 @@ function after(res){
     if (app.mode === 'ai') { if (app.pub.turn !== app.human) scheduleAI(); else E.ensureDrawn(app.pub, app.priv[app.human], R); }
     else if (app.mode === 'local') app.cover = true;
     if (app.mode !== 'online') save();
+    if (app.mode === 'lien') setTimeout(lienEnvoi, 700);
   }
   render();
 }
@@ -869,6 +908,7 @@ function renderHint(){
   if (app.mode === 'online' && net.failed) { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip on'; b.textContent = 'Coup non envoyé. Réessayer'; b.addEventListener('click', commitOnline); el.appendChild(b); return; }
   if (!canAct()) {
     if (app.mode === 'ai') add(app.pub.turn !== app.human ? (foeById(app.foe) ? foeById(app.foe).short : "L'IA") + ' réfléchit…' : '');
+    else if (app.mode === 'lien' && app.pub.turn !== app.lienColor) { add('Au tour de ton ami.'); const b = document.createElement('button'); b.type = 'button'; b.className = 'chip on'; b.textContent = 'Envoyer le lien'; b.addEventListener('click', lienEnvoi); el.appendChild(b); }
     else if (app.mode === 'online' && app.pub.turn !== net.color) add(!net.players.b ? 'En attente de ton ami. Code de la partie : ' + net.code : "Au tour de ton adversaire…");
     if (app.mode === 'online' && net.stale) add('connexion lente', 'warn');
     return;
@@ -925,8 +965,9 @@ function renderHint(){
 function render(){
   const pub = app.pub, opp = E.other(app.view), pv = myPriv();
   let name;
-  if (app.mode === 'ai') name = foeById(app.foe) ? foeById(app.foe).name : 'IA · ' + LVL[app.level];
+  if (app.mode === 'ai') name = (app.defi ? 'Partie du jour · ' : '') + (foeById(app.foe) ? foeById(app.foe).name : 'IA · ' + LVL[app.level]);
   else if (app.mode === 'online') name = (net.players[opp] ? 'Adversaire' : 'En attente') + ' · code ' + net.code;
+  else if (app.mode === 'lien') name = 'Ton ami · ' + COL[opp];
   else name = COL[opp];
   $('oppName').textContent = name;
   const nb = app.mode === 'online' ? net.counts[opp] : (app.priv[opp] ? app.priv[opp].hand.length : 0);
@@ -960,8 +1001,12 @@ function render(){
     else { t = 'Défaite'; p = 'Ton roi a été capturé.'; }
     $('endT').textContent = t; $('endP').textContent = p;
     $('endR').hidden = !reward; $('endR').textContent = reward ? 'Tu gagnes ' + reward + '. À ajouter dans « Mon deck ».' : '';
-    $('endS').textContent = app.mode === 'ai' ? 'Contre l\'IA : ' + prof.wins + ' victoire' + (prof.wins > 1 ? 's' : '') + ', ' + prof.losses + ' défaite' + (prof.losses > 1 ? 's' : '') + (prof.streak > 1 ? ', série en cours de ' + prof.streak : '') + '.' : '';
-    const i = foe ? FOES.indexOf(foe) : -1, nxt = i >= 0 && i < FOES.length - 1 && pub.winner === app.human ? FOES[i + 1] : null;
+    $('endS').textContent = app.defi ? 'Partie du jour du ' + dateLongue(app.defi) + ' : même donne pour tout le monde.' : app.mode === 'ai' ? 'Contre l\'IA : ' + prof.wins + ' victoire' + (prof.wins > 1 ? 's' : '') + ', ' + prof.losses + ' défaite' + (prof.losses > 1 ? 's' : '') + (prof.streak > 1 ? ', série en cours de ' + prof.streak : '') + '.' : '';
+    const i = foe && !app.defi ? FOES.indexOf(foe) : -1, nxt = i >= 0 && i < FOES.length - 1 && pub.winner === app.human ? FOES[i + 1] : null;
+    const dj = app.defi ? defiLu() : null;
+    $('endShare').hidden = !(dj || app.mode === 'lien');
+    $('endShare').textContent = app.mode === 'lien' ? 'Envoyer la fin à ton ami' : 'Copier mon résultat';
+    if (dj) $('endS').textContent += ' Ton premier essai : ' + resTxt(dj.res) + ' en ' + dj.tours + ' tours.';
     $('endNext').hidden = !nxt; $('endNext').dataset.foe = nxt ? nxt.id : '';
     $('endAgain').className = nxt ? 'sbtn' : 'sbtn pri';
     $('vEnd').hidden = false;
@@ -1136,7 +1181,11 @@ function archiveGame(){
   if (app.archived) return '';
   app.archived = true;
   let reward = '';
-  if (app.mode === 'ai') {                                // statistiques et récompenses du tournoi
+  if (app.defi && !defiLu()) {                            // partie du jour : seul le premier résultat compte
+    const w = app.pub.winner;
+    try { localStorage.setItem('eac-defi', JSON.stringify({cle: app.defi, res: w === 'draw' ? 'd' : w === app.human ? 'w' : 'l', tours: app.pub.n, foe: app.foe})); } catch(e){}
+  }
+  if (app.mode === 'ai' && !app.defi) {                   // statistiques et récompenses du tournoi
     const w = app.pub.winner, f = foeById(app.foe);
     if (w === 'draw') { prof.draws++; prof.streak = 0; }
     else if (w === app.human) {
@@ -1181,6 +1230,8 @@ function renderMenu(){
     btn.addEventListener('click', () => { app.human = picked('col') === 'b' ? 'b' : 'w'; $('vMenu').hidden = true; forgetCode(); newGame('ai', f.id); });
     mid.appendChild(b); mid.appendChild(sm); row.appendChild(n); row.appendChild(mid); row.appendChild(btn); box.appendChild(row);
   });
+  const dj = defiLu();
+  $('defiNote').textContent = 'Même donne pour tout le monde aujourd\'hui, contre le même adversaire, avec le deck classique.' + (dj ? ' Déjà jouée : ' + resTxt(dj.res) + ' en ' + dj.tours + ' tours.' : ' Seul le premier résultat compte.');
   const d = myDeck();
   $('deckLine').textContent = d.length + ' cartes, ' + deckCost(d) + ' points sur ' + budget() + (d === E.DECK ? ' (classique)' : '');
 }
@@ -1377,6 +1428,8 @@ document.querySelectorAll('.veil').forEach(v => v.addEventListener('click', e =>
 const picked = name => { const x = document.querySelector('input[name="' + name + '"]:checked'); return x ? x.value : ''; };
 $('goAI').addEventListener('click', () => { app.level = picked('lvl') || 'normal'; app.human = picked('col') === 'b' ? 'b' : 'w'; $('vMenu').hidden = true; forgetCode(); newGame('ai'); });
 $('goLocal').addEventListener('click', () => { $('vMenu').hidden = true; forgetCode(); newGame('local'); });
+$('goLien').addEventListener('click', () => { $('vMenu').hidden = true; forgetCode(); newGame('lien'); });
+$('goDefi').addEventListener('click', () => { $('vMenu').hidden = true; forgetCode(); newDefi(); });
 $('goCreate').addEventListener('click', createOnline);
 $('goJoin').addEventListener('click', () => joinOnline($('codeIn').value));
 $('coverGo').addEventListener('click', () => {
@@ -1386,9 +1439,76 @@ $('coverGo').addEventListener('click', () => {
 });
 $('endAgain').addEventListener('click', () => {
   $('vEnd').hidden = true;
-  if (app.mode === 'online') openMenu(); else newGame(app.mode, app.foe);
+  if (app.mode === 'online') openMenu(); else if (app.defi) newDefi(); else newGame(app.mode, app.foe);
+});
+$('endShare').addEventListener('click', async () => {
+  if (app.mode === 'lien') { $('vEnd').hidden = true; lienEnvoi(); return; }
+  const dj = defiLu(); if (!dj) return;
+  const t = 'Échecs à la carte, partie du ' + dateLongue(dj.cle) + ' : ' + resTxt(dj.res) + ' en ' + dj.tours + ' tours. ' + new URL('../#defi', location.href).href;
+  $('endShare').textContent = await copie(t) ? 'Résultat copié' : 'Copie refusée par le navigateur';
 });
 $('endSee').addEventListener('click', () => { $('vEnd').hidden = true; });
+
+/* ---------- partie par lien : toute la partie voyage dans l'adresse (compressée), sans serveur ---------- */
+const LIENS = 'eac-liens';
+function lienNote(id, c){ try { const m = JSON.parse(localStorage.getItem(LIENS) || '{}') || {}; m[id] = c; const k = Object.keys(m); while (k.length > 40) delete m[k.shift()]; localStorage.setItem(LIENS, JSON.stringify(m)); } catch(e){} }
+function lienCouleur(id){ try { const m = JSON.parse(localStorage.getItem(LIENS) || '{}') || {}; return m[id] === 'w' || m[id] === 'b' ? m[id] : ''; } catch(e){ return ''; } }
+const b64u = {
+  enc(u){ let t = ''; for (let i = 0; i < u.length; i++) t += String.fromCharCode(u[i]); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
+  dec(t){ const x = atob(t.replace(/-/g, '+').replace(/_/g, '/')); const u = new Uint8Array(x.length); for (let i = 0; i < x.length; i++) u[i] = x.charCodeAt(i); return u; }
+};
+async function flux(u, Kind){ const cs = new Kind('deflate-raw'), w = cs.writable.getWriter(); w.write(u); w.close(); return new Uint8Array(await new Response(cs.readable).arrayBuffer()); }
+async function lienCode(){
+  const j = new TextEncoder().encode(JSON.stringify({v:1, id:app.gameId, pub:wirePub(app.pub), priv:{w:wirePriv(app.priv.w), b:wirePriv(app.priv.b)}, log:app.log.slice(-600)}));
+  if (window.CompressionStream) { try { return 'z' + b64u.enc(await flux(j, CompressionStream)); } catch(e){} }
+  return 'j' + b64u.enc(j);
+}
+async function lienLire(code){
+  const u = b64u.dec(code.slice(1));
+  return JSON.parse(new TextDecoder().decode(code[0] === 'z' ? await flux(u, DecompressionStream) : u));
+}
+async function lienEnvoi(){
+  if (app.mode !== 'lien') return;
+  if (app.animating) { setTimeout(lienEnvoi, 150); return; }
+  $('lienUrl').value = location.href.split('#')[0] + '#p=' + await lienCode();
+  $('lienT').textContent = app.pub.winner ? 'Envoie la fin de la partie à ton ami' : 'Envoie ce lien à ton ami';
+  $('lienP').textContent = app.pub.winner ? 'Il verra le dernier coup et le résultat.' : 'Il ouvre le lien, joue son coup et t\'en renvoie un. Pas besoin d\'être là en même temps.';
+  $('lienShare').hidden = !navigator.share;
+  $('lienCopy').textContent = 'Copier le lien';
+  $('vLien').hidden = false;
+}
+$('lienCopy').addEventListener('click', async () => {
+  const ok = await copie($('lienUrl').value);
+  if (!ok) $('lienUrl').select();
+  $('lienCopy').textContent = ok ? 'Lien copié' : 'Copie refusée : copie le lien à la main';
+});
+$('lienShare').addEventListener('click', () => { try { navigator.share({title:'Échecs à la carte', text:'À toi de jouer !', url:$('lienUrl').value}).catch(() => {}); } catch(e){} });
+async function lienOuvrir(code){
+  $('vLien').hidden = true; $('vEnd').hidden = true;                    // une feuille restée ouverte montrerait un ancien lien
+  let d = null;
+  try { d = await lienLire(code); } catch(e){}
+  const pub = d && cleanPub(d.pub), w = d && d.priv && cleanPriv(d.priv.w), b = d && d.priv && cleanPriv(d.priv.b);
+  const id = d && typeof d.id === 'string' && /^[a-z0-9]{1,24}$/.test(d.id) ? d.id : '';
+  if (!pub || !w || !b || !id) { say('Ce lien est illisible : il a peut-être été coupé en le copiant.'); return; }
+  if (app.mode === 'lien' && app.gameId === id && app.pub.n >= pub.n) { say(app.pub.n > pub.n ? 'Ce lien est plus ancien que ta partie : rien n\'a changé.' : 'Tu as déjà ce coup.'); return; }
+  leaveOnline(); forgetCode();
+  let c = lienCouleur(id);
+  if (!c) { c = pub.winner ? 'w' : pub.turn; lienNote(id, c); }        // première ouverture : tu joues le camp dont c'est le tour
+  app.gid++; app.mode = 'lien'; app.lienColor = c; app.defi = ''; app.foe = ''; app.busy = false; app.endSeen = false;
+  app.pub = pub; app.priv = {w, b}; app.gameId = id; app.archived = false; app.cover = false; app.view = c;
+  app.log = Array.isArray(d.log) ? d.log.filter(x => typeof x === 'string').slice(-600) : [];
+  stopFx(); resetSel(); app.shownV = pub.v; app.trapSeen = pub.traps.map(t => t.sq + '@' + t.at);
+  if (!pub.winner && pub.turn === c) E.ensureDrawn(pub, app.priv[c], R);
+  save(); render();
+  if (!pub.winner && pub.turn !== c) lienEnvoi();                         // c'est encore à ton ami : voici le lien à lui renvoyer
+}
+function suivreAdresse(){
+  const h = location.hash;
+  const net0 = () => { try { history.replaceState(null, '', location.pathname + location.search); } catch(e){} };
+  if (h.startsWith('#p=')) { const c = h.slice(3); net0(); lienOuvrir(c); }
+  else if (h === '#defi') { net0(); if (!(app.mode === 'ai' && app.defi === cleJour() && !app.pub.winner)) newDefi(); }
+}
+window.addEventListener('hashchange', suivreAdresse);
 
 /* ---------- démarrage ---------- */
 function start(data){
@@ -1403,6 +1523,7 @@ function start(data){
   }
   render();
   initNet().then(() => { if (code && net.db && net.id) joinOnline(code, true); });
+  suivreAdresse();
 }
 const hot = window.claude && window.claude.hot;
 try { if (hot && hot.snapshot) hot.snapshot(snapshot); } catch(e){}

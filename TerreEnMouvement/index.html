@@ -182,10 +182,11 @@ details li{margin:4px 0}
   <dl><dt>Niveau marin</dt><dd id="sea">0 m</dd><dt>Température moyenne</dt><dd id="temp">—</dd><dt>Glace</dt><dd id="ice">—</dd><dt>Bloc le plus rapide</dt><dd id="vel">—</dd></dl>
   <p class="note">Vitesse mesurée par rapport au mouvement moyen des continents.</p><p class="note" id="seanote" hidden>Rivages de cette époque : cartes de Golonka (terres émergées reconstituées).</p>
   <h3>Sites géologiques visibles aujourd'hui</h3>
-  <label class="sw"><input id="sitesT" type="checkbox" checked> Afficher les 100 sites sur le globe</label>
+  <label class="sw"><input id="sitesT" type="checkbox" checked> <span id="sitesN">Afficher les 108 sites sur le globe</span></label>
   <select id="sitesel" aria-label="Choisir un site"><option value="">Choisir un site (du plus ancien au plus récent)…</option></select>
   <div class="chips" id="stypes"></div>
-  <p class="note">Un site apparaît sur le globe à partir de l'époque où sa roche ou sa structure s'est formée, puis suit sa plaque.</p>
+  <p class="note">Un site apparaît sur le globe à partir de l'époque où sa roche ou sa structure s'est formée, puis suit sa plaque. Les fossiles de Mesosaurus, Glossopteris, Lystrosaurus et Cynognathus montrent les continents du Gondwana se rejoindre quand on remonte le temps.</p>
+  <p class="note" id="versPla" hidden><a href="../Planetarium/#espace-bearth">Voir la Terre dans le Système solaire, avec le Planétarium</a></p>
   <h3>Futur</h3>
   <div class="segb" id="scen" role="group" aria-label="Scénario du futur"><button aria-pressed="true">Pangée Proxima</button><button aria-pressed="false">Novopangée</button><button aria-pressed="false">Aurica</button><button aria-pressed="false">Amasia</button></div>
   <h3>Affichage</h3>
@@ -213,6 +214,7 @@ details li{margin:4px 0}
     <li>Socle sous les calottes de l'Antarctique et du Groenland : estimé (ETOPO5 donne la surface de la glace). Les plates-formes de glace flottantes (Ross, Ronne-Filchner) sont figurées comme de la glace posée.</li>
     <li>Température : courbe schématique bornée par Judd et coll. (2024), 11 à 36 °C sur 485 Ma ; le climat affiché (déserts, forêts, toundra) en est déduit par latitude, altitude et distance à la mer.</li>
     <li><strong>Sites géologiques</strong> : âges arrondis et explications rédigés de mémoire, sans vérification site par site ; les liens ouvrent une recherche d'images sur Wikimedia Commons et l'article Wikipédia pour contrôler.</li>
+    <li><strong>Fossiles de la dérive</strong> (Mesosaurus, Glossopteris, Lystrosaurus, Cynognathus) : coordonnées et âges tirés des articles cités dans les sources ; un point par formation ou par localité, pas chaque gisement.</li>
     <li><strong>Futur</strong> : quatre scénarios publiés, placés à la main à +250 Ma ; tous spéculatifs.</li>
     <li>Juste autour d'aujourd'hui (±2,5 Ma), les fonds marins passent en fondu vers le relief réel.</li>
     <li><strong>Rendu</strong> : l'épaisseur de l'atmosphère est exagérée pour rester visible ; les nuages (option) sont décoratifs et ne suivent pas le climat de l'époque ; le grain des chaînes anciennes, des collines abyssales et des côtes vues de près est un bruit calculé, pas un relief mesuré.</li>
@@ -227,6 +229,9 @@ details li{margin:4px 0}
     <li><a href="https://doi.org/10.1126/science.adk3705">Judd et coll. 2024, 485 Ma de température (Science)</a></li>
     <li><a href="https://www.geosociety.org/GSA/News/pr/2024/24-02.aspx">Duarte et coll. 2024, subduction de Gibraltar</a></li>
     <li><a href="https://en.wikipedia.org/wiki/Pangaea_Proxima">Pangée Proxima (Scotese)</a></li>
+    <li><a href="https://www.geolsoc.org.uk/Plate-Tectonics/Chap1-Pioneers-of-Plate-Tectonics/Alfred-Wegener/Fossil-Evidence-from-the-Southern-Hemisphere">Geological Society, les fossiles de l'hémisphère sud</a></li>
+    <li>Wikipédia (en) : <a href="https://en.wikipedia.org/wiki/Irati_Formation">Irati</a>, <a href="https://en.wikipedia.org/wiki/Whitehill_Formation">Whitehill</a>, <a href="https://en.wikipedia.org/wiki/Mount_Buckley">mont Buckley</a>, <a href="https://en.wikipedia.org/wiki/Lystrosaurus_Assemblage_Zone">zone à Lystrosaurus</a>, <a href="https://en.wikipedia.org/wiki/Panchet_Formation">Panchet</a>, <a href="https://en.wikipedia.org/wiki/Coalsack_Bluff">Coalsack Bluff</a>, <a href="https://en.wikipedia.org/wiki/Burgersdorp">Burgersdorp</a>, <a href="https://en.wikipedia.org/wiki/Cynognathus_Assemblage_Zone">zone à Cynognathus</a>, <a href="https://en.wikipedia.org/wiki/R%C3%ADo_Seco_de_la_Quebrada_Formation">Río Seco de la Quebrada</a></li>
+    <li><a href="https://doi.org/10.1126/science.169.3951.1197">Tétrapodes du Trias en Antarctique, preuve de la dérive des continents (Science)</a></li>
    </ul>
   </details>
  </aside>
@@ -354,6 +359,14 @@ const SITES=[
 ['Santorin (Grèce)',36.4,25.4,0.0036,'v','Caldeira envahie par la mer après l\'éruption de l\'âge du bronze, vers 1600 avant notre ère.','Santorini caldera'],
 ['Thingvellir (Islande)',64.26,-21.12,0.009,'t','La dorsale médio-atlantique à l\'air libre : les plaques Amérique du Nord et Eurasie s\'y écartent d\'environ 2 cm par an.','Þingvellir rift'],
 ['Stromatolithes de Shark Bay (Australie)',-26.4,114.15,0.002,'f','Des tapis de microbes y construisent encore des dômes de calcaire, comme il y a 3,5 milliards d\'années.','Shark Bay stromatolites'],
+['Mesosaurus, formation d\'Irati (Brésil)',-25.5,-50.7,278,'f','Schistes noirs d\'une mer intérieure peu profonde, pleins de squelettes de Mesosaurus, un petit reptile aquatique. On trouve le même animal en Afrique australe, dans des couches du même âge : il n\'aurait pas pu traverser un océan.','Mesosaurus Irati Formation'],
+['Mesosaurus, formation de Whitehill (Namibie)',-21.2,14.1,280,'f','Les mêmes Mesosaurus qu\'au Brésil. Ils vivaient dans une mer intérieure qui s\'étendait de l\'Amérique du Sud à l\'Afrique, bien avant l\'ouverture de l\'Atlantique.','Mesosaurus Whitehill Formation'],
+['Glossopteris du mont Buckley (Antarctique)',-84.967,163.933,255,'f','Feuilles fossiles de Glossopteris ramassées par Wilson et Bowers lors de la dernière expédition de Scott vers le pôle Sud. Cette plante du Permien se retrouve aussi en Amérique du Sud, en Afrique, en Inde et en Australie.','Glossopteris Antarctica'],
+['Lystrosaurus du Karoo (Afrique du Sud)',-32.0,25.5,251,'f','Le plus riche gisement de Lystrosaurus, un herbivore trapu qui a traversé la grande extinction de la fin du Permien et pullulé au début du Trias.','Lystrosaurus Karoo'],
+['Lystrosaurus de la formation de Panchet (Inde)',23.6,87.0,251,'f','Dans la vallée de la Damodar, la faune du début du Trias est presque la même qu\'en Afrique du Sud : les mêmes Lystrosaurus, juste après l\'extinction de la fin du Permien.','Lystrosaurus India Panchet'],
+['Lystrosaurus de Coalsack Bluff (Antarctique)',-84.233,162.417,250,'f','En 1969-1970, l\'équipe d\'Edwin Colbert y découvre des os de Lystrosaurus, un animal terrestre déjà connu en Afrique et en Inde : la preuve que l\'Antarctique, l\'Afrique et l\'Inde se touchaient au début du Trias.','Coalsack Bluff Lystrosaurus'],
+['Cynognathus de Burgersdorp (Afrique du Sud)',-30.992,26.325,245,'f','Cynognathus, carnivore grand comme un loup, est si fréquent dans ces couches du Trias qu\'il a donné son nom à toute la zone fossile. On le retrouve en Argentine.','Cynognathus fossil'],
+['Cynognathus de Río Seco de la Quebrada (Argentine)',-34.9,-68.6,240,'f','Les mêmes cynodontes qu\'en Afrique du Sud, Cynognathus et Diademodon. L\'âge est débattu : Trias moyen d\'après la faune, début du Trias supérieur d\'après une datation de 2014.','Cynognathus Argentina'],
 ];
 
 // ===================== NOYAU : maths, rasters, reconstructions =====================
@@ -1209,11 +1222,13 @@ function selectSite(i){ siteSel=i; const c=$('#site'); document.querySelectorAll
   const s=SI[i]; s.el.classList.add('on'); c.hidden=false; $('#sname').textContent=s.n; $('#smeta').textContent=STYPE[s.k][0]+' · formé il y a '+ageTxt(s.age); $('#stext').textContent=s.x; $('#sitesel').value=String(i);
   const q=encodeURIComponent(s.q); $('#sph').href='https://commons.wikimedia.org/w/index.php?title=Special:MediaSearch&type=image&search='+q; $('#swk').href='https://fr.wikipedia.org/w/index.php?search='+encodeURIComponent(s.n.replace(/ \(.*\)$/,''));
   const t=u2t(st.u); if(t>s.age+0.3){ st.u=t2u(Math.max(s.age,0)); st.playing=false; syncPlay(); } lookAt(siteDir(s,Math.min(u2t(st.u),s.age))); }
-function initSites(){ SI=SITES.map(s=>({n:s[0],age:s[3],k:s[4],x:s[5],q:s[6]||s[0],a:anchor(s[1],s[2]),el:null}));
+function initVoisins(){ if(window.self===window.top){ const v=$('#versPla'); if(v) v.hidden=false; } }   /* sur le site : lien vers le Planétarium */
+function initSites(){ initVoisins(); SI=SITES.map(s=>({n:s[0],age:s[3],k:s[4],x:s[5],q:s[6]||s[0],a:anchor(s[1],s[2]),el:null}));
   const box=$('#sites'); SI.forEach((s,i)=>{ const b=document.createElement('button'); b.className='sd'; b.style.setProperty('--c',STYPE[s.k][1]); b.title=s.n; b.setAttribute('aria-label',s.n); b.hidden=true; b.addEventListener('click',e=>{ e.stopPropagation(); selectSite(i); }); box.appendChild(b); s.el=b; });
   const sel=$('#sitesel'); [...SI.keys()].sort((a,b)=>SI[b].age-SI[a].age).forEach(i=>{ const o=document.createElement('option'); o.value=String(i); o.textContent=SI[i].n; sel.appendChild(o); }); sel.addEventListener('change',()=>selectSite(sel.value===''?-1:+sel.value));
   const chips=$('#stypes'); for(const k in STYPE){ const b=document.createElement('button'); b.className='chip'; b.setAttribute('aria-pressed','true'); b.style.setProperty('--c',STYPE[k][1]); b.textContent=STYPE[k][0]+' ('+SI.filter(s=>s.k===k).length+')'; b.addEventListener('click',()=>{ const on=!siteOn.has(k); on?siteOn.add(k):siteOn.delete(k); b.setAttribute('aria-pressed',on); }); chips.appendChild(b); }
   $('#sitesT').addEventListener('change',e=>sitesShow=e.target.checked); $('#sclose').addEventListener('click',()=>selectSite(-1));
+  $('#sitesN').textContent='Afficher les '+SI.length+' sites sur le globe';
   $('#sgo').addEventListener('click',()=>{ const s=SI[siteSel]; if(!s) return; st.u=t2u(Math.max(s.age,0)); st.playing=false; syncPlay(); lookAt(siteDir(s,s.age)); }); }
 function drawSites(t){ for(const s of SI){ let show=sitesShow&&siteOn.has(s.k)&&t<=s.age+0.3, p=null; if(show){ const d=siteDir(s,t); if(!d) show=false; else { p=proj(d); if(!p[2]) show=false; } }
     s.el.hidden=!show; if(show) s.el.style.transform=`translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-50%)`; } }

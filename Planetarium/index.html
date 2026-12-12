@@ -3892,7 +3892,20 @@ function setMode(m, quiet) {
 }
 $('m-space').addEventListener('click', () => setMode('space'));
 $('m-sky').addEventListener('click', () => setMode('sky'));
-window.addEventListener('hashchange', () => { if (location.hash !== '#ciel' && location.hash !== '#espace') return; const m = location.hash === '#ciel' ? 'sky' : 'space'; if (m !== S.mode) setMode(m); });
+window.addEventListener('hashchange', () => { if (/^#(ciel|espace)-/.test(location.hash)) { viseAdresse(location.hash.slice(1)); return; } if (location.hash !== '#ciel' && location.hash !== '#espace') return; const m = location.hash === '#ciel' ? 'sky' : 'space'; if (m !== S.mode) setMode(m); });
+// address coming from another page of the site: #ciel-<object>[-soir] aims the sky at it (tonight at 22:00 with -soir),
+// #espace-<object> flies to it; <object> is written as in the share links (xmoM39 for M39, bearth for the Earth)
+function viseAdresse(h) {
+  const m = /^(ciel|espace)-([A-Za-z0-9]+?)(-soir)?$/.exec(h); if (!m) return false;
+  const sel = SHARE.selIn(m[2]); if (!sel) return false;
+  if (m[1] === 'ciel') {
+    if (m[3]) { const lp = localParts(A.jdFromMs(Date.now())); S.jd = Math.min(JD_MAX, Math.max(JD_MIN, jdFromLocal(lp.y, lp.mo, lp.d, 22, 0))); S.userTime = true; S.playing = false; }
+    setMode('sky', true);
+  } else setMode('space', true);
+  updateTimeUI();
+  select(sel, { fly: m[1] === 'espace', look: m[1] === 'ciel' });
+  return true;
+}
 
 // ---------- time ----------
 const JD_MIN = A.jdFromMs(Date.UTC(1000, 0, 1)), JD_MAX = A.jdFromMs(Date.UTC(3000, 0, 1));
@@ -4164,6 +4177,7 @@ function cardData(sel, st) {
     }
     acts = S.mode === 'space' ? [['Y aller', 'fly'], ...(sel.id !== 'earth' ? [['Voir dans le ciel', 'tosky']] : [])] : [['Viser', 'look'], ['Voir dans l’espace', 'tospace']];
     links = [['Wikipédia', WP(WP_BODY[sel.id])]];
+    if (sel.id === 'earth' && !inClaude()) links.push(['La dérive des continents (La Terre en mouvement)', '../TerreEnMouvement/']);   // page voisine du site
     if (S.mode === 'sky' && sel.id !== 'earth') { const d = objDir(sel, st); rows.push(...skyRows(d)); }
   } else if (sel.type === 'ast') {
     const el = astElem(sel.idx), o = astOrbit(el, st.jdTT), r = v3.len(o.pos), geo = v3.sub(o.pos, earth), n = S.notableByIdx.get(sel.idx);
@@ -4634,6 +4648,7 @@ async function boot() {
   const h0 = location.hash.slice(1);
   setMode(h0 === 'ciel' ? 'sky' : 'space');
   if (h0.startsWith('v-')) try { SHARE.apply(h0); } catch (e) { console.warn('share', e); }
+  else if (/^(ciel|espace)-/.test(h0)) requestAnimationFrame(() => requestAnimationFrame(() => { try { viseAdresse(h0); } catch (e) { console.warn('vise', e); } }));
   requestAnimationFrame(frame);
   const bar = $('loadBar'), txt = $('loadTxt');
   let man = null;

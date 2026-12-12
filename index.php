@@ -25,7 +25,9 @@ $projets = [
     'AtomixTycoon'      => ['Atomix Tycoon', 'Le labo des molécules : récolte des éléments et fais-les réagir dans le réacteur.'],
     'JardinDeSyracuse'  => ['Le Jardin de Syracuse', 'La suite de Collatz en jardin : l’arbre pousse depuis 1 et des nombres géants viennent s’y greffer.'],
     'Menagerie'         => ['Ménagerie', 'Bâtis le plus beau zoo du monde : enclos, biotopes et expéditions.'],
-    'EchecsALaCarte'    => ['Échecs à la carte', 'Les échecs joués avec des cartes : chaque carte désigne une pièce, et la pièce obéit. Six adversaires à battre en tournoi.'],
+    'EchecsALaCarte'    => ['Échecs à la carte', 'Les échecs joués avec des cartes : chaque carte fait bouger une pièce de ce type, et des trappes s’ouvrent sur l’échiquier. Sept adversaires à battre en tournoi.'],
+    'Cordee'            => ['Cordée', 'Deux cordées s’affrontent sur un plateau de 7 × 7 : prends le Guide adverse ou fais traverser le tien, sans jamais lâcher la corde.'],
+    'ArchipelTycoon'    => ['Archipel Tycoon', 'Fais de l’Île Mère un archipel prospère : explore la brume, récolte, construis et fonde des comptoirs. La production continue jeu fermé.'],
 ];
 
 function h(string $s): string { return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
@@ -75,13 +77,17 @@ $autres = array_diff(array_keys($dossiers), array_keys($projets));
 natcasesort($autres);
 foreach ($autres as $d) $tiroirs[] = [$d, $d, ''];
 $explorateur = is_file($ici . '/explorateur.php');
+$maintenant = new DateTime('now', new DateTimeZone('Europe/Paris'));
+$moisFr = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+$jourCal = (int) $maintenant->format('j');
+$moisCal = $moisFr[(int) $maintenant->format('n') - 1];
 ?><!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Le salon-labo : jeux et expériences</title>
-<meta name="description" content="Jeux et expériences de Xav et Tonio : un planétarium, la dérive des continents, l’atome et les molécules, la suite de Collatz, un zoo et des échecs à la carte.">
+<meta name="description" content="Jeux et expériences de Xav et Tonio : un planétarium, la dérive des continents, l’atome et les molécules, la suite de Collatz, un zoo, un archipel, Cordée et des échecs à la carte. Et un défi chaque jour.">
 <meta name="theme-color" content="#1c3342">
 <link rel="canonical" href="https://a-n-t-o-i-n-e.fr/jeux/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231c3342'/%3E%3Cpath d='M32 10l5 16 17 6-17 6-5 16-5-16-17-6 17-6z' fill='%23ecd08a'/%3E%3C/svg%3E">
@@ -124,6 +130,9 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
 .objet:focus-visible .papier{stroke:#fff;stroke-width:4}
 .zone{fill:transparent}
 .decor .etiquette,.decor .ficelle{display:none}
+.cal-titre{font-size:14px;font-weight:600;fill:#fff7e6}
+.cal-jour{font-size:54px;font-weight:600;fill:#2b1d12}
+.cal-mois{font-size:16px;fill:#5a4630}
 
 /* l'allumage : un seul moment animé, la lampe s'allume puis une étoile file */
 .js .halo{opacity:0;transition:opacity 1.6s ease .3s}
@@ -137,7 +146,9 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
 
 /* ce que fait chaque objet quand on le survole */
 .bascule{transform:translate(720px,470px) rotate(-50deg);transform-box:view-box;transform-origin:0 0;transition:transform .8s cubic-bezier(.3,.7,.2,1)}
-.tete,.aile,.feuillage,.orbites,.flamme{transform-box:view-box}
+.tete,.aile,.feuillage,.orbites,.flamme,.navire,.rouleau{transform-box:view-box}
+.navire{transform-origin:142px 394px}
+.rouleau{transform-origin:392px 168px}
 .tete{transform-origin:142px 98px;transition:transform .35s}
 .aile{transform-origin:150px 102px;transition:transform .35s}
 .feuillage{transform-origin:1000px 690px}
@@ -161,6 +172,9 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
   .objet:hover .flamme,.objet:focus-visible .flamme{transform:scaleY(1.35)}
   .objet:hover .orbites,.objet:focus-visible .orbites{animation:gravite 5s linear infinite}
   .objet:hover .carte-flotte,.objet:focus-visible .carte-flotte{animation:flotte 1.4s ease-in-out infinite alternate}
+  .objet:hover .navire,.objet:focus-visible .navire{animation:tangue 2.2s ease-in-out infinite}
+  .objet:hover .vagues,.objet:focus-visible .vagues{animation:houle 1.6s linear infinite}
+  .objet:hover .rouleau,.objet:focus-visible .rouleau{animation:balance 2.6s ease-in-out infinite}
   .objet:hover .cavalier,.objet:focus-visible .cavalier{animation:saut 1.4s ease-in-out infinite alternate}
 }
 @keyframes tourne{to{transform:translateX(-192px)}}
@@ -169,12 +183,16 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
 @keyframes monte{0%{opacity:0;transform:translateY(0)}25%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
 @keyframes gravite{to{transform:rotate(360deg)}}
 @keyframes flotte{to{transform:translateY(-10px)}}
+@keyframes tangue{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+@keyframes houle{to{transform:translateX(-16px)}}
 @keyframes saut{0%{transform:translate(0,0)}50%{transform:translate(-5px,-15px)}100%{transform:translate(-10px,-3px)}}
 
 /* bulle d'information au survol */
 .bulle{position:absolute;z-index:3;left:0;top:0;width:max-content;max-width:min(19rem,calc(100vw - 2rem));padding:.6rem .85rem .7rem;background:#f5e8cc;color:var(--encre);border-radius:6px;box-shadow:0 12px 32px rgba(4,10,18,.5);font-size:.95rem;line-height:1.4;pointer-events:none;opacity:0;transform:translateY(5px);transition:opacity .15s,transform .15s}
 .bulle.visible{opacity:1;transform:none}
 .bulle strong{display:block;font-size:1.1rem;font-weight:600;margin-bottom:.1rem}
+.bulle em{display:block;margin-top:.35rem;color:#7a5418}
+.bulle em:empty{display:none}
 
 /* ---------- les tiroirs ---------- */
 .tiroirs{max-width:74rem;margin:0 auto;padding:clamp(2.2rem,5vw,3.6rem) clamp(1.1rem,4vw,2.5rem) 0}
@@ -186,9 +204,36 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
 .porte-etiquette{display:inline-block;padding:.32rem .95rem .38rem;background:#efe0c2;color:var(--encre);border:3px solid var(--laiton);border-radius:3px;box-shadow:inset 0 0 0 1px #8a6a2c,0 1px 0 #3a2314;font-size:1.15rem;font-weight:600;line-height:1.2}
 .poignee{width:74px;height:15px;border-radius:0 0 37px 37px/0 0 15px 15px;background:linear-gradient(#f1d58e,#a9812f);box-shadow:0 2px 0 #3a2314}
 .desc{max-width:30ch;color:#f3e5ca;font-size:.97rem;line-height:1.45}
+.progres{max-width:30ch;color:var(--laiton-clair);font-size:.93rem;font-style:italic;line-height:1.4}
 .tiroir:hover,.tiroir:focus-visible{background-color:#734630;transform:translateY(5px);box-shadow:inset 0 2px 0 #9a6340,inset 0 -3px 0 #4a2c19,0 -7px 0 #0f0905}
 .tiroir:focus-visible{outline:3px solid var(--laiton-clair);outline-offset:3px}
 .vide{margin:0;padding:1.2rem;color:var(--papier-doux)}
+
+/* ---------- le défi du jour ---------- */
+.defi{max-width:74rem;margin:0 auto;padding:clamp(2.4rem,5vw,3.8rem) clamp(1.1rem,4vw,2.5rem) 0;scroll-margin-top:1rem}
+.defi h2{margin:0 0 .35rem;font-weight:400;font-size:clamp(1.6rem,3vw,2.2rem);line-height:1.15;color:#f7ead0}
+.defi-intro{margin:0 0 1.4rem;max-width:40em;color:var(--papier-doux)}
+.fiches{display:grid;gap:1.6rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));align-items:start}
+.fiche{position:relative;padding:1.6rem 1.3rem 1.3rem;background:#efe0c2;color:var(--encre);border-radius:3px;box-shadow:0 12px 26px rgba(4,10,18,.38);transform:rotate(-.6deg)}
+.fiche:nth-child(2){transform:rotate(.5deg)}
+.fiche:nth-child(3){transform:rotate(-.3deg)}
+.fiche::before{content:"";position:absolute;top:.6rem;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f6dea0,#b48a35 60%,#6d5120);box-shadow:0 2px 2px rgba(0,0,0,.35)}
+.fiche h3{margin:.3rem 0 .6rem;font-size:1.3rem;font-weight:600;line-height:1.2}
+.fiche p{margin:0 0 .75rem}
+.fiche .petit{font-size:.9rem;color:#5a4630}
+.fiche form{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:0 0 .6rem}
+.fiche label{font-weight:600}
+.fiche input{width:7.5em;padding:.42rem .55rem;font:inherit;color:var(--encre);background:#fffaf0;border:2px solid #a98d5c;border-radius:4px}
+.fiche input:focus-visible{outline:3px solid #2b6894;outline-offset:1px}
+.bouton{display:inline-block;padding:.5rem .95rem;font:inherit;font-weight:600;color:#f7ead0;background:#2b1d12;border:0;border-radius:4px;text-decoration:none;cursor:pointer}
+.bouton:hover{background:#4a3220}
+.bouton:focus-visible{outline:3px solid #2b6894;outline-offset:2px}
+.bouton[disabled]{opacity:.5;cursor:default}
+.lien{color:#2b5f86;text-underline-offset:3px}
+.essais{display:flex;flex-wrap:wrap;gap:.35rem;margin:0 0 .7rem;padding:0;list-style:none}
+.essais li{padding:.12rem .5rem;border-radius:999px;background:#e2cfa6;font-size:.92rem}
+.trajet{display:block;width:100%;height:74px;margin:.2rem 0 .8rem}
+.trajet polyline{fill:none;stroke:#2b6894;stroke-width:1.6;vector-effect:non-scaling-stroke}
 
 /* ---------- pied de page ---------- */
 .pied{max-width:74rem;margin:0 auto;padding:1.9rem clamp(1.1rem,4vw,2.5rem) 2.6rem;display:flex;flex-wrap:wrap;justify-content:space-between;gap:.6rem 2rem;color:var(--papier-doux);font-size:.95rem}
@@ -209,13 +254,14 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
   .filante{display:none}
   .tiroir,.bulle,.etiquette .papier{transition:none}
   .tiroir:hover,.tiroir:focus-visible{transform:none}
+  .fiche,.fiche:nth-child(2),.fiche:nth-child(3){transform:none}
 }
 </style>
 </head>
 <body>
 <header class="entete">
   <h1>Bienvenue au <span class="insecable">salon-labo</span></h1>
-  <p>Ici, on joue avec les étoiles, les continents, les atomes, les nombres, les animaux et les pièces d’échecs. Choisis un objet du salon pour l’ouvrir.</p>
+  <p>Ici, on joue avec les étoiles, les continents, les atomes, les nombres, les animaux, les îles et les échiquiers. Choisis un objet du salon pour l’ouvrir.</p>
   <p class="astuce">Fais glisser le salon pour en faire le tour.</p>
 </header>
 
@@ -223,7 +269,7 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
 <div class="scene" id="scene">
  <div class="scene-interieur" id="scene-interieur">
   <svg class="piece" viewBox="0 40 1600 860" role="group" aria-labelledby="scene-titre">
-   <title id="scene-titre">Un salon qui sert aussi de laboratoire : une bibliothèque avec un perroquet, un fauteuil sous un lampadaire, une table basse avec un échiquier, un globe, un télescope tourné vers la fenêtre étoilée, un arbre en pot et une paillasse de chimie.</title>
+   <title id="scene-titre">Un salon qui sert aussi de laboratoire : une bibliothèque avec un perroquet et un bateau en bouteille, une corde d’alpiniste et son piolet au mur, un fauteuil sous un lampadaire, une table basse avec un échiquier, un globe, un télescope tourné vers la fenêtre étoilée, un arbre en pot, une paillasse de chimie et un calendrier.</title>
    <defs>
     <linearGradient id="g-ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#081028"/><stop offset=".7" stop-color="#13234a"/><stop offset="1" stop-color="#1f3561"/></linearGradient>
     <linearGradient id="g-sol" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#46301f"/><stop offset="1" stop-color="#2c1b11"/></linearGradient>
@@ -236,6 +282,7 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
     <radialGradient id="g-globe" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient>
     <linearGradient id="g-filante" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".95"/></linearGradient>
     <clipPath id="clip-fenetre"><path d="M505,560 V235 A210,140 0 0 1 925,235 V560 Z"/></clipPath>
+    <clipPath id="clip-bouteille"><path d="M84,358 H178 Q188,358 190,368 V390 Q188,400 178,400 H84 Q66,400 66,379 Q66,358 84,358 Z"/></clipPath>
     <clipPath id="clip-globe"><circle cx="540" cy="612" r="48"/></clipPath>
     <pattern id="p-carreaux" width="36" height="36" patternUnits="userSpaceOnUse" x="1080" y="380"><rect width="36" height="36" fill="#4f6d73"/><rect x="1.5" y="1.5" width="33" height="33" fill="#5f7f85"/></pattern>
     <filter id="lueur" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="8" result="b"/><feFlood flood-color="#ffd27a" flood-opacity=".9"/><feComposite in2="b" operator="in" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
@@ -380,17 +427,6 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
       <rect x="140" y="265" width="53" height="12" fill="#8c3b2f"/>
       <rect x="44" y="313" width="12" height="97" fill="#c19a4a"/>
       <rect x="44" y="320" width="12" height="3" fill="#000" opacity=".18"/>
-      <rect x="67" y="343" width="18" height="67" fill="#35506e" transform="rotate(14 85 410)"/>
-      <rect x="109" y="313" width="20" height="97" fill="#3c6b4a"/>
-      <rect x="109" y="320" width="20" height="3" fill="#000" opacity=".18"/>
-      <rect x="131" y="324" width="17" height="86" fill="#43566b"/>
-      <rect x="131" y="331" width="17" height="3" fill="#000" opacity=".18"/>
-      <rect x="148" y="342" width="13" height="68" fill="#35506e"/>
-      <rect x="148" y="349" width="13" height="3" fill="#000" opacity=".18"/>
-      <rect x="163" y="329" width="17" height="81" fill="#35506e"/>
-      <rect x="163" y="336" width="17" height="3" fill="#000" opacity=".18"/>
-      <rect x="180" y="326" width="12" height="84" fill="#2f5d62"/>
-      <rect x="180" y="333" width="12" height="3" fill="#000" opacity=".18"/>
       <rect x="44" y="429" width="15" height="101" fill="#7d2f3f"/>
       <rect x="44" y="436" width="15" height="3" fill="#000" opacity=".18"/>
       <rect x="61" y="518" width="48" height="12" fill="#8a4f2a"/>
@@ -637,6 +673,55 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
     <?= etiquette('Menagerie', 300, 118, -3) ?>
    <?= ferme('Menagerie') ?>
 
+   <!-- Archipel Tycoon : le bateau en bouteille, sur la bibliothèque -->
+   <?= ouvre('ArchipelTycoon', 'bouteille') ?>
+    <rect class="zone" x="58" y="344" width="164" height="70"/>
+    <g class="forme">
+     <path d="M90,410 l6,-10 h14 l6,10 Z M158,410 l6,-10 h14 l6,10 Z" fill="#6b4229"/>
+     <g clip-path="url(#clip-bouteille)">
+      <rect x="60" y="354" width="136" height="52" fill="#18324a"/>
+      <g class="vagues"><path d="M40,392 q8,-5 16,0 q8,-5 16,0 q8,-5 16,0 q8,-5 16,0 q8,-5 16,0 q8,-5 16,0 q8,-5 16,0 q8,-5 16,0 q8,-5 16,0 q8,-5 16,0 q8,-5 16,0 q8,-5 16,0 q8,-5 16,0 V406 H40 Z" fill="#2f78a8"/></g>
+      <path d="M74,397 q15,-15 32,0 Z" fill="#d9b36a"/>
+      <path d="M90,394 q-3,-12 2,-21" stroke="#6b4229" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <path d="M92,373 q-10,-2 -14,6 M92,373 q8,-6 14,0 M92,373 q-3,-8 -11,-9 M92,373 q6,-8 13,-5" stroke="#4f9a3e" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <g class="navire">
+       <path d="M120,389 h46 l-7,8 h-33 Z" fill="#7a3f20"/>
+       <path d="M134,389 V363 M150,389 V359" stroke="#4a2d1a" stroke-width="2"/>
+       <path d="M135,365 q10,7 0,21 Z M151,361 q12,8 0,25 Z" fill="#f4ecd8"/>
+       <path d="M150,359 l9,2.5 -9,3 Z" fill="#c9302a"/>
+      </g>
+     </g>
+     <path d="M84,356 H178 Q190,356 192,366 H206 Q210,366 210,371 V387 Q210,392 206,392 H192 Q190,402 178,402 H84 Q64,402 64,379 Q64,356 84,356 Z" fill="#cfe6ee" fill-opacity=".1" stroke="#d7ecf2" stroke-opacity=".75" stroke-width="2.5"/>
+     <rect x="208" y="368" width="10" height="22" rx="2" fill="#b8875a"/>
+     <path d="M88,362 H168" stroke="#fff" stroke-opacity=".45" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <?= etiquette('ArchipelTycoon', 136, 466, -2, [138, 420]) ?>
+   <?= ferme('ArchipelTycoon') ?>
+
+   <!-- Cordée : la corde d'alpiniste et son piolet, au mur -->
+   <?= ouvre('Cordee', 'corde') ?>
+    <rect class="zone" x="330" y="152" width="124" height="186"/>
+    <g class="forme">
+     <path d="M356,182 L438,318" stroke="#8a5a34" stroke-width="7" stroke-linecap="round"/>
+     <path d="M435,313 l8,15 -2,-17 Z" fill="#9aa3a8"/>
+     <path d="M334,176 Q350,166 372,176 L369,183 Q352,176 337,183 Z" fill="#b3bbc0"/>
+     <path d="M350,176 l11,-9 5,5 -9,9 Z" fill="#8f979c"/>
+     <circle cx="392" cy="168" r="4" fill="url(#g-laiton)"/>
+     <g class="rouleau">
+      <ellipse cx="392" cy="181" rx="6" ry="10" fill="none" stroke="#c0c6ca" stroke-width="3"/>
+      <g fill="none" stroke-linecap="round">
+       <ellipse cx="393" cy="246" rx="40" ry="55" stroke="#9e3626" stroke-width="5"/>
+       <ellipse cx="392" cy="246" rx="35" ry="52" stroke="#c4472f" stroke-width="7"/>
+       <ellipse cx="391" cy="248" rx="29" ry="47" stroke="#d65a3d" stroke-width="6"/>
+       <ellipse cx="392" cy="246" rx="35" ry="52" stroke="#f2c94c" stroke-width="2" stroke-dasharray="3 10"/>
+      </g>
+      <rect x="380" y="189" width="24" height="15" rx="4" fill="#b8402c"/>
+      <path d="M401,296 q7,14 1,28" stroke="#c4472f" stroke-width="6" fill="none" stroke-linecap="round"/>
+     </g>
+    </g>
+    <?= etiquette('Cordee', 392, 362, 3, [402, 324]) ?>
+   <?= ferme('Cordee') ?>
+
    <!-- Échecs à la carte : l'échiquier sur la table basse -->
    <?= ouvre('EchecsALaCarte', 'echecs') ?>
     <rect class="zone" x="262" y="700" width="242" height="182"/>
@@ -871,8 +956,25 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
     </g>
     <?= etiquette('NuageElectronique', 1452, 398, 2) ?>
    <?= ferme('NuageElectronique') ?>
+
+   <!-- Défi du jour : le calendrier -->
+   <a class="objet calendrier" href="#defi" data-nom="Le défi du jour" data-desc="Un grêlon de Collatz, une partie d’échecs et un astre du soir : le même tirage pour tout le monde aujourd’hui." aria-label="Le défi du jour : un grêlon de Collatz, une partie d’échecs et un astre du soir.">
+    <rect class="zone" x="1374" y="52" width="122" height="150"/>
+    <g class="forme">
+     <path d="M1434,60 L1404,73 M1434,60 L1464,73" stroke="#5a4630" stroke-width="1.5"/>
+     <circle cx="1434" cy="60" r="3.5" fill="#8a857a"/>
+     <rect x="1385" y="76" width="104" height="124" rx="4" fill="#000" opacity=".25"/>
+     <rect x="1382" y="72" width="104" height="124" rx="4" fill="#f6efe0"/>
+     <path d="M1382,76 Q1382,72 1386,72 H1482 Q1486,72 1486,76 V101 H1382 Z" fill="#b8392f"/>
+     <circle cx="1404" cy="73" r="3" fill="#d9d9d9"/><circle cx="1464" cy="73" r="3" fill="#d9d9d9"/>
+     <text class="cal-titre" x="1434" y="93" text-anchor="middle">Défi du jour</text>
+     <text class="cal-jour" id="cal-jour" x="1434" y="160" text-anchor="middle"><?= $jourCal ?></text>
+     <text class="cal-mois" id="cal-mois" x="1434" y="183" text-anchor="middle"><?= h($moisCal) ?></text>
+     <path d="M1388,191 h92" stroke="#cbbd9c" stroke-dasharray="2 3"/>
+    </g>
+   </a>
   </svg>
-  <div class="bulle" id="bulle" aria-hidden="true"><strong></strong><span></span></div>
+  <div class="bulle" id="bulle" aria-hidden="true"><strong></strong><span></span><em></em></div>
  </div>
 </div>
 
@@ -882,12 +984,35 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
 <?php if ($tiroirs): ?>
     <ul class="casiers">
 <?php foreach ($tiroirs as [$d, $nom, $desc]): ?>
-      <li><a class="tiroir" href="<?= h(lien($d)) ?>"><span class="porte-etiquette"><?= h($nom) ?></span><span class="poignee" aria-hidden="true"></span><?php if ($desc !== ''): ?><span class="desc"><?= h($desc) ?></span><?php endif; ?></a></li>
+      <li><a class="tiroir" href="<?= h(lien($d)) ?>"><span class="porte-etiquette"><?= h($nom) ?></span><span class="poignee" aria-hidden="true"></span><?php if ($desc !== ''): ?><span class="desc"><?= h($desc) ?></span><?php endif; ?><span class="progres" data-progres="<?= h($d) ?>" hidden></span></a></li>
 <?php endforeach; ?>
     </ul>
 <?php else: ?>
     <p class="vide">Les tiroirs sont encore vides.</p>
 <?php endif; ?>
+  </div>
+</section>
+
+<section class="defi" id="defi" aria-labelledby="titre-defi">
+  <h2 id="titre-defi">Le défi du jour</h2>
+  <p class="defi-intro" id="defi-intro">Le même tirage pour tout le monde, chaque jour.</p>
+  <div class="fiches">
+    <article class="fiche" id="f-grelon">
+      <h3>Le grêlon du jour</h3>
+      <div id="grelon"><p>Ce défi a besoin de JavaScript.</p></div>
+    </article>
+<?php if (present('EchecsALaCarte')): ?>
+    <article class="fiche" id="f-partie">
+      <h3>La partie du jour</h3>
+      <p>Même donne pour tout le monde aujourd’hui, contre le même adversaire, avec le deck classique. Les cartes ne dépendent que de la date.</p>
+      <p id="partie-etat" class="petit" hidden></p>
+      <p><a class="bouton" href="<?= h(lien('EchecsALaCarte')) ?>#defi">Jouer la partie du jour</a></p>
+    </article>
+<?php endif; ?>
+    <article class="fiche" id="f-astre">
+      <h3>L’astre du soir</h3>
+      <div id="astre"><p>Ce défi a besoin de JavaScript.</p></div>
+    </article>
   </div>
 </section>
 </main>
@@ -927,6 +1052,8 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
     courant = a;
     bulle.querySelector('strong').textContent = a.getAttribute('data-nom');
     bulle.querySelector('span').textContent = a.getAttribute('data-desc');
+    var dos = (a.getAttribute('href') || '').replace(/\/.*$/, ''), pr = progres(decodeURIComponent(dos));
+    bulle.querySelector('em').textContent = pr ? 'Ta partie : ' + pr : '';
     var cible = a.querySelector('.etiquette') || a;
     var rc = cible.getBoundingClientRect(), ri = interieur.getBoundingClientRect();
     bulle.classList.add('visible');
@@ -951,6 +1078,123 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
     })(objets[i]);
   }
   scene.addEventListener('scroll', function () { cache(); }, { passive: true });
+
+  /* ---------- le salon se souvient : les jeux du site gardent leur partie dans le navigateur ---------- */
+  function lire(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  function pl(n, mot, motPl) { return n + ' ' + (n > 1 ? (motPl || mot + 's') : mot); }
+  var LECTEURS = {
+    Menagerie: function () { var o = lire('menagerie-save-v1'); if (!o || !o.lvl) return ''; var n = o.disc ? Object.keys(o.disc).length : 0; return 'niveau ' + o.lvl + (n ? ', ' + pl(n, 'espèce découverte', 'espèces découvertes') : ''); },
+    EchecsALaCarte: function () { var p = lire('eac-profile'); if (!p) return ''; var b = p.beaten ? Object.keys(p.beaten).length : 0, w = p.wins || 0; if (!b && !w && !p.losses && !p.draws) return ''; return pl(b, 'adversaire battu', 'adversaires battus') + ' au tournoi, ' + pl(w, 'victoire'); },
+    Planetarium: function () { var l = lire('planetarium.log'), n = l && l.entries ? l.entries.length : 0; return n ? pl(n, 'observation') + ' dans ton journal' : ''; },
+    NuageElectronique: function () { var o = lire('nuage-v1'); if (!o || typeof o.chap !== 'number') return ''; var f = o.faits ? Object.keys(o.faits).length : 0; if (!o.chap && !f) return ''; return 'chapitre ' + (o.chap + 1) + ' sur 18'; },
+    AtomixTycoon: function () { var d = lire('ax_d'), e = lire('ax_e'), nd = d && d.length || 0, ne = e && e.length || 0; if (!nd) return ''; return pl(nd, 'composé découvert', 'composés découverts') + (ne ? ', ' + pl(ne, 'élément') : ''); },
+    JardinDeSyracuse: function () { var o = lire('jardin-syracuse/save'); if (!o || !o.st) return ''; var g = o.st.grafts || 0; if (!g && (o.season || 1) < 2) return ''; return 'saison ' + (o.season || 1) + ', ' + pl(g, 'greffe'); },
+    Cordee: function () { var o = lire('cordee-v1'), n = o && o.history ? o.history.length : 0; return n ? 'partie en cours, ' + pl(n, 'coup joué', 'coups joués') : ''; },
+    ArchipelTycoon: function () { var o = lire('archipel-tycoon-v1'); if (!o || !o.B) return ''; return (o.P ? 'prestige ' + o.P + ', ' : '') + pl(o.B.length, 'bâtiment'); }
+  };
+  function progres(d) { try { return LECTEURS[d] ? LECTEURS[d]() : ''; } catch (e) { return ''; } }
+  var lignes = document.querySelectorAll('.progres[data-progres]');
+  for (var q = 0; q < lignes.length; q++) {
+    var t = progres(lignes[q].getAttribute('data-progres'));
+    if (t) { lignes[q].textContent = 'Ta partie : ' + t; lignes[q].hidden = false; }
+  }
+
+  /* ---------- calendrier et défi du jour : tout dépend de la date de l'appareil ---------- */
+  var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  var auj = new Date(), deux = function (n) { return (n < 10 ? '0' : '') + n; };
+  var cle = auj.getFullYear() + '-' + deux(auj.getMonth() + 1) + '-' + deux(auj.getDate());
+  var dateTxt = auj.getDate() + (auj.getDate() === 1 ? 'er' : '') + ' ' + MOIS[auj.getMonth()] + ' ' + auj.getFullYear();
+  var cj = document.getElementById('cal-jour'), cm = document.getElementById('cal-mois');
+  if (cj) cj.textContent = auj.getDate();
+  if (cm) cm.textContent = MOIS[auj.getMonth()];
+  var intro = document.getElementById('defi-intro');
+  if (intro) intro.textContent = 'Défis du ' + dateTxt + ' : le même tirage pour tout le monde aujourd’hui.';
+  function fnv(t) { var h = 2166136261; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
+  function fr(n) { return Number(n).toLocaleString('fr-FR'); }
+  function el(tag, attrs, txt) { var e = document.createElement(tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (txt != null) e.textContent = txt; return e; }
+
+  /* le grêlon du jour : combien d'étapes de la suite de Collatz pour retomber sur 1 */
+  (function () {
+    var boite = document.getElementById('grelon'); if (!boite) return;
+    var n = 100000 + fnv(cle + '|grelon') % 900000, x = n, etapes = 0, haut = n, pts = [n];
+    while (x !== 1) { x = x % 2 ? 3 * x + 1 : x / 2; etapes++; if (x > haut) haut = x; pts.push(x); }
+    var MAX = 8, st = lire('salon-defi-v1');
+    if (!st || st.cle !== cle) st = { cle: cle, essais: [], fini: false };
+    function garde() { try { localStorage.setItem('salon-defi-v1', JSON.stringify(st)); } catch (e) { } }
+    function dessine() {
+      boite.innerHTML = '';
+      boite.appendChild(el('p', {}, '')).innerHTML = 'Le nombre <b>' + fr(n) + '</b> monte et descend avant de retomber sur 1. En combien d’étapes&nbsp;?';
+      boite.appendChild(el('p', { 'class': 'petit' }, 'Nombre pair : on le divise par 2. Nombre impair : on le multiplie par 3 et on ajoute 1. Tu as ' + MAX + ' essais.'));
+      if (st.essais.length) {
+        var ul = el('ul', { 'class': 'essais', 'aria-label': 'Tes essais' });
+        st.essais.forEach(function (g) { ul.appendChild(el('li', {}, fr(g) + (g < etapes ? ' : plus' : g > etapes ? ' : moins' : ' : oui'))); });
+        boite.appendChild(ul);
+      }
+      var trouve = st.essais.indexOf(etapes) >= 0;
+      if (!st.fini) {
+        var f = el('form', {}), lab = el('label', { 'for': 'g-val' }, 'Ta réponse'), inp = el('input', { id: 'g-val', type: 'number', min: '1', max: '2000', inputmode: 'numeric', required: '' }), b = el('button', { 'class': 'bouton', type: 'submit' }, 'Proposer');
+        f.appendChild(lab); f.appendChild(inp); f.appendChild(b); boite.appendChild(f);
+        var msg = el('p', { id: 'g-msg', 'aria-live': 'polite' }, st.essais.length ? (st.essais[st.essais.length - 1] < etapes ? 'C’est plus.' : 'C’est moins.') + ' Encore ' + pl(MAX - st.essais.length, 'essai') + '.' : '');
+        boite.appendChild(msg);
+        f.addEventListener('submit', function (ev) {
+          ev.preventDefault(); var g = Math.round(+inp.value); if (!(g > 0)) return;
+          st.essais.push(g); if (g === etapes || st.essais.length >= MAX) st.fini = true; garde(); dessine();
+          var nv = document.getElementById(st.fini ? 'g-res' : 'g-val'); if (nv) nv.focus();
+        });
+        return;
+      }
+      var res = el('p', { id: 'g-res', tabindex: '-1' }, '');
+      res.innerHTML = (trouve ? 'Trouvé en ' + pl(st.essais.length, 'essai') + '&nbsp;! ' : 'Raté pour aujourd’hui. ') + 'Il fallait <b>' + fr(etapes) + '</b> étapes. Le grêlon est monté jusqu’à <b>' + fr(haut) + '</b>.';
+      boite.appendChild(res);
+      var NS = 'http://www.w3.org/2000/svg', sv = document.createElementNS(NS, 'svg'), lmax = Math.log(haut);
+      sv.setAttribute('class', 'trajet'); sv.setAttribute('viewBox', '0 0 300 74'); sv.setAttribute('preserveAspectRatio', 'none');
+      sv.setAttribute('role', 'img'); sv.setAttribute('aria-label', 'Trajet du grêlon, de ' + fr(n) + ' à 1, en ' + fr(etapes) + ' étapes');
+      var pts2 = pts.map(function (v, i) { return (i / (pts.length - 1) * 300).toFixed(1) + ',' + (72 - Math.log(v) / lmax * 68).toFixed(1); }).join(' ');
+      var pol = document.createElementNS(NS, 'polyline'); pol.setAttribute('points', pts2); sv.appendChild(pol); boite.appendChild(sv);
+      var p2 = el('p', {}), cp = el('button', { 'class': 'bouton', type: 'button' }, 'Copier mon résultat');
+      p2.appendChild(cp); boite.appendChild(p2);
+      cp.addEventListener('click', function () {
+        var txt = 'Grêlon du ' + dateTxt + ' : ' + (trouve ? 'trouvé en ' + pl(st.essais.length, 'essai') : 'raté') + '. https://a-n-t-o-i-n-e.fr/jeux/#defi';
+        var ok = function () { cp.textContent = 'Copié'; }, ko = function () { cp.textContent = 'Copie refusée par le navigateur'; };
+        try { navigator.clipboard.writeText(txt).then(ok, ko); } catch (e) { ko(); }
+      });
+      var jardin = document.querySelector('a.tiroir[href^="JardinDeSyracuse"]');
+      if (jardin) { var p3 = el('p', {}), a3 = el('a', { 'class': 'lien', href: jardin.getAttribute('href') }, 'Greffer des nombres géants au Jardin de Syracuse'); p3.appendChild(a3); boite.appendChild(p3); }
+    }
+    dessine();
+  })();
+
+  /* la partie du jour : le jeu d'échecs note son résultat (même site, même mémoire) */
+  (function () {
+    var e = document.getElementById('partie-etat'); if (!e) return;
+    var r = lire('eac-defi');
+    if (r && r.cle === cle && r.res) { e.textContent = 'Déjà jouée aujourd’hui : ' + (r.res === 'w' ? 'gagnée' : r.res === 'l' ? 'perdue' : 'nulle') + (r.tours ? ' en ' + pl(r.tours, 'tour') : '') + '.'; e.hidden = false; }
+  })();
+
+  /* l'astre du soir : un objet de Messier haut dans le ciel vers 22 h, vu du lieu choisi dans le Planétarium */
+  (function () {
+    var boite = document.getElementById('astre'); if (!boite) return;
+    var MES = [["M2","","Amas globulaire","Verseau",6.5,323.363,-0.823],["M3","","Amas globulaire","Chiens de chasse",6.2,205.548,28.377],["M4","","Amas globulaire","Scorpion",5.6,245.897,-26.526],["M5","","Amas globulaire","Serpent",5.6,229.638,2.081],["M6","Amas du Papillon","Amas ouvert","Scorpion",4.2,265.025,-32.217],["M7","Amas de Ptolémée","Amas ouvert","Scorpion",3.3,268.463,-34.793],["M8","Nébuleuse de la Lagune","Nébuleuse et amas ouvert","Sagittaire",6.0,270.904,-24.387],["M10","","Amas globulaire","Ophiuchus",6.6,254.287,-4.099],["M11","Amas du Canard sauvage","Amas ouvert","Écu de Sobieski",6.3,282.775,-6.267],["M13","Grand amas d'Hercule","Amas globulaire","Hercule",5.8,250.422,36.46],["M15","Nuage de Pégase","Amas globulaire","Pégase",6.2,322.493,12.167],["M16","Nébuleuse de l'Aigle","Amas ouvert et nébuleuse","Serpent",6.4,274.7,-13.817],["M17","Nébuleuse Oméga, Nébuleuse du Cygne ou Nébuleuse du Fer à cheval","Nébuleuse","Sagittaire",6.0,275.108,-16.177],["M21","Croix de Webb","Amas ouvert","Sagittaire",6.5,271.15,-22.5],["M22","Amas du Sagittaire","Amas globulaire","Sagittaire",5.1,279.1,-23.905],["M24","Nuage d'étoiles du Sagittaire","Amas d'étoiles de la Voie lactée","Sagittaire",4.6,274.25,-18.55],["M25","","Amas ouvert","Sagittaire",4.6,277.9,-19.25],["M31","Galaxie d'Andromède","Galaxie spirale","Andromède",3.4,10.685,41.269],["M33","Galaxie du Triangle","Galaxie spirale","Triangle",6.27,23.458,30.66],["M34","","Amas ouvert","Persée",5.5,40.525,42.767],["M35","","Amas ouvert","Gémeaux",5.3,92.275,24.35],["M36","","Amas ouvert","Cocher",6.3,84.05,34.134],["M37","","Amas ouvert","Cocher",6.2,88.075,32.551],["M39","","Amas ouvert","Cygne",4.6,322.925,48.433],["M41","","Amas ouvert","Grand Chien",4.5,101.5,-20.767],["M42","Nébuleuse d'Orion","Nébuleuse","Orion",4.0,83.822,-5.391],["M44","Amas de la Crèche ou Amas de la Ruche","Amas ouvert","Cancer",3.7,130.1,19.983],["M45","Pléiades","Amas ouvert","Taureau",1.6,56.85,24.117],["M46","","Amas ouvert","Poupe",6.0,115.45,-14.817],["M47","","Amas ouvert","Poupe",5.2,114.15,-14.5],["M48","","Amas ouvert","Hydre",5.5,123.425,-5.75],["M50","","Amas ouvert","Licorne",5.9,105.8,-8.333],["M55","","Amas globulaire","Sagittaire",6.3,294.999,-30.965],["M62","","Amas globulaire","Ophiuchus",6.5,255.303,-30.112],["M67","","Amas ouvert","Cancer",6.1,132.825,11.817],["M92","","Amas globulaire","Hercule",6.4,259.281,43.136],["M93","","Amas ouvert","Poupe",6.0,116.15,-23.867]];
+    var lieu = lire('planetarium.obs') || {}, lat = +lieu.lat, lon = +lieu.lon, ville = lieu.city || '';
+    if (!isFinite(lat) || !isFinite(lon) || lieu.lat == null) { lat = 48.1734; lon = 6.4518; ville = 'Épinal'; }
+    var soir = new Date(auj.getFullYear(), auj.getMonth(), auj.getDate(), 22, 0, 0), jd = soir.getTime() / 86400000 + 2440587.5, R = Math.PI / 180;
+    var tsl = (280.46061837 + 360.98564736629 * (jd - 2451545) + lon) % 360;
+    MES.forEach(function (m) { var H = (tsl - m[5]) * R, d = m[6] * R, f = lat * R; m.h = Math.asin(Math.sin(f) * Math.sin(d) + Math.cos(f) * Math.cos(d) * Math.cos(H)) / R; });
+    var vis = MES.filter(function (m) { return m.h >= 30; });
+    if (!vis.length) vis = MES.slice().sort(function (a, b) { return b.h - a.h; }).slice(0, 1);
+    var m = vis[fnv(cle + '|astre') % vis.length];
+    var nom = m[1] ? m[0] + ', ' + m[1] : m[0];
+    boite.innerHTML = '';
+    boite.appendChild(el('p', {})).innerHTML = 'Ce soir vers 22&nbsp;h' + (ville ? ', depuis ' + ville.replace(/[<>&]/g, '') : '') + '&nbsp;: <b>' + nom.replace(/[<>&]/g, '') + '</b>.';
+    var DE = { 'Andromède': 'd’Andromède', 'Cancer': 'du Cancer', 'Chiens de chasse': 'des Chiens de chasse', 'Cocher': 'du Cocher', 'Cygne': 'du Cygne', 'Grand Chien': 'du Grand Chien',
+      'Gémeaux': 'des Gémeaux', 'Hercule': 'd’Hercule', 'Hydre': 'de l’Hydre', 'Licorne': 'de la Licorne', 'Ophiuchus': 'd’Ophiuchus', 'Orion': 'd’Orion', 'Persée': 'de Persée',
+      'Poupe': 'de la Poupe', 'Pégase': 'de Pégase', 'Sagittaire': 'du Sagittaire', 'Scorpion': 'du Scorpion', 'Serpent': 'du Serpent', 'Taureau': 'du Taureau',
+      'Triangle': 'du Triangle', 'Verseau': 'du Verseau', 'Écu de Sobieski': 'de l’Écu de Sobieski' };
+    boite.appendChild(el('p', {}, m[2] + (DE[m[3]] ? ' dans la constellation ' + DE[m[3]] : ' (constellation : ' + m[3] + ')') + ', de magnitude ' + String(m[4]).replace('.', ',') + ', à ' + Math.round(m.h) + '° au-dessus de l’horizon.'));
+    var pla = document.querySelector('a.tiroir[href^="Planetarium"]');
+    if (pla) { var p = el('p', {}), a = el('a', { 'class': 'bouton', href: pla.getAttribute('href') + '#ciel-xmo' + m[0] + '-soir' }, 'Le trouver dans le Planétarium'); p.appendChild(a); boite.appendChild(p); }
+    boite.appendChild(el('p', { 'class': 'petit' }, lieu.lat == null ? 'Vu d’Épinal. Choisis ton lieu dans le Planétarium : le défi suivra.' : 'Pour changer de lieu, choisis-le dans le Planétarium.'));
+  })();
 
   /* téléphone : la pièce s'ouvre centrée sur le télescope */
   function centre() {

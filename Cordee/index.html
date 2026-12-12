@@ -1,0 +1,1446 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Cordée</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Mise en page : le plateau 7×7 d'abord, cadré comme une carte topographique ; panneau de partie à droite sur grand écran, dessous sur téléphone ; fiches de règles ensuite. */
+:root {
+  --bg: #E7ECEA;          /* brume de glacier */
+  --surface: #F7F9F8;     /* névé */
+  --surface-2: #EDF1F0;
+  --ink: #1B2427;         /* ardoise */
+  --muted: #55656A;
+  --line: #C5D0CD;
+  --contour: #9E7A4E;     /* courbes de niveau */
+  --sq-a: #F4F7F6;
+  --sq-b: #D5DFDD;
+  --coord: #6F7F83;
+  --neige-body: #FCFDFD;
+  --neige-edge: #1B2427;
+  --neige-ink: #1B2427;
+  --neige-rope: #C4402A;  /* corde rouge */
+  --granit-body: #2C373B;
+  --granit-edge: #1B2427;
+  --granit-ink: #F1F5F4;
+  --granit-rope: #1E7386; /* corde bleue */
+  --signal: #D99A12;      /* jaune des panneaux de sentier */
+  --signal-soft: rgba(217, 154, 18, .30);
+  --target: rgba(27, 36, 39, .40);
+  --danger: #B3361F;
+  --font-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
+  --font-body: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1517; --surface: #162023; --surface-2: #1B2629; --ink: #E2EAE8; --muted: #98A7AA; --line: #2B373A;
+    --contour: #8C7250; --sq-a: #2C373A; --sq-b: #222C2F; --coord: #8A9A9D;
+    --neige-body: #EEF3F2; --neige-edge: #0C1112; --neige-ink: #1B2427; --neige-rope: #E2633E;
+    --granit-body: #3A474C; --granit-edge: #95A6AA; --granit-ink: #F1F5F4; --granit-rope: #4BB2C6;
+    --signal: #E8AE2A; --signal-soft: rgba(232, 174, 42, .28); --target: rgba(226, 234, 232, .45); --danger: #E2633E;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1517; --surface: #162023; --surface-2: #1B2629; --ink: #E2EAE8; --muted: #98A7AA; --line: #2B373A;
+  --contour: #8C7250; --sq-a: #2C373A; --sq-b: #222C2F; --coord: #8A9A9D;
+  --neige-body: #EEF3F2; --neige-edge: #0C1112; --neige-ink: #1B2427; --neige-rope: #E2633E;
+  --granit-body: #3A474C; --granit-edge: #95A6AA; --granit-ink: #F1F5F4; --granit-rope: #4BB2C6;
+  --signal: #E8AE2A; --signal-soft: rgba(232, 174, 42, .28); --target: rgba(226, 234, 232, .45); --danger: #E2633E;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.5;
+  padding-inline: 16px; padding-block: 12px 56px;
+}
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.05; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+button { font: inherit; color: inherit; }
+
+/* En-tête : courbes de niveau générées */
+.top { position: relative; max-width: 1100px; margin: 0 auto 16px; padding-block: 18px 16px; border-bottom: 1px solid var(--line); overflow: hidden; }
+.top .brand { position: relative; display: grid; gap: 6px; }
+.titlebar { position: relative; }
+.titlebar canvas { position: absolute; inset: -18px -16px -6px 0; width: calc(100% + 16px); height: calc(100% + 24px); pointer-events: none;
+  -webkit-mask-image: linear-gradient(to right, transparent 30%, #000 78%); mask-image: linear-gradient(to right, transparent 30%, #000 78%); }
+.titlebar h1 { position: relative; }
+h1 { font-size: clamp(46px, 11vw, 78px); text-transform: uppercase; letter-spacing: .05em; }
+.tag { color: var(--muted); max-width: 46ch; }
+.tag a { color: inherit; }
+
+.app { max-width: 1100px; margin: 0 auto; display: grid; gap: 20px; }
+@media (min-width: 880px) { .app { grid-template-columns: minmax(0, 540px) minmax(0, 1fr); align-items: start; } }
+
+/* Plateau */
+.frame { background: var(--surface); border: 1px solid var(--line); padding: 8px; border-radius: 4px; }
+.board-wrap { position: relative; width: 100%; aspect-ratio: 1 / 1; max-width: 100%; touch-action: manipulation; }
+.layer { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(7, 1fr); }
+.sq { position: relative; }
+.sq.a { background: var(--sq-a); }
+.sq.b { background: var(--sq-b); }
+.sq.last { box-shadow: inset 0 0 0 999px var(--signal-soft); }
+.sq.sel { box-shadow: inset 0 0 0 3px var(--signal), inset 0 0 0 999px var(--signal-soft); }
+.sq.danger { box-shadow: inset 0 0 0 3px var(--danger); }
+.sq .goal { position: absolute; left: 0; right: 0; height: 4px; pointer-events: none; }
+.sq .goal.t { top: 0; } .sq .goal.b { bottom: 0; }
+.sq .goal.n { background: var(--neige-rope); } .sq .goal.g { background: var(--granit-rope); }
+.coord { position: absolute; font: 500 10px/1 var(--font-mono); color: var(--coord); }
+.coord.file { right: 3px; bottom: 3px; }
+.coord.rank { left: 3px; top: 3px; }
+svg.ropes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.rope { fill: none; stroke-width: 7; stroke-linecap: round; opacity: .9; }
+.rope.n { stroke: var(--neige-rope); }
+.rope.g { stroke: var(--granit-rope); }
+.braid { fill: none; stroke: var(--surface); stroke-width: 2; stroke-dasharray: 5 9; stroke-linecap: round; opacity: .75; }
+.lastmove { stroke: var(--signal); stroke-width: 4; stroke-dasharray: 9 7; fill: none; stroke-linecap: round; }
+.lastmove-head { fill: var(--signal); }
+
+.cell { appearance: none; -webkit-appearance: none; border: 0; background: transparent; padding: 0; margin: 0; position: relative; cursor: pointer; display: grid; place-items: center; }
+.cell:focus-visible { outline: 3px solid var(--signal); outline-offset: -3px; z-index: 3; }
+.cell .pc { width: 84%; height: 84%; transition: transform .18s ease, opacity .18s ease; }
+.cell.cut .pc { opacity: .5; }
+.cell.cut .pc .body { stroke-dasharray: 9 6; }
+.cell.tired .pc { transform: rotate(-18deg); }
+.cell .breath { position: absolute; right: 2%; top: 2%; width: 34%; height: 34%; }
+.cell.target::after { content: ""; position: absolute; width: 26%; height: 26%; border-radius: 50%; background: var(--target); pointer-events: none; }
+.cell.target.capture::after { width: 92%; height: 92%; background: transparent; border: 4px solid var(--target); }
+.cell.moved .pc { animation: pop .28s ease-out; }
+.cell.moved.tired .pc { animation: popTired .28s ease-out; }
+@keyframes pop { from { transform: scale(.82); } to { transform: scale(1); } }
+@keyframes popTired { from { transform: rotate(-18deg) scale(.82); } to { transform: rotate(-18deg) scale(1); } }
+
+/* Pièces */
+.pc .body { fill: var(--neige-body); stroke: var(--neige-edge); stroke-width: 3.5; }
+.pc .ink { fill: var(--neige-ink); }
+.pc .inks { stroke: var(--neige-ink); fill: none; }
+.pc.g .body { fill: var(--granit-body); stroke: var(--granit-edge); }
+.pc.g .ink { fill: var(--granit-ink); }
+.pc.g .inks { stroke: var(--granit-ink); }
+.breath .puff { fill: var(--surface); stroke: var(--ink); stroke-width: 6; }
+.breath .puffl { fill: none; stroke: var(--ink); stroke-width: 7; stroke-linecap: round; }
+
+/* Panneau */
+.panel { display: grid; gap: 16px; min-width: 0; align-content: start; }
+.status { display: grid; gap: 4px; }
+.status .big { font-family: var(--font-display); font-size: 30px; font-weight: 600; line-height: 1.1; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.status .sub { color: var(--muted); font-size: 15px; }
+.turn-dot { width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid var(--neige-edge); background: var(--neige-body); flex: none; }
+.turn-dot.g { background: var(--granit-body); border-color: var(--granit-edge); }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.act { font-weight: 700; font-size: 15px; line-height: 1; padding: 12px 15px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
+.act:hover { border-color: var(--muted); }
+.act.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.act:disabled { opacity: .45; cursor: default; }
+.act:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
+fieldset.seg { border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset.seg legend { font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin-bottom: 7px; padding: 0; }
+.opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.opts input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.opts label { padding: 8px 13px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; font-size: 14px; background: var(--surface); line-height: 1.2; }
+.opts input:checked + label { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.opts input:focus-visible + label { outline: 3px solid var(--signal); outline-offset: 2px; }
+.hint { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.help { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 8px; }
+.help h3 { font-size: 24px; display: flex; align-items: center; gap: 8px; }
+.help h3 svg { width: 30px; height: 30px; flex: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 12.5px; font-weight: 700; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); }
+.chip.warn { border-color: var(--danger); color: var(--danger); }
+.chip.ok { border-color: var(--line); }
+.promo { display: grid; gap: 8px; background: var(--surface); border: 2px solid var(--signal); border-radius: var(--radius); padding: 12px 14px; }
+.promo .btns .act { display: flex; align-items: center; gap: 8px; }
+.promo .act svg { width: 26px; height: 26px; }
+details.journal { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; }
+details.journal summary { cursor: pointer; font-weight: 700; }
+.journal ol { margin: 10px 0 0; padding-left: 2.2em; font: 500 13.5px/1.7 var(--font-mono); max-height: 260px; overflow: auto; font-variant-numeric: tabular-nums; }
+.journal li span + span::before { content: "  ·  "; color: var(--muted); }
+
+/* Règles */
+.rules { max-width: 1100px; margin: 44px auto 0; display: grid; gap: 22px; }
+.rules > header { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 22px; }
+.rules h2 { font-size: clamp(34px, 7vw, 46px); text-transform: uppercase; letter-spacing: .05em; }
+.lede { max-width: 66ch; }
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.setup { display: grid; gap: 18px; align-items: start; }
+@media (min-width: 720px) { .setup { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); } }
+.setup svg { width: 100%; max-width: 260px; height: auto; }
+.setup ul, .ends ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 66ch; }
+.cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 232px), 1fr)); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; display: grid; gap: 9px; align-content: start; min-width: 0; }
+.card h3 { font-size: 26px; display: flex; align-items: center; gap: 8px; }
+.card h3 svg { width: 30px; height: 30px; flex: none; }
+.card .meta { font: 500 12px/1.3 var(--font-mono); color: var(--muted); }
+.card svg.mini { width: 100%; max-width: 230px; height: auto; justify-self: center; }
+.card .cap { font-size: 13.5px; color: var(--muted); }
+.laws { display: grid; gap: 14px; }
+@media (min-width: 720px) { .laws { grid-template-columns: 1fr 1fr; } }
+.law { border: 2px solid var(--ink); border-radius: var(--radius); padding: 16px; display: grid; gap: 10px; background: var(--surface); align-content: start; }
+.law h3 { font-size: 30px; text-transform: uppercase; letter-spacing: .04em; }
+.law svg.mini { width: 100%; max-width: 250px; height: auto; justify-self: center; }
+.values { display: grid; gap: 6px; max-width: 520px; }
+.vrow { display: grid; grid-template-columns: 110px 1fr 46px; align-items: center; gap: 10px; font-size: 14.5px; }
+.vbar { height: 10px; border-radius: 5px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
+.vbar i { display: block; height: 100%; background: var(--contour); }
+.vrow .num { font: 500 13px var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; }
+.foot { color: var(--muted); font-size: 13.5px; max-width: 70ch; }
+@media (prefers-reduced-motion: reduce) { .cell .pc { transition: none; } .cell.moved .pc { animation: none; } }
+</style>
+
+<header class="top">
+  <div class="brand">
+    <div class="titlebar"><canvas id="topo" aria-hidden="true"></canvas><h1>Cordée</h1></div>
+    <p class="tag">Deux cordées s'affrontent sur un plateau de 7×7. Prenez le Guide adverse ou faites traverser le vôtre, sans jamais lâcher la corde. <a href="#regles">Lire les règles</a></p>
+  </div>
+</header>
+
+<main class="app">
+  <section class="board-col" aria-label="Plateau de jeu">
+    <div class="frame">
+      <div class="board-wrap" id="boardWrap">
+        <div class="layer" id="squares" aria-hidden="true"></div>
+        <svg class="ropes" id="ropes" viewBox="0 0 700 700" aria-hidden="true"></svg>
+        <div class="layer" id="cells" role="grid" aria-label="Plateau 7 par 7"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Partie">
+    <div class="status" id="status" aria-live="polite"></div>
+    <div class="btns">
+      <button class="act primary" id="btnNew" type="button">Nouvelle partie</button>
+      <button class="act" id="btnUndo" type="button">Annuler le coup</button>
+    </div>
+    <div id="promoBox" hidden></div>
+    <div class="help" id="help" aria-live="polite"></div>
+    <fieldset class="seg">
+      <legend>Adversaire</legend>
+      <div class="opts" id="optOpp">
+        <input type="radio" name="opp" id="opp-facile" value="facile"><label for="opp-facile">IA facile</label>
+        <input type="radio" name="opp" id="opp-moyen" value="moyen"><label for="opp-moyen">IA moyenne</label>
+        <input type="radio" name="opp" id="opp-fort" value="fort"><label for="opp-fort">IA forte</label>
+        <input type="radio" name="opp" id="opp-deux" value="deux"><label for="opp-deux">Deux joueurs</label>
+      </div>
+      <p class="hint">L'IA calcule 1, 3 ou 5 demi-coups à l'avance.</p>
+    </fieldset>
+    <fieldset class="seg" id="sideSet">
+      <legend>Vous jouez</legend>
+      <div class="opts">
+        <input type="radio" name="side" id="side-0" value="0"><label for="side-0">Neige (commence)</label>
+        <input type="radio" name="side" id="side-1" value="1"><label for="side-1">Granit</label>
+      </div>
+    </fieldset>
+    <details class="journal" id="journal">
+      <summary>Journal des coups</summary>
+      <ol id="moves"></ol>
+    </details>
+  </section>
+</main>
+
+<section class="rules" id="regles" aria-label="Règles">
+  <header>
+    <p class="eyebrow">Règles complètes</p>
+    <h2>Comment on joue</h2>
+    <p class="lede">Deux joueurs, Neige (pièces claires, qui commence) et Granit (pièces sombres). On joue chacun son tour, une pièce par tour. On prend une pièce adverse en se posant sur sa case, comme aux échecs. Vous gagnez dès que vous prenez le Guide adverse, ou dès que votre Guide atteint la rangée de départ adverse : c'est la traversée. Il n'y a ni échec ni mat.</p>
+  </header>
+  <div class="setup">
+    <div id="setupDiagram"></div>
+    <div>
+      <p class="eyebrow">Mise en place</p>
+      <ul>
+        <li>Rangée du fond, de gauche à droite : Luge, Chamois, Écho, Guide, Écho, Chamois, Luge.</li>
+        <li>Devant : sept Grimpeurs.</li>
+        <li>Neige occupe les rangées 1 et 2, Granit les rangées 6 et 7, en miroir. Neige joue en premier.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="laws">
+    <article class="law">
+      <p class="eyebrow">Règle 1</p>
+      <h3>La corde</h3>
+      <p>Une pièce ne peut bouger que si elle est reliée à son Guide : elle le touche, ou elle touche une pièce de son camp elle-même reliée. Les côtés et les coins comptent. Une pièce coupée reste en jeu : elle bloque, elle peut être prise, et elle redevient mobile dès qu'une pièce reliée vient la toucher.</p>
+      <div id="lawCorde"></div>
+      <p class="cap">Sur le plateau, la corde est dessinée entre les pièces reliées. Une pièce coupée apparaît en pointillés.</p>
+    </article>
+    <article class="law">
+      <p class="eyebrow">Règle 2</p>
+      <h3>Le souffle</h3>
+      <p>La pièce que vous avez jouée à votre tour précédent reprend son souffle : elle ne peut pas bouger ce tour-ci, ni pour se déplacer ni pour prendre. Seule exception : si aucune autre de vos pièces ne peut jouer.</p>
+      <div id="lawSouffle"></div>
+      <p class="cap">Une pièce essoufflée est penchée et porte un petit nuage. Une attaque lancée par la pièce que l'on vient de jouer ne peut donc frapper qu'un tour plus tard.</p>
+    </article>
+  </div>
+  <div>
+    <p class="eyebrow">Les cinq pièces</p>
+    <div class="cards" id="cards"></div>
+  </div>
+  <div class="ends">
+    <p class="eyebrow">Fin de partie</p>
+    <ul>
+      <li>Vous gagnez en prenant le Guide adverse.</li>
+      <li>Vous gagnez aussi dès que votre Guide atteint la rangée de départ adverse : la rangée 7 pour Neige, la rangée 1 pour Granit. Sur le plateau, cette arrivée est soulignée de la couleur de votre corde.</li>
+      <li>Un joueur qui ne peut plus jouer aucun coup a perdu.</li>
+      <li>Si 50 tours de suite passent sans prise ni coup de Grimpeur, la partie est nulle.</li>
+    </ul>
+  </div>
+  <div>
+    <p class="eyebrow">Ce que coûte une pièce en moins</p>
+    <div class="values" id="values"></div>
+    <p class="foot" id="valuesFoot"></p>
+  </div>
+</section>
+
+<script id="engine">/* Cordée — moteur de règles + IA alpha-bêta.
+   Utilisable dans Node (require) et dans le navigateur (window.CordeeEngine).
+   Contient aussi un « mini-échecs » de référence (prise du roi, sans roque ni prise en passant)
+   pour comparer les mesures avec les mêmes outils. */
+(function (root) {
+'use strict';
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const zr = mulberry32(0x9E3779B9);
+function r32() { return (zr() * 4294967296) | 0; }
+
+// =====================================================================
+// CORDÉE
+// =====================================================================
+const GUIDE = 1, GRIMP = 2, LUGE = 3, CHAMOIS = 4, ECHO = 5;
+const LETTER = { G: GUIDE, P: GRIMP, L: LUGE, C: CHAMOIS, E: ECHO, '.': 0 };
+const TYPE_LETTER = ['', 'G', 'P', 'L', 'C', 'E'];
+const D8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]; // 4 orthogonales d'abord
+
+const CORDEE_DEFAULTS = {
+  size: 7,
+  back: 'LCEGECL',
+  front: 'PPPPPPP',
+  corde: true,          // règle de la corde (seules les pièces reliées au Guide bougent)
+  cordeRadius: 1,       // distance de liaison (1 = cases voisines, diagonales comprises)
+  lugeDirs: 4,          // 4 = orthogonal, 8 = toutes directions
+  chamoisChain: false,  // sauts enchaînés
+  echoMode: 'pm',       // 'pm' = vecteur adverse et son opposé ; 'four' = + reflets ; 'none'
+  mue: false,           // la pièce qui prend devient la pièce prise
+  fatigue: false,       // une pièce ne peut pas bouger deux tours de suite
+  promo: [LUGE, CHAMOIS, ECHO],
+  grimp: 'fwd3',        // 'fwd3' = avance et prend tout droit ou en diagonale avant ; 'pawn' = avance tout droit, prend en diagonale
+  summit: 'none',       // 'none' | 'center' (Guide sur la case centrale = victoire immédiate) | 'hold' (victoire s'il y est encore au début de son tour) | 'far' (Guide sur la dernière rangée adverse)
+  summitW: 0.15,        // poids IA : proximité du Guide au sommet
+  ropeMin: 2,
+  summitShape: 'lin',   // forme du bonus d'avancée du Guide : 'lin' ou 'quad'           // 'farRoped' : nombre minimal de pièces encordées au Guide à l'arrivée
+  noCapLimit: 100,      // demi-coups sans prise ni coup de Grimpeur -> nulle
+  maxPlies: 400,
+  values: [0, 0, 1, 3, 3, 2.5],
+  strand: 0.8,          // poids d'une pièce coupée de la corde (évaluation IA)
+  adv: 0.1,             // bonus d'avancée des Grimpeurs (évaluation IA)
+};
+
+class Cordee {
+  constructor(opts) {
+    const o = this.o = Object.assign({}, CORDEE_DEFAULTS, opts || {});
+    o.values = (opts && opts.values ? opts.values : CORDEE_DEFAULTS.values).slice();
+    o.promo = (opts && opts.promo ? opts.promo : CORDEE_DEFAULTS.promo).slice();
+    const n = this.n = o.size, N = this.N = n * n;
+    this.board = new Int8Array(N);
+    this.X = new Int8Array(N); this.Y = new Int8Array(N);
+    for (let s = 0; s < N; s++) { this.X[s] = s % n; this.Y[s] = (s / n) | 0; }
+    this.center = ((n - 1) >> 1) * n + ((n - 1) >> 1);
+    this.nb = [];
+    for (let d = 0; d < 8; d++) {
+      const a = new Int8Array(N);
+      for (let s = 0; s < N; s++) {
+        const x = this.X[s] + D8[d][0], y = this.Y[s] + D8[d][1];
+        a[s] = (x >= 0 && x < n && y >= 0 && y < n) ? y * n + x : -1;
+      }
+      this.nb.push(a);
+    }
+    const r = o.cordeRadius;
+    this.cnb = [];
+    for (let s = 0; s < N; s++) {
+      const L = [];
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        if (!dx && !dy) continue;
+        const x = this.X[s] + dx, y = this.Y[s] + dy;
+        if (x >= 0 && x < n && y >= 0 && y < n) L.push(y * n + x);
+      }
+      this.cnb.push(Int8Array.from(L));
+    }
+    const nz = 16 * N;
+    this.zLo = new Int32Array(nz); this.zHi = new Int32Array(nz);
+    for (let i = 0; i < nz; i++) { this.zLo[i] = r32(); this.zHi[i] = r32(); }
+    this.zsLo = r32(); this.zsHi = r32();
+    const V = (2 * n - 1) * (2 * n - 1) + 1;
+    this.zvLo = new Int32Array(V); this.zvHi = new Int32Array(V);
+    for (let i = 0; i < V; i++) { this.zvLo[i] = r32(); this.zvHi[i] = r32(); }
+    this.ztLo = new Int32Array(2 * (N + 1)); this.ztHi = new Int32Array(2 * (N + 1));
+    for (let i = 0; i < this.ztLo.length; i++) { this.ztLo[i] = r32(); this.ztHi[i] = r32(); }
+    this.act = [new Uint8Array(N), new Uint8Array(N)];
+    this.q = new Int8Array(N);
+    this.mark = new Uint8Array(N); this.mark2 = new Uint8Array(N);
+    this.dfs = new Int8Array(N + 1);
+    const S = 1200;
+    this.uM = new Int32Array(S); this.uP = new Int8Array(S); this.uC = new Int8Array(S);
+    this.uNC = new Int16Array(S); this.uLF = new Int8Array(S); this.uLT = new Int8Array(S);
+    this.uT0 = new Int8Array(S); this.uT1 = new Int8Array(S);
+    this.uG0 = new Int8Array(S); this.uG1 = new Int8Array(S);
+    this.uW = new Int8Array(S); this.uHL = new Int32Array(S); this.uHH = new Int32Array(S);
+    this.reset();
+  }
+
+  reset() {
+    const o = this.o, n = this.n, b = this.board;
+    b.fill(0);
+    const bB = o.backB || o.back, fB = o.frontB || o.front;
+    for (let x = 0; x < n; x++) {
+      b[x] = LETTER[o.back[x]] || 0; b[n + x] = LETTER[o.front[x]] || 0;
+      b[(n - 1) * n + x] = -(LETTER[bB[x]] || 0); b[(n - 2) * n + x] = -(LETTER[fB[x]] || 0);
+    }
+    this.side = 0; this.ply = 0; this.noCap = 0;
+    this.lastFrom = -1; this.lastTo = -1;
+    this.tired = [-1, -1];
+    this.guide = [-1, -1];
+    for (let s = 0; s < this.N; s++) { if (b[s] === GUIDE) this.guide[0] = s; if (b[s] === -GUIDE) this.guide[1] = s; }
+    this.winner = -1; this.sp = 0;
+    this.computeHash();
+  }
+
+  zi(p, s) { return p > 0 ? p * this.N + s : (8 - p) * this.N + s; }
+  vecIndex() {
+    const n = this.n;
+    if (this.lastFrom < 0) return (2 * n - 1) * (2 * n - 1);
+    const dx = this.X[this.lastTo] - this.X[this.lastFrom], dy = this.Y[this.lastTo] - this.Y[this.lastFrom];
+    return (dx + n - 1) * (2 * n - 1) + (dy + n - 1);
+  }
+  computeHash() {
+    let lo = 0, hi = 0; const b = this.board;
+    for (let s = 0; s < this.N; s++) if (b[s]) { const i = this.zi(b[s], s); lo ^= this.zLo[i]; hi ^= this.zHi[i]; }
+    if (this.side) { lo ^= this.zsLo; hi ^= this.zsHi; }
+    const v = this.vecIndex(); lo ^= this.zvLo[v]; hi ^= this.zvHi[v];
+    if (this.o.fatigue) for (let sd = 0; sd < 2; sd++) { const t = sd * (this.N + 1) + this.tired[sd] + 1; lo ^= this.ztLo[t]; hi ^= this.ztHi[t]; }
+    this.hLo = lo; this.hHi = hi;
+  }
+
+  // Pièces reliées au Guide (composante connexe, voisinage de Tchebychev de rayon cordeRadius)
+  computeActive(side) {
+    const a = this.act[side], b = this.board, N = this.N;
+    const sign = side === 0 ? 1 : -1;
+    if (!this.o.corde) { for (let s = 0; s < N; s++) a[s] = (b[s] * sign > 0) ? 1 : 0; return a; }
+    a.fill(0);
+    const g = this.guide[side]; if (g < 0) return a;
+    const q = this.q; a[g] = 1; q[0] = g; let h = 0, t = 1;
+    while (h < t) {
+      const s = q[h++], L = this.cnb[s];
+      for (let i = 0; i < L.length; i++) { const u = L[i]; if (!a[u] && b[u] * sign > 0) { a[u] = 1; q[t++] = u; } }
+    }
+    return a;
+  }
+
+  genMoves(buf, capOnly) {
+    const side = this.side;
+    const a = this.computeActive(side);
+    const tired = this.o.fatigue ? this.tired[side] : -1;
+    let c = this._gen(buf, capOnly, a, tired);
+    if (tired >= 0 && a[tired] && this.board[tired] * (side === 0 ? 1 : -1) > 0) {
+      if (this.o.fatigue === 'capture') {
+        // la pièce essoufflée peut encore prendre (mais pas se déplacer sans prendre)
+        const tmp = this._tmp || (this._tmp = new Int32Array(512));
+        const keep = this.act2 || (this.act2 = new Uint8Array(this.N));
+        keep.fill(0); keep[tired] = 1;
+        const k = this._gen(tmp, true, keep, -1);
+        for (let i = 0; i < k; i++) buf[c++] = tmp[i];
+      }
+      if (c === 0 && !capOnly) c = this._gen(buf, capOnly, a, -1);
+    }
+    return c;
+  }
+
+  _gen(buf, capOnly, act, tired) {
+    const b = this.board, n = this.n, N = this.N, o = this.o, X = this.X, Y = this.Y, nb = this.nb;
+    const sign = this.side === 0 ? 1 : -1;
+    const lastRow = this.side === 0 ? n - 1 : 0;
+    let c = 0;
+    for (let s = 0; s < N; s++) {
+      if (!act[s] || s === tired) continue;
+      const t = b[s] * sign; if (t <= 0) continue;
+      if (t === GUIDE) {
+        for (let d = 0; d < 8; d++) {
+          const u = nb[d][s]; if (u < 0) continue;
+          const q = b[u] * sign; if (q > 0 || (capOnly && q === 0)) continue;
+          buf[c++] = s | (u << 6);
+        }
+      } else if (t === GRIMP) {
+        const ny = Y[s] + sign; if (ny < 0 || ny >= n) continue;
+        const pawn = o.grimp === 'pawn';
+        for (let dx = -1; dx <= 1; dx++) {
+          const x = X[s] + dx; if (x < 0 || x >= n) continue;
+          const u = ny * n + x, q = b[u] * sign;
+          if (q > 0 || (capOnly && q === 0)) continue;
+          if (pawn && ((dx === 0 && q !== 0) || (dx !== 0 && q === 0))) continue;
+          if (ny === lastRow && -q !== GUIDE && !(o.mue && q < 0 && -q !== GRIMP)) {
+            for (let k = 0; k < o.promo.length; k++) buf[c++] = s | (u << 6) | (o.promo[k] << 12);
+          } else buf[c++] = s | (u << 6);
+        }
+      } else if (t === LUGE) {
+        const nd = o.lugeDirs;
+        for (let d = 0; d < nd; d++) {
+          const u = nb[d][s]; if (u < 0) continue;
+          const q = b[u] * sign; if (q > 0) continue;
+          if (q < 0) { buf[c++] = s | (u << 6); continue; }
+          let cur = u;
+          for (;;) {
+            const nx = nb[d][cur];
+            if (nx < 0) { if (!capOnly) buf[c++] = s | (cur << 6); break; }
+            const qq = b[nx] * sign;
+            if (qq > 0) { if (!capOnly) buf[c++] = s | (cur << 6); break; }
+            if (qq < 0) { buf[c++] = s | (nx << 6); break; }
+            cur = nx;
+          }
+        }
+      } else if (t === CHAMOIS) {
+        if (!o.chamoisChain) {
+          for (let d = 0; d < 8; d++) {
+            const a1 = nb[d][s]; if (a1 < 0 || b[a1] === 0) continue;
+            const l = nb[d][a1]; if (l < 0) continue;
+            const q = b[l] * sign; if (q > 0 || (capOnly && q === 0)) continue;
+            buf[c++] = s | (l << 6);
+          }
+        } else c = this._chain(buf, c, s, sign, capOnly);
+      } else if (t === ECHO) {
+        if (this.lastFrom < 0 || o.echoMode === 'none') continue;
+        const dx = X[this.lastTo] - X[this.lastFrom], dy = Y[this.lastTo] - Y[this.lastFrom];
+        c = this._echo(buf, c, s, dx, dy, sign, capOnly);
+        c = this._echo(buf, c, s, -dx, -dy, sign, capOnly);
+        if (o.echoMode === 'four' && dx !== 0 && dy !== 0) {
+          c = this._echo(buf, c, s, -dx, dy, sign, capOnly);
+          c = this._echo(buf, c, s, dx, -dy, sign, capOnly);
+        }
+      }
+    }
+    return c;
+  }
+  _echo(buf, c, s, vx, vy, sign, capOnly) {
+    const x = this.X[s] + vx, y = this.Y[s] + vy, n = this.n;
+    if (x < 0 || x >= n || y < 0 || y >= n) return c;
+    const u = y * n + x, q = this.board[u] * sign;
+    if (q > 0 || (capOnly && q === 0)) return c;
+    buf[c++] = s | (u << 6); return c;
+  }
+  _chain(buf, c, s, sign, capOnly) {
+    const b = this.board, nb = this.nb, vis = this.mark, capm = this.mark2, st = this.dfs;
+    const saved = b[s]; b[s] = 0;
+    const list = [s]; vis[s] = 1;
+    let sp = 0; st[sp++] = s;
+    while (sp > 0) {
+      const cur = st[--sp];
+      for (let d = 0; d < 8; d++) {
+        const a1 = nb[d][cur]; if (a1 < 0 || b[a1] === 0) continue;
+        const l = nb[d][a1]; if (l < 0 || vis[l] || capm[l]) continue;
+        const q = b[l] * sign;
+        if (q > 0) continue;
+        if (q < 0) { capm[l] = 1; list.push(l); buf[c++] = s | (l << 6); continue; }
+        vis[l] = 1; list.push(l);
+        if (!capOnly) buf[c++] = s | (l << 6);
+        st[sp++] = l;
+      }
+    }
+    for (let i = 0; i < list.length; i++) { vis[list[i]] = 0; capm[list[i]] = 0; }
+    b[s] = saved;
+    return c;
+  }
+
+  make(m) {
+    const from = m & 63, to = (m >> 6) & 63, promo = (m >> 12) & 7;
+    const b = this.board, side = this.side, sign = side === 0 ? 1 : -1, N = this.N;
+    const p = b[from], cap = b[to];
+    const k = this.sp++;
+    this.uM[k] = m; this.uP[k] = p; this.uC[k] = cap; this.uNC[k] = this.noCap;
+    this.uLF[k] = this.lastFrom; this.uLT[k] = this.lastTo;
+    this.uT0[k] = this.tired[0]; this.uT1[k] = this.tired[1];
+    this.uG0[k] = this.guide[0]; this.uG1[k] = this.guide[1];
+    this.uW[k] = this.winner; this.uHL[k] = this.hLo; this.uHH[k] = this.hHi;
+    let lo = this.hLo, hi = this.hHi, i;
+    i = this.vecIndex(); lo ^= this.zvLo[i]; hi ^= this.zvHi[i];
+    if (this.o.fatigue) { i = side * (N + 1) + this.tired[side] + 1; lo ^= this.ztLo[i]; hi ^= this.ztHi[i]; }
+    i = this.zi(p, from); lo ^= this.zLo[i]; hi ^= this.zHi[i];
+    if (cap) { i = this.zi(cap, to); lo ^= this.zLo[i]; hi ^= this.zHi[i]; }
+    let np = p; const pt = p * sign;
+    if (cap) {
+      const ct = -cap * sign;
+      if (ct === GUIDE) { this.winner = side; this.guide[side ^ 1] = -1; }
+      else if (this.o.mue && pt !== GUIDE) np = sign * ct;
+    }
+    if (promo) np = sign * promo;
+    b[from] = 0; b[to] = np;
+    i = this.zi(np, to); lo ^= this.zLo[i]; hi ^= this.zHi[i];
+    if (pt === GUIDE) this.guide[side] = to;
+    this.lastFrom = from; this.lastTo = to;
+    this.tired[side] = to;
+    this.noCap = (cap || pt === GRIMP) ? 0 : this.noCap + 1;
+    const sm = this.o.summit;
+    if (sm !== 'none' && this.winner === -1) {
+      if (sm === 'center' && pt === GUIDE && to === this.center) this.winner = side;
+      else if (sm === 'far' && pt === GUIDE && this.Y[to] === (side === 0 ? this.n - 1 : 0)) this.winner = side;
+      else if (sm === 'farRoped' && pt === GUIDE && this.Y[to] === (side === 0 ? this.n - 1 : 0)) {
+        // la cordée doit arriver ensemble : le Guide encordé à au moins `ropeMin` pièces
+        const a = this.computeActive(side); let k = -1;
+        for (let s = 0; s < this.N; s++) if (a[s]) k++;
+        if (k >= this.o.ropeMin) this.winner = side;
+      }
+      else if (sm === 'farHold') { const op = side ^ 1, gs = this.guide[op]; if (gs >= 0 && this.Y[gs] === (op === 0 ? this.n - 1 : 0)) this.winner = op; }
+      else if (sm === 'hold' && this.guide[side ^ 1] === this.center) this.winner = side ^ 1;
+    }
+    i = this.vecIndex(); lo ^= this.zvLo[i]; hi ^= this.zvHi[i];
+    if (this.o.fatigue) { i = side * (N + 1) + to + 1; lo ^= this.ztLo[i]; hi ^= this.ztHi[i]; }
+    lo ^= this.zsLo; hi ^= this.zsHi;
+    this.side = side ^ 1; this.ply++;
+    this.hLo = lo; this.hHi = hi;
+  }
+  unmake() {
+    const k = --this.sp, m = this.uM[k];
+    const from = m & 63, to = (m >> 6) & 63, b = this.board;
+    b[from] = this.uP[k]; b[to] = this.uC[k];
+    this.noCap = this.uNC[k]; this.lastFrom = this.uLF[k]; this.lastTo = this.uLT[k];
+    this.tired[0] = this.uT0[k]; this.tired[1] = this.uT1[k];
+    this.guide[0] = this.uG0[k]; this.guide[1] = this.uG1[k];
+    this.winner = this.uW[k]; this.hLo = this.uHL[k]; this.hHi = this.uHH[k];
+    this.side ^= 1; this.ply--;
+  }
+  isDraw() { return this.noCap >= this.o.noCapLimit || this.ply >= this.o.maxPlies; }
+  isCapture(m) { return this.board[(m >> 6) & 63] !== 0; }
+
+  evaluate() {
+    const b = this.board, N = this.N, n = this.n, o = this.o, v = o.values, Y = this.Y;
+    const a0 = this.computeActive(0), a1 = this.computeActive(1);
+    let sc = 0;
+    for (let s = 0; s < N; s++) {
+      const p = b[s]; if (!p) continue;
+      if (p > 0) { let w = v[p]; if (o.corde && !a0[s]) w *= o.strand; if (p === GRIMP) w += o.adv * Y[s]; sc += w; }
+      else { const t = -p; let w = v[t]; if (o.corde && !a1[s]) w *= o.strand; if (t === GRIMP) w += o.adv * (n - 1 - Y[s]); sc -= w; }
+    }
+    if (o.summit !== 'none') {
+      const half = (n - 1) >> 1;
+      for (let sd = 0; sd < 2; sd++) {
+        const gs = this.guide[sd]; if (gs < 0) continue;
+        let w;
+        if (o.summit === 'far' || o.summit === 'farRoped' || o.summit === 'farHold') {
+          const adv = sd === 0 ? Y[gs] : n - 1 - Y[gs];
+          w = o.summitShape === 'quad' ? o.summitW * adv * adv / (n - 1) : o.summitW * adv * half / (n - 1);
+        }
+        else w = o.summitW * (half - Math.max(Math.abs(this.X[gs] - half), Math.abs(Y[gs] - half)));
+        sc += sd === 0 ? w : -w;
+      }
+    }
+    return this.side === 0 ? sc : -sc;
+  }
+  orderScore(m) {
+    const from = m & 63, to = (m >> 6) & 63, promo = (m >> 12) & 7;
+    const b = this.board, v = this.o.values, cap = b[to];
+    let sc = 0;
+    if (cap) {
+      const ct = cap < 0 ? -cap : cap;
+      if (ct === GUIDE) return 1e6;
+      const pt = b[from] < 0 ? -b[from] : b[from];
+      const gain = this.o.mue ? (pt === GUIDE ? v[ct] : 2 * v[ct] - v[pt]) : v[ct] - 0.1 * v[pt];
+      sc = 1000 + 10 * gain;
+    }
+    if (promo) sc += 500 + 10 * v[promo];
+    return sc;
+  }
+  sqName(s) { return 'abcdefghij'[this.X[s]] + (this.Y[s] + 1); }
+  moveStr(m) {
+    const from = m & 63, to = (m >> 6) & 63, promo = (m >> 12) & 7;
+    const p = Math.abs(this.board[from]);
+    return TYPE_LETTER[p] + this.sqName(from) + (this.board[to] ? 'x' : '-') + this.sqName(to) + (promo ? '=' + TYPE_LETTER[promo] : '');
+  }
+  pieceAt(s) { return this.board[s]; }
+}
+
+// =====================================================================
+// MINI-ÉCHECS de référence (prise du roi, pas de roque ni de prise en passant, promotion en dame)
+// =====================================================================
+const CP = 1, CN = 2, CB = 3, CR = 4, CQ = 5, CK = 6;
+const KN = [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]];
+class MiniChess {
+  constructor(opts) {
+    this.o = Object.assign({ noCapLimit: 100, maxPlies: 400, values: [0, 1, 3, 3.25, 5, 9, 0] }, opts || {});
+    const n = this.n = 8, N = this.N = 64;
+    this.board = new Int8Array(N);
+    this.X = new Int8Array(N); this.Y = new Int8Array(N);
+    for (let s = 0; s < N; s++) { this.X[s] = s % n; this.Y[s] = (s / n) | 0; }
+    this.nb = [];
+    for (let d = 0; d < 8; d++) {
+      const a = new Int8Array(N);
+      for (let s = 0; s < N; s++) { const x = this.X[s] + D8[d][0], y = this.Y[s] + D8[d][1]; a[s] = (x >= 0 && x < n && y >= 0 && y < n) ? y * n + x : -1; }
+      this.nb.push(a);
+    }
+    this.kn = [];
+    for (let s = 0; s < N; s++) {
+      const L = [];
+      for (const [dx, dy] of KN) { const x = this.X[s] + dx, y = this.Y[s] + dy; if (x >= 0 && x < n && y >= 0 && y < n) L.push(y * n + x); }
+      this.kn.push(Int8Array.from(L));
+    }
+    this.zLo = new Int32Array(16 * N); this.zHi = new Int32Array(16 * N);
+    for (let i = 0; i < 16 * N; i++) { this.zLo[i] = r32(); this.zHi[i] = r32(); }
+    this.zsLo = r32(); this.zsHi = r32();
+    const S = 1200;
+    this.uM = new Int32Array(S); this.uP = new Int8Array(S); this.uC = new Int8Array(S);
+    this.uNC = new Int16Array(S); this.uW = new Int8Array(S); this.uHL = new Int32Array(S); this.uHH = new Int32Array(S);
+    this.reset();
+  }
+  reset() {
+    const b = this.board; b.fill(0);
+    const back = [CR, CN, CB, CQ, CK, CB, CN, CR];
+    for (let x = 0; x < 8; x++) { b[x] = back[x]; b[8 + x] = CP; b[48 + x] = -CP; b[56 + x] = -back[x]; }
+    this.side = 0; this.ply = 0; this.noCap = 0; this.winner = -1; this.sp = 0;
+    let lo = 0, hi = 0;
+    for (let s = 0; s < 64; s++) if (b[s]) { const i = this.zi(b[s], s); lo ^= this.zLo[i]; hi ^= this.zHi[i]; }
+    this.hLo = lo; this.hHi = hi;
+  }
+  zi(p, s) { return p > 0 ? p * 64 + s : (8 - p) * 64 + s; }
+  genMoves(buf, capOnly) {
+    const b = this.board, nb = this.nb, X = this.X, Y = this.Y;
+    const sign = this.side === 0 ? 1 : -1;
+    let c = 0;
+    for (let s = 0; s < 64; s++) {
+      const t = b[s] * sign; if (t <= 0) continue;
+      if (t === CP) {
+        const y = Y[s], ny = y + sign; if (ny < 0 || ny > 7) continue;
+        const promo = (ny === 7 || ny === 0) ? (CQ << 12) : 0;
+        const f = ny * 8 + X[s];
+        if (!capOnly && b[f] === 0) {
+          buf[c++] = s | (f << 6) | promo;
+          const start = this.side === 0 ? 1 : 6;
+          if (y === start) { const f2 = (y + 2 * sign) * 8 + X[s]; if (b[f2] === 0) buf[c++] = s | (f2 << 6); }
+        }
+        for (const dx of [-1, 1]) {
+          const x = X[s] + dx; if (x < 0 || x > 7) continue;
+          const u = ny * 8 + x; if (b[u] * sign < 0) buf[c++] = s | (u << 6) | promo;
+        }
+      } else if (t === CN) {
+        const L = this.kn[s];
+        for (let i = 0; i < L.length; i++) { const u = L[i], q = b[u] * sign; if (q > 0 || (capOnly && q === 0)) continue; buf[c++] = s | (u << 6); }
+      } else if (t === CK) {
+        for (let d = 0; d < 8; d++) { const u = nb[d][s]; if (u < 0) continue; const q = b[u] * sign; if (q > 0 || (capOnly && q === 0)) continue; buf[c++] = s | (u << 6); }
+      } else {
+        const d0 = t === CB ? 4 : 0, d1 = t === CR ? 4 : 8;
+        for (let d = d0; d < d1; d++) {
+          let u = nb[d][s];
+          while (u >= 0) {
+            const q = b[u] * sign;
+            if (q > 0) break;
+            if (q < 0) { buf[c++] = s | (u << 6); break; }
+            if (!capOnly) buf[c++] = s | (u << 6);
+            u = nb[d][u];
+          }
+        }
+      }
+    }
+    return c;
+  }
+  make(m) {
+    const from = m & 63, to = (m >> 6) & 63, promo = (m >> 12) & 7;
+    const b = this.board, side = this.side, sign = side === 0 ? 1 : -1;
+    const p = b[from], cap = b[to];
+    const k = this.sp++;
+    this.uM[k] = m; this.uP[k] = p; this.uC[k] = cap; this.uNC[k] = this.noCap; this.uW[k] = this.winner;
+    this.uHL[k] = this.hLo; this.uHH[k] = this.hHi;
+    let lo = this.hLo, hi = this.hHi, i;
+    i = this.zi(p, from); lo ^= this.zLo[i]; hi ^= this.zHi[i];
+    if (cap) { i = this.zi(cap, to); lo ^= this.zLo[i]; hi ^= this.zHi[i]; if (-cap * sign === CK) this.winner = side; }
+    const np = promo ? sign * promo : p;
+    b[from] = 0; b[to] = np;
+    i = this.zi(np, to); lo ^= this.zLo[i]; hi ^= this.zHi[i];
+    this.noCap = (cap || p * sign === CP) ? 0 : this.noCap + 1;
+    lo ^= this.zsLo; hi ^= this.zsHi;
+    this.side = side ^ 1; this.ply++; this.hLo = lo; this.hHi = hi;
+  }
+  unmake() {
+    const k = --this.sp, m = this.uM[k];
+    const from = m & 63, to = (m >> 6) & 63;
+    this.board[from] = this.uP[k]; this.board[to] = this.uC[k];
+    this.noCap = this.uNC[k]; this.winner = this.uW[k]; this.hLo = this.uHL[k]; this.hHi = this.uHH[k];
+    this.side ^= 1; this.ply--;
+  }
+  isDraw() { return this.noCap >= this.o.noCapLimit || this.ply >= this.o.maxPlies; }
+  isCapture(m) { return this.board[(m >> 6) & 63] !== 0; }
+  evaluate() {
+    const b = this.board, v = this.o.values, X = this.X, Y = this.Y;
+    let sc = 0;
+    for (let s = 0; s < 64; s++) {
+      const p = b[s]; if (!p) continue;
+      const t = p > 0 ? p : -p;
+      let w = v[t];
+      if (t === CP) w += 0.05 * (p > 0 ? Y[s] - 1 : 6 - Y[s]);
+      else if (t === CN || t === CB) { const dx = Math.abs(X[s] - 3.5), dy = Math.abs(Y[s] - 3.5); w += 0.06 * (3.5 - Math.max(dx, dy)); }
+      sc += p > 0 ? w : -w;
+    }
+    return this.side === 0 ? sc : -sc;
+  }
+  orderScore(m) {
+    const from = m & 63, to = (m >> 6) & 63, promo = (m >> 12) & 7;
+    const b = this.board, v = this.o.values, cap = b[to];
+    let sc = 0;
+    if (cap) { const ct = cap < 0 ? -cap : cap; if (ct === CK) return 1e6; const pt = b[from] < 0 ? -b[from] : b[from]; sc = 1000 + 10 * (v[ct] - 0.1 * v[pt]); }
+    if (promo) sc += 500 + 90;
+    return sc;
+  }
+}
+
+// =====================================================================
+// RECHERCHE alpha-bêta (négamax + table de transposition + recherche de calme)
+// =====================================================================
+const WIN = 100000;
+class Searcher {
+  constructor(game, opts) {
+    opts = opts || {};
+    this.g = game;
+    const bits = opts.ttBits || 18;
+    this.ttN = 1 << bits; this.ttMask = this.ttN - 1;
+    this.tLo = new Int32Array(this.ttN); this.tHi = new Int32Array(this.ttN);
+    this.tD = new Int8Array(this.ttN).fill(-1); this.tF = new Int8Array(this.ttN);
+    this.tS = new Float32Array(this.ttN); this.tM = new Int32Array(this.ttN);
+    this.bufs = []; this.scs = [];
+    for (let i = 0; i < 100; i++) { this.bufs.push(new Int32Array(512)); this.scs.push(new Float64Array(512)); }
+    this.killers = new Int32Array(200);
+    this.maxQ = opts.maxQ != null ? opts.maxQ : 8;
+    this.noise = opts.noise || 0;
+    this.seed = (opts.seed || 1) | 0;
+    this.nodes = 0; this.nodeLimit = opts.nodeLimit || 0; this.stopped = false;
+    this.lastScore = 0;
+  }
+  clear() { this.tD.fill(-1); this.killers.fill(0); }
+  ev() {
+    let e = this.g.evaluate();
+    if (this.noise) {
+      let h = (this.g.hLo ^ this.seed) | 0;
+      h = Math.imul(h ^ (h >>> 16), 0x45d9f3b); h = Math.imul(h ^ (h >>> 16), 0x45d9f3b); h ^= h >>> 16;
+      e += ((h >>> 0) / 4294967296 - 0.5) * this.noise;
+    }
+    return e;
+  }
+  search(depth) {
+    this.nodes = 0; this.stopped = false;
+    let best = 0, bestScore = 0;
+    for (let d = 1; d <= depth; d++) {
+      const r = this.root(d);
+      if (this.stopped && d > 1) break;
+      best = r[0]; bestScore = r[1];
+      if (bestScore > WIN - 1000 || bestScore < -WIN + 1000) break;
+    }
+    this.lastScore = bestScore;
+    return best;
+  }
+  root(d) {
+    const g = this.g, buf = this.bufs[0], sc = this.scs[0];
+    const n = g.genMoves(buf, false);
+    if (n === 0) return [0, -WIN];
+    const idx = g.hLo & this.ttMask;
+    const ttm = (this.tLo[idx] === g.hLo && this.tHi[idx] === g.hHi) ? this.tM[idx] : 0;
+    for (let i = 0; i < n; i++) sc[i] = buf[i] === ttm ? 1e7 : g.orderScore(buf[i]);
+    let alpha = -Infinity, best = buf[0];
+    for (let i = 0; i < n; i++) {
+      let bi = i; for (let j = i + 1; j < n; j++) if (sc[j] > sc[bi]) bi = j;
+      const m = buf[bi]; buf[bi] = buf[i]; buf[i] = m; const t = sc[bi]; sc[bi] = sc[i]; sc[i] = t;
+      g.make(m);
+      const s = -this.negamax(d - 1, -Infinity, -alpha, 1);
+      g.unmake();
+      if (this.stopped) break;
+      if (s > alpha) { alpha = s; best = m; }
+    }
+    if (!this.stopped) this.store(idx, g, d, 0, alpha, best, 0);
+    return [best, alpha];
+  }
+  negamax(depth, alpha, beta, ply) {
+    const g = this.g;
+    this.nodes++;
+    if (g.winner !== -1) return g.winner === g.side ? WIN - ply : -WIN + ply;
+    if (g.isDraw()) return 0;
+    if (depth <= 0) return this.qs(alpha, beta, ply, 0);
+    if (this.nodeLimit && this.nodes > this.nodeLimit) { this.stopped = true; return 0; }
+    const idx = g.hLo & this.ttMask;
+    let ttm = 0;
+    if (this.tLo[idx] === g.hLo && this.tHi[idx] === g.hHi) {
+      ttm = this.tM[idx];
+      if (this.tD[idx] >= depth) {
+        let s = this.tS[idx];
+        if (s > WIN - 1000) s -= ply; else if (s < -WIN + 1000) s += ply;
+        const f = this.tF[idx];
+        if (f === 0) return s;
+        if (f === 1 && s >= beta) return s;
+        if (f === 2 && s <= alpha) return s;
+      }
+    }
+    const buf = this.bufs[ply], sc = this.scs[ply];
+    const n = g.genMoves(buf, false);
+    if (n === 0) return -WIN + ply;
+    const k1 = this.killers[2 * ply], k2 = this.killers[2 * ply + 1];
+    for (let i = 0; i < n; i++) {
+      const m = buf[i];
+      if (m === ttm) sc[i] = 1e7;
+      else { let s = g.orderScore(m); if (s === 0) { if (m === k1) s = 900; else if (m === k2) s = 899; } sc[i] = s; }
+    }
+    const a0 = alpha;
+    let bestS = -Infinity, bestM = 0;
+    for (let i = 0; i < n; i++) {
+      let bi = i; for (let j = i + 1; j < n; j++) if (sc[j] > sc[bi]) bi = j;
+      const m = buf[bi]; buf[bi] = buf[i]; buf[i] = m; const t = sc[bi]; sc[bi] = sc[i]; sc[i] = t;
+      const quiet = !g.isCapture(m);
+      g.make(m);
+      const s = -this.negamax(depth - 1, -beta, -alpha, ply + 1);
+      g.unmake();
+      if (this.stopped) return 0;
+      if (s > bestS) {
+        bestS = s; bestM = m;
+        if (s > alpha) {
+          alpha = s;
+          if (alpha >= beta) {
+            if (quiet && m !== k1) { this.killers[2 * ply + 1] = k1; this.killers[2 * ply] = m; }
+            break;
+          }
+        }
+      }
+    }
+    this.store(idx, g, depth, bestS <= a0 ? 2 : (bestS >= beta ? 1 : 0), bestS, bestM, ply);
+    return bestS;
+  }
+  store(idx, g, depth, f, s, m, ply) {
+    if (s > WIN - 1000) s += ply; else if (s < -WIN + 1000) s -= ply;
+    if (this.tD[idx] > depth && this.tLo[idx] === g.hLo && this.tHi[idx] === g.hHi) return;
+    this.tLo[idx] = g.hLo; this.tHi[idx] = g.hHi; this.tD[idx] = depth; this.tF[idx] = f; this.tS[idx] = s; this.tM[idx] = m;
+  }
+  qs(alpha, beta, ply, qd) {
+    const g = this.g;
+    this.nodes++;
+    if (g.winner !== -1) return g.winner === g.side ? WIN - ply : -WIN + ply;
+    const stand = this.ev();
+    if (stand >= beta) return stand;
+    if (stand > alpha) alpha = stand;
+    if (qd >= this.maxQ || ply >= 98) return stand;
+    const buf = this.bufs[ply], sc = this.scs[ply];
+    const n = g.genMoves(buf, true);
+    for (let i = 0; i < n; i++) sc[i] = g.orderScore(buf[i]);
+    let best = stand;
+    for (let i = 0; i < n; i++) {
+      let bi = i; for (let j = i + 1; j < n; j++) if (sc[j] > sc[bi]) bi = j;
+      const m = buf[bi]; buf[bi] = buf[i]; buf[i] = m; const t = sc[bi]; sc[bi] = sc[i]; sc[i] = t;
+      g.make(m);
+      const s = -this.qs(-beta, -alpha, ply + 1, qd + 1);
+      g.unmake();
+      if (s > best) { best = s; if (s > alpha) { alpha = s; if (alpha >= beta) break; } }
+    }
+    return best;
+  }
+}
+
+const API = { Cordee, MiniChess, Searcher, mulberry32, WIN, GUIDE, GRIMP, LUGE, CHAMOIS, ECHO, TYPE_LETTER, CORDEE_DEFAULTS };
+if (typeof module !== 'undefined' && module.exports) module.exports = API;
+else root.CordeeEngine = API;
+})(typeof self !== 'undefined' ? self : this);
+</script>
+<script>
+(function () {
+'use strict';
+const E = window.CordeeEngine;
+const RULES = { fatigue: true, summit: 'far', summitW: 8, maxPlies: 1000000 };
+const LEVELS = { facile: { depth: 1, noise: 1.5, summitW: 2 }, moyen: { depth: 3, noise: 0.4, summitW: 8 }, fort: { depth: 5, noise: 0.15, summitW: 8 } };
+const NAMES = ['', 'Guide', 'Grimpeur', 'Luge', 'Chamois', 'Écho'];
+const TEAM = ['Neige', 'Granit'];
+const FILES = 'abcdefg';
+const VALUES = {"rows":[["Grimpeur",14],["Luge",11],["Chamois",9],["Écho",7]],"foot":"Points de score perdus (sur 100) par le camp qui commence sans cette pièce, mesurés sur 300 parties d'IA par pièce. Incertitude d'environ 5,5 points : Luge, Chamois et Écho ne se distinguent pas nettement. Le Grimpeur compte au moins autant que les autres, car c'est lui qui forme le mur devant le Guide adverse. Sans deux Grimpeurs, la perte monte à 23 points."};
+
+/* ---------- Pièces (SVG) ---------- */
+function glyph(type, down) {
+  switch (type) {
+    case 1: return '<circle cx="50" cy="50" r="36" class="inks" stroke-width="2.5" opacity=".55"/>' +
+      '<path d="M25 69 L50 31 L75 69 Z" class="ink"/><path d="M50 32 V15" class="inks" stroke-width="5" stroke-linecap="round"/><path d="M51 14 L67 19.5 L51 25 Z" class="ink"/>';
+    case 2: return '<path d="' + (down ? 'M29 40 L50 63 L71 40' : 'M29 60 L50 37 L71 60') + '" class="inks" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>';
+    case 3: return '<path d="M50 21 V79 M21 50 H79" class="inks" stroke-width="6.5" stroke-linecap="round"/>' +
+      '<path d="M41 30 L50 21 L59 30 M41 70 L50 79 L59 70 M30 41 L21 50 L30 59 M70 41 L79 50 L70 59" class="inks" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>';
+    case 4: return '<path d="M23 69 Q50 9 77 69" class="inks" stroke-width="7" stroke-linecap="round"/>' +
+      '<path d="M65 60 L77 69 L78.5 54.5" class="inks" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="50" cy="67" r="7.5" class="ink"/>';
+    case 5: return '<circle cx="50" cy="50" r="8" class="ink"/>' +
+      '<path d="M37 35 Q28 50 37 65 M63 35 Q72 50 63 65 M27 26 Q13 50 27 74 M73 26 Q87 50 73 74" class="inks" stroke-width="6" stroke-linecap="round"/>';
+  }
+  return '';
+}
+function pieceInner(team, type, flipped) {
+  const down = (team === 1) !== !!flipped;
+  return '<circle cx="50" cy="50" r="44" class="body"' + (type === 1 ? ' style="stroke-width:5.5"' : '') + '/>' + glyph(type, down);
+}
+function pieceSVG(team, type, flipped, extraClass) {
+  return '<svg class="pc ' + (team ? 'g' : 'n') + (extraClass ? ' ' + extraClass : '') + '" viewBox="0 0 100 100" aria-hidden="true">' + pieceInner(team, type, flipped) + '</svg>';
+}
+const BREATH = '<svg class="breath" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" class="puff"/><path d="M28 42 Q40 32 52 42 T76 42 M28 60 Q40 50 52 60 T76 60" class="puffl"/></svg>';
+
+/* ---------- Mini-diagrammes ---------- */
+function sqXY(name) { return [name.charCodeAt(0) - 97, +name.slice(1) - 1]; }
+function mini(spec) {
+  const n = spec.n || 5, S = 40, W = n * S;
+  const c = (name) => { const [x, y] = sqXY(name); return [x * S + S / 2, (n - 1 - y) * S + S / 2]; };
+  let s = '<svg class="mini" viewBox="0 0 ' + W + ' ' + W + '" role="img" aria-label="' + spec.label + '">';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const shade = (x + y) % 2 === 0 ? 'var(--sq-b)' : 'var(--sq-a)';
+    s += '<rect x="' + x * S + '" y="' + (n - 1 - y) * S + '" width="' + S + '" height="' + S + '" style="fill:' + shade + '"/>';
+  }
+  for (let i = 0; i < n; i++) {
+    s += '<text x="' + (i * S + S - 3) + '" y="' + (W - 3) + '" text-anchor="end" style="font:500 7.5px var(--font-mono);fill:var(--coord)">' + FILES[i] + '</text>';
+    s += '<text x="3" y="' + ((n - 1 - i) * S + 9) + '" style="font:500 7.5px var(--font-mono);fill:var(--coord)">' + (i + 1) + '</text>';
+  }
+  (spec.hl || []).forEach(q => { const [x, y] = sqXY(q); s += '<rect x="' + x * S + '" y="' + (n - 1 - y) * S + '" width="' + S + '" height="' + S + '" style="fill:var(--signal-soft)"/>'; });
+  (spec.paths || []).forEach(p => { const a = c(p[0]), b = c(p[1]); s += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" style="stroke:var(--target);stroke-width:3;stroke-dasharray:3 5;stroke-linecap:round"/>'; });
+  (spec.ropes || []).forEach(r => { const a = c(r[0]), b = c(r[1]); s += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" class="rope ' + (r[2] ? 'g' : 'n') + '" style="stroke-width:4"/>'; });
+  (spec.arrows || []).forEach(r => {
+    const a = c(r[0]), b = c(r[1]); const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
+    const e = [b[0] - ux * 12, b[1] - uy * 12];
+    s += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + e[0] + '" y2="' + e[1] + '" style="stroke:var(--signal);stroke-width:3.5;stroke-dasharray:6 5;stroke-linecap:round"/>';
+    s += '<path d="M' + (b[0] - ux * 4) + ' ' + (b[1] - uy * 4) + ' L' + (e[0] - uy * 7) + ' ' + (e[1] + ux * 7) + ' L' + (e[0] + uy * 7) + ' ' + (e[1] - ux * 7) + ' Z" style="fill:var(--signal)"/>';
+  });
+  (spec.pieces || []).forEach(p => {
+    const [q, team, type, flag] = p; const [x, y] = sqXY(q);
+    const tx = x * S + 3, ty = (n - 1 - y) * S + 3, k = (S - 6) / 100;
+    let cls = 'pc ' + (team ? 'g' : 'n');
+    let rot = flag === 'tired' ? ' rotate(-18 50 50)' : '';
+    s += '<g class="' + cls + '" transform="translate(' + tx + ' ' + ty + ') scale(' + k + ')' + rot + '"' + (flag === 'cut' ? ' opacity=".5"' : '') + '>' + pieceInner(team, type, false).replace('class="body"', 'class="body"' + (flag === 'cut' ? ' stroke-dasharray="9 6"' : '')) + '</g>';
+    if (flag === 'tired') s += '<g transform="translate(' + (x * S + S - 15) + ' ' + ((n - 1 - y) * S + 1) + ') scale(.14)"><circle cx="50" cy="50" r="42" class="puff" style="fill:var(--surface);stroke:var(--ink);stroke-width:6"/><path d="M28 42 Q40 32 52 42 T76 42 M28 60 Q40 50 52 60 T76 60" style="fill:none;stroke:var(--ink);stroke-width:7;stroke-linecap:round"/></g>';
+  });
+  (spec.dots || []).forEach(q => { const p = c(q); s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="6" style="fill:var(--target)"/>'; });
+  (spec.caps || []).forEach(q => { const p = c(q); s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="17" style="fill:none;stroke:var(--target);stroke-width:3.5"/>'; });
+  (spec.crosses || []).forEach(q => { const p = c(q); s += '<path d="M' + (p[0] - 6) + ' ' + (p[1] - 6) + ' L' + (p[0] + 6) + ' ' + (p[1] + 6) + ' M' + (p[0] + 6) + ' ' + (p[1] - 6) + ' L' + (p[0] - 6) + ' ' + (p[1] + 6) + '" style="stroke:var(--danger);stroke-width:3;stroke-linecap:round"/>'; });
+  return s + '</svg>';
+}
+
+const PIECE_TEXT = {
+  1: { count: '1 par camp', rule: "Se déplace d'une case dans n'importe quelle direction. S'il est pris, vous perdez ; s'il atteint la rangée de départ adverse, vous gagnez.",
+       mini: { label: 'Le Guide et ses huit cases', pieces: [['c3', 0, 1]], dots: ['b2', 'c2', 'd2', 'b3', 'd3', 'b4', 'c4', 'd4'] },
+       cap: "Huit cases possibles, comme le roi des échecs. Toutes les autres pièces doivent rester encordées à lui pour bouger." },
+  2: { count: '7 par camp', rule: "Monte d'une case vers l'avant, tout droit ou en diagonale, et prend de la même façon. Sur la dernière rangée, il devient au choix Luge, Chamois ou Écho.",
+       mini: { label: 'Le Grimpeur avance ou prend sur trois cases', pieces: [['c2', 0, 2], ['d3', 1, 2]], dots: ['b3', 'c3'], caps: ['d3'] },
+       cap: 'Contrairement au pion des échecs, il prend aussi tout droit.' },
+  3: { count: '2 par camp', rule: "Glisse en ligne droite, jamais en diagonale, et ne peut pas s'arrêter en chemin : elle file jusqu'au bord ou jusqu'à une pièce de son camp, où elle s'arrête juste avant, ou jusqu'à la première pièce adverse, qu'elle prend.",
+       mini: { label: 'La Luge glisse jusqu’à un obstacle', pieces: [['b2', 0, 3], ['b5', 0, 2], ['e2', 1, 4]], paths: [['b2', 'b4'], ['b2', 'e2']], dots: ['b4', 'b1', 'a2'], caps: ['e2'], crosses: ['b3', 'c2', 'd2'] },
+       cap: "Vers le haut, elle bute contre son Grimpeur et s'arrête en b4. Vers la droite, elle prend le Chamois en e2. Elle ne peut pas s'arrêter sur les cases barrées." },
+  4: { count: '2 par camp', rule: "Saute par-dessus une pièce voisine, amie ou adverse, dans l'une des huit directions, et atterrit juste derrière. Il prend s'il atterrit sur une pièce adverse, jamais celle qu'il survole.",
+       mini: { label: 'Le Chamois saute par-dessus ses voisines', pieces: [['c3', 0, 4], ['c4', 0, 2], ['b3', 0, 2], ['d2', 1, 2], ['e1', 1, 2]], dots: ['c5', 'a3'], caps: ['e1'] },
+       cap: 'Sans voisine, il ne peut pas bouger. Il ne prend pas le Grimpeur d2 qu’il survole.' },
+  5: { count: '2 par camp', rule: "Répète le dernier coup de l'adversaire : il se déplace exactement du même nombre de cases, dans la même direction ou dans la direction opposée, en sautant par-dessus tout ce qui se trouve entre les deux.",
+       mini: { label: 'L’Écho répète le dernier coup adverse', pieces: [['e3', 1, 2], ['b2', 0, 5]], hl: ['d4'], arrows: [['d4', 'e3']], dots: ['c1', 'a3'] },
+       cap: "Granit vient de jouer d4 → e3 (une case en diagonale). L'Écho peut refaire ce pas, dans un sens ou dans l'autre. Au tout premier coup de la partie, il ne peut pas bouger." }
+};
+
+/* ---------- État ---------- */
+let game = new E.Cordee(RULES);
+let history = [], log = [];
+let selected = -1;
+let settings = { opp: 'moyen', human: 0 };
+let aiBusy = false, aiToken = 0, worker = null, workerOK = false;
+let pendingPromo = null, movedSq = -1, seed = (Math.random() * 1e9) | 0;
+
+const $ = (id) => document.getElementById(id);
+const squaresEl = $('squares'), cellsEl = $('cells'), ropesEl = $('ropes');
+const sqName = (s) => FILES[s % 7] + ((s / 7 | 0) + 1);
+const flipped = () => settings.opp !== 'deux' && settings.human === 1;
+function dispToSq(r, c) { return flipped() ? (r * 7 + (6 - c)) : ((6 - r) * 7 + c); }
+function sqToDisp(s) { const x = s % 7, y = s / 7 | 0; return flipped() ? [y, 6 - x] : [6 - y, x]; }
+
+function legalMoves() { const buf = new Int32Array(512); const n = game.genMoves(buf, false); return Array.from(buf.slice(0, n)); }
+function over() {
+  if (game.winner !== -1) return { winner: game.winner, why: game.guide[game.winner ^ 1] < 0 ? 'prise' : 'traversee' };
+  if (game.isDraw()) return { winner: -1, why: 'nulle' };
+  if (legalMoves().length === 0) return { winner: game.side ^ 1, why: 'bloque' };
+  return null;
+}
+function isHumanTurn() { return settings.opp === 'deux' || game.side === settings.human; }
+
+// Arbre de la corde : arêtes parent -> enfant depuis le Guide
+function ropeTree(side) {
+  const b = game.board, sign = side === 0 ? 1 : -1, g = game.guide[side];
+  const seen = new Uint8Array(49), edges = [];
+  if (g < 0) return { edges, seen };
+  const q = [g]; seen[g] = 1;
+  while (q.length) {
+    const s = q.shift(), L = game.cnb[s];
+    for (let i = 0; i < L.length; i++) { const u = L[i]; if (!seen[u] && b[u] * sign > 0) { seen[u] = 1; edges.push([s, u]); q.push(u); } }
+  }
+  return { edges, seen };
+}
+// Menaces au prochain coup adverse (les Échos sont exclus : leur coup dépend du vôtre)
+function threats(side) {
+  const g = game, ss = g.side, lf = g.lastFrom, lt = g.lastTo;
+  g.side = side ^ 1; g.lastFrom = -1; g.lastTo = -1;
+  const buf = new Int32Array(512), n = g.genMoves(buf, false), gs = g.guide[side], og = g.guide[side ^ 1];
+  const goalRow = side === 0 ? 0 : 6;
+  let take = false, cross = false;
+  for (let i = 0; i < n; i++) {
+    const m = buf[i], from = m & 63, to = (m >> 6) & 63;
+    if (to === gs) take = true;
+    if (from === og && (to / 7 | 0) === goalRow) cross = true;
+  }
+  g.side = ss; g.lastFrom = lf; g.lastTo = lt;
+  return { take, cross };
+}
+
+/* ---------- Rendu ---------- */
+function render() {
+  const ov = over();
+  const legal = ov ? [] : legalMoves();
+  const trees = [ropeTree(0), ropeTree(1)];
+  const selMoves = selected >= 0 ? legal.filter(m => (m & 63) === selected) : [];
+  const targets = new Map();
+  selMoves.forEach(m => targets.set((m >> 6) & 63, game.board[(m >> 6) & 63] !== 0));
+  const th = (!ov && isHumanTurn() && game.guide[game.side] >= 0) ? threats(game.side) : { take: false, cross: false };
+  const danger = th.take ? game.guide[game.side] : (th.cross ? game.guide[game.side ^ 1] : -1);
+  let sq = '', cells = '';
+  for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) {
+    const s = dispToSq(r, c), x = s % 7, y = s / 7 | 0;
+    let cls = 'sq ' + ((x + y) % 2 === 0 ? 'b' : 'a');
+    if (s === game.lastFrom || s === game.lastTo) cls += ' last';
+    if (s === selected) cls += ' sel';
+    if (s === danger) cls += ' danger';
+    let inner = '';
+    if (y === 6) inner += '<span class="goal n ' + (r === 0 ? 't' : 'b') + '"></span>';
+    if (y === 0) inner += '<span class="goal g ' + (r === 0 ? 't' : 'b') + '"></span>';
+    if (r === 6) inner += '<span class="coord file">' + FILES[x] + '</span>';
+    if (c === 0) inner += '<span class="coord rank">' + (y + 1) + '</span>';
+    sq += '<div class="' + cls + '">' + inner + '</div>';
+    const p = game.board[s];
+    let ccls = 'cell', content = '', label = sqName(s);
+    if (p) {
+      const team = p > 0 ? 0 : 1, type = Math.abs(p);
+      const cut = !trees[team].seen[s];
+      const tired = game.tired[team] === s;
+      if (cut) ccls += ' cut';
+      if (tired) ccls += ' tired';
+      if (s === movedSq) ccls += ' moved';
+      content = pieceSVG(team, type, flipped()) + (tired ? BREATH : '');
+      label += ', ' + NAMES[type] + ' ' + TEAM[team] + (cut ? ', coupée de la corde' : '') + (tired ? ', essoufflée' : '');
+    } else label += ', vide';
+    if (targets.has(s)) { ccls += ' target' + (targets.get(s) ? ' capture' : ''); label += ', destination possible'; }
+    cells += '<button type="button" class="' + ccls + '" data-sq="' + s + '" aria-label="' + label + '">' + content + '</button>';
+  }
+  squaresEl.innerHTML = sq;
+  cellsEl.innerHTML = cells;
+  // Cordes et dernier coup
+  const ctr = (s) => { const [r, c] = sqToDisp(s); return [c * 100 + 50, r * 100 + 50]; };
+  let svg = '';
+  for (const team of [0, 1]) for (const [a, b] of trees[team].edges) {
+    const p = ctr(a), q = ctr(b);
+    svg += '<line class="rope ' + (team ? 'g' : 'n') + '" x1="' + p[0] + '" y1="' + p[1] + '" x2="' + q[0] + '" y2="' + q[1] + '"/>';
+    svg += '<line class="braid" x1="' + p[0] + '" y1="' + p[1] + '" x2="' + q[0] + '" y2="' + q[1] + '"/>';
+  }
+  if (game.lastFrom >= 0) {
+    const p = ctr(game.lastFrom), q = ctr(game.lastTo);
+    const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
+    const a = [p[0] + ux * 30, p[1] + uy * 30], e = [q[0] - ux * 40, q[1] - uy * 40];
+    if (L > 80) {
+      svg += '<line class="lastmove" x1="' + a[0] + '" y1="' + a[1] + '" x2="' + e[0] + '" y2="' + e[1] + '"/>';
+      svg += '<path class="lastmove-head" d="M' + (q[0] - ux * 26) + ' ' + (q[1] - uy * 26) + ' L' + (e[0] - uy * 13) + ' ' + (e[1] + ux * 13) + ' L' + (e[0] + uy * 13) + ' ' + (e[1] - ux * 13) + ' Z"/>';
+    }
+  }
+  ropesEl.innerHTML = svg;
+  renderStatus(ov, th);
+  renderHelp(ov, legal, selMoves);
+  renderJournal();
+  $('btnUndo').disabled = history.length === 0;
+}
+
+function renderStatus(ov, th) {
+  const el = $('status');
+  let big, sub;
+  if (ov) {
+    if (ov.why === 'nulle') { big = 'Partie nulle'; sub = '50 tours sans prise ni coup de Grimpeur.'; }
+    else if (ov.why === 'prise') { big = TEAM[ov.winner] + ' gagne'; sub = 'Le Guide ' + (ov.winner ? 'de Neige' : 'de Granit') + ' est pris.'; }
+    else if (ov.why === 'traversee') { big = TEAM[ov.winner] + ' gagne'; sub = 'Le Guide ' + (ov.winner ? 'de Granit' : 'de Neige') + ' a traversé jusqu’à la rangée adverse.'; }
+    else { big = TEAM[ov.winner] + ' gagne'; sub = TEAM[ov.winner ^ 1] + ' ne peut plus jouer aucun coup.'; }
+    if (settings.opp !== 'deux') sub += ov.winner === settings.human ? ' Bravo !' : (ov.winner === -1 ? '' : ' Vous pouvez annuler des coups pour rejouer la fin.');
+    el.innerHTML = '<div class="big">' + big + '</div><div class="sub">' + sub + '</div>';
+    return;
+  }
+  const t = game.side;
+  if (aiBusy) { big = TEAM[t] + ' réfléchit…'; sub = "L'IA prépare son coup."; }
+  else if (settings.opp === 'deux') { big = 'Au tour de ' + TEAM[t]; sub = 'Touchez une pièce ' + (t ? 'sombre' : 'claire') + ' pour voir ses coups.'; }
+  else { big = 'À vous de jouer'; sub = 'Vous jouez ' + TEAM[t] + '. Touchez une de vos pièces pour voir ses coups.'; }
+  const left = Math.ceil((game.o.noCapLimit - game.noCap) / 2);
+  if (game.noCap >= 60) sub += ' Encore ' + left + ' tours sans prise ni coup de Grimpeur avant la nulle.';
+  if (th && th.cross && !aiBusy) sub = 'Attention : le Guide adverse peut atteindre votre rangée de départ au prochain coup. ' + sub;
+  if (th && th.take && !aiBusy) sub = 'Attention : votre Guide peut être pris au prochain coup adverse. ' + sub;
+  el.innerHTML = '<div class="big"><span class="turn-dot' + (t ? ' g' : '') + '" aria-hidden="true"></span>' + big + '</div><div class="sub">' + sub + '</div>';
+}
+
+function vecWords(dx, dy) {
+  const f = flipped() ? -1 : 1, h = dx * f, v = dy * f;
+  const parts = [];
+  if (v) parts.push(Math.abs(v) + ' ' + (Math.abs(v) > 1 ? 'cases' : 'case') + (v > 0 ? ' vers le haut' : ' vers le bas'));
+  if (h) parts.push(Math.abs(h) + ' ' + (Math.abs(h) > 1 ? 'cases' : 'case') + (h > 0 ? ' vers la droite' : ' vers la gauche'));
+  return parts.join(' et ');
+}
+
+function renderHelp(ov, legal, selMoves) {
+  const el = $('help');
+  if (ov) { el.innerHTML = '<p>Lancez une nouvelle partie, ou annulez des coups pour revoir la fin.</p>'; return; }
+  if (selected >= 0 && game.board[selected]) {
+    const p = game.board[selected], team = p > 0 ? 0 : 1, type = Math.abs(p);
+    const t = ropeTree(team);
+    const cut = !t.seen[selected];
+    const tired = game.tired[team] === selected;
+    const mine = team === game.side;
+    let chips = '', note = '';
+    if (cut) { chips += '<span class="chip warn">Coupée de la corde</span>'; note = "Cette pièce ne touche aucune pièce reliée à votre Guide : elle ne peut donc pas bouger. Amenez une pièce reliée à son contact pour la reconnecter."; }
+    else chips += '<span class="chip ok">Encordée</span>';
+    if (tired && mine) {
+      if (selMoves.length) { chips += '<span class="chip">Souffle levé</span>'; note = "Cette pièce a joué au tour précédent, mais aucune autre ne peut bouger : elle a donc le droit de rejouer."; }
+      else { chips += '<span class="chip warn">Essoufflée</span>'; note = "Cette pièce a bougé à votre tour précédent : elle reprend son souffle et pourra rejouer au tour suivant."; }
+    }
+    if (mine && !cut && !(tired && !selMoves.length) && selMoves.length === 0) {
+      note = type === 5 ? (game.lastFrom < 0 ? "Au tout premier coup, l'Écho n'a rien à répéter." : "Le dernier coup adverse ne lui ouvre aucune case libre.") :
+             type === 4 ? "Il lui faut une pièce voisine à survoler et une case libre ou adverse juste derrière." : 'Aucun coup possible pour cette pièce ici.';
+    }
+    let count = '';
+    if (mine && selMoves.length) { const dest = new Set(selMoves.map(m => (m >> 6) & 63)); count = '<p><strong>' + dest.size + (dest.size > 1 ? ' cases possibles' : ' case possible') + '</strong>, marquées sur le plateau.</p>'; }
+    let echo = '';
+    if (type === 5 && game.lastFrom >= 0 && mine) {
+      const dx = game.X[game.lastTo] - game.X[game.lastFrom], dy = game.Y[game.lastTo] - game.Y[game.lastFrom];
+      echo = '<p>Dernier coup adverse : ' + vecWords(dx, dy) + ' (flèche jaune).</p>';
+    }
+    el.innerHTML = '<h3>' + pieceSVG(team, type, flipped()) + NAMES[type] + (mine ? '' : ' adverse') + '</h3><div class="chips">' + chips + '</div><p>' + PIECE_TEXT[type].rule + '</p>' + echo + count + (note ? '<p>' + note + '</p>' : '');
+    return;
+  }
+  const ech = game.lastFrom >= 0 ? '<p>Vos Échos peuvent répéter le dernier coup adverse (flèche jaune) : ' + vecWords(game.X[game.lastTo] - game.X[game.lastFrom], game.Y[game.lastTo] - game.Y[game.lastFrom]) + ', ou l’inverse.</p>' : '';
+  el.innerHTML = '<p>Touchez une pièce pour voir ses coups et son état. Seules les pièces reliées par la corde à leur Guide peuvent bouger, et la pièce jouée au tour précédent reprend son souffle. Pour gagner : prendre le Guide adverse, ou amener le vôtre sur la rangée soulignée de votre couleur.</p>' + ech;
+}
+
+function renderJournal() {
+  let html = '';
+  for (let i = 0; i < log.length; i += 2) html += '<li><span>' + log[i] + '</span>' + (log[i + 1] ? '<span>' + log[i + 1] + '</span>' : '') + '</li>';
+  $('moves').innerHTML = html;
+}
+
+/* ---------- Coups ---------- */
+function describe(m) {
+  const from = m & 63, to = (m >> 6) & 63, promo = (m >> 12) & 7;
+  const p = Math.abs(game.board[from]), cap = game.board[to];
+  return NAMES[p] + ' ' + sqName(from) + (cap ? '×' : '→') + sqName(to) + (cap ? ' ' + NAMES[Math.abs(cap)] : '') + (promo ? ' = ' + NAMES[promo] : '');
+}
+function play(m) {
+  log.push(describe(m));
+  game.make(m); history.push(m);
+  selected = -1; pendingPromo = null; movedSq = (m >> 6) & 63;
+  $('promoBox').hidden = true;
+  render(); save(); maybeAI();
+}
+function onCell(s) {
+  if (over() || aiBusy || !isHumanTurn()) { selected = (selected === s || !game.board[s]) ? -1 : s; render(); return; }
+  if (selected >= 0) {
+    const mv = legalMoves().filter(m => (m & 63) === selected && ((m >> 6) & 63) === s);
+    if (mv.length === 1) { play(mv[0]); return; }
+    if (mv.length > 1) { askPromo(mv); return; }
+  }
+  selected = (selected === s || !game.board[s]) ? -1 : s;
+  pendingPromo = null; $('promoBox').hidden = true;
+  render();
+}
+function askPromo(mv) {
+  pendingPromo = mv;
+  const box = $('promoBox');
+  const team = game.side;
+  box.className = 'promo';
+  box.innerHTML = '<strong>Votre Grimpeur atteint le sommet : il devient…</strong><div class="btns">' +
+    mv.map(m => { const t = (m >> 12) & 7; return '<button type="button" class="act" data-m="' + m + '">' + pieceSVG(team, t, flipped()) + NAMES[t] + '</button>'; }).join('') +
+    '<button type="button" class="act" data-m="0">Annuler</button></div>';
+  box.hidden = false;
+  const first = box.querySelector('button'); if (first) first.focus();
+}
+$('promoBox').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-m]'); if (!b) return;
+  const m = +b.dataset.m;
+  if (!m) { pendingPromo = null; $('promoBox').hidden = true; return; }
+  play(m);
+});
+cellsEl.addEventListener('click', (e) => { const b = e.target.closest('.cell'); if (b) onCell(+b.dataset.sq); });
+
+/* ---------- IA ---------- */
+let aiPayload = null, aiResolved = 0, aiStart = 0, workerTried = false;
+function computeHere(p) {
+  setTimeout(() => {
+    if (p.token !== aiToken) return;
+    const g = new E.Cordee(p.rules); p.moves.forEach(m => g.make(m));
+    const S = new E.Searcher(g, { noise: p.noise, seed: p.seed, ttBits: 18 });
+    onAIMove(p.token, S.search(p.depth));
+  }, 30);
+}
+function makeWorker() {
+  workerTried = true;
+  try {
+    const src = $('engine').textContent + '\n;self.onmessage=function(e){var d=e.data,E=self.CordeeEngine,g=new E.Cordee(d.rules);for(var i=0;i<d.moves.length;i++)g.make(d.moves[i]);var S=new E.Searcher(g,{noise:d.noise,seed:d.seed,ttBits:18});var m=S.search(d.depth);self.postMessage({token:d.token,move:m});};';
+    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+    const w = new Worker(url);
+    w.onmessage = (e) => onAIMove(e.data.token, e.data.move);
+    w.onerror = () => { worker = null; if (aiBusy && aiPayload && aiResolved !== aiPayload.token) computeHere(aiPayload); };
+    return w;
+  } catch (err) { return null; }
+}
+function maybeAI() {
+  if (settings.opp === 'deux' || over() || game.side === settings.human || aiBusy) return;
+  aiBusy = true; const token = ++aiToken; const lv = LEVELS[settings.opp];
+  aiStart = Date.now();
+  render();
+  aiPayload = { token, rules: Object.assign({}, RULES, { summitW: lv.summitW }), moves: history.slice(), depth: lv.depth, noise: lv.noise, seed: (seed + history.length * 7919) | 0 };
+  if (!worker && !workerTried) worker = makeWorker();
+  if (worker) {
+    worker.postMessage(aiPayload);
+    // Filet de sécurité : si le navigateur bloque le worker sans erreur, on calcule ici
+    const p = aiPayload;
+    setTimeout(() => { if (aiBusy && aiToken === p.token && aiResolved !== p.token) { worker = null; computeHere(p); } }, 6000);
+  } else computeHere(aiPayload);
+}
+function onAIMove(token, m) {
+  if (token !== aiToken || !aiBusy || aiResolved === token) return;
+  aiResolved = token;
+  const legal = legalMoves();
+  if (!legal.includes(m)) m = legal[0];
+  const wait = Math.max(0, 380 - (Date.now() - aiStart));
+  setTimeout(() => { if (token !== aiToken) return; aiBusy = false; if (m) play(m); else render(); }, wait);
+}
+
+/* ---------- Commandes ---------- */
+function newGame() {
+  aiToken++; aiBusy = false;
+  game = new E.Cordee(RULES); history = []; log = []; selected = -1; movedSq = -1; pendingPromo = null;
+  seed = (Math.random() * 1e9) | 0;
+  $('promoBox').hidden = true;
+  render(); save(); maybeAI();
+}
+function undo() {
+  aiToken++; aiBusy = false;
+  if (!history.length) return;
+  if (settings.opp === 'deux') { game.unmake(); history.pop(); log.pop(); }
+  else {
+    do { game.unmake(); history.pop(); log.pop(); } while (history.length && game.side !== settings.human);
+  }
+  selected = -1; movedSq = -1; pendingPromo = null; $('promoBox').hidden = true;
+  render(); save(); maybeAI();
+}
+$('btnNew').addEventListener('click', newGame);
+$('btnUndo').addEventListener('click', undo);
+document.querySelectorAll('input[name="opp"]').forEach(i => i.addEventListener('change', () => { settings.opp = i.value; syncSettings(); selected = -1; render(); save(); maybeAI(); }));
+document.querySelectorAll('input[name="side"]').forEach(i => i.addEventListener('change', () => { settings.human = +i.value; aiToken++; aiBusy = false; selected = -1; render(); save(); maybeAI(); }));
+function syncSettings() {
+  $('opp-' + settings.opp).checked = true;
+  $('side-' + settings.human).checked = true;
+  $('sideSet').disabled = settings.opp === 'deux';
+  $('sideSet').style.opacity = settings.opp === 'deux' ? .5 : 1;
+}
+
+/* ---------- Mémoire locale ---------- */
+function save() { try { localStorage.setItem('cordee-v1', JSON.stringify({ settings, history })); } catch (e) { } }
+function restore(data) {
+  try {
+    if (data && data.settings) settings = Object.assign(settings, data.settings);
+    if (data && Array.isArray(data.history)) {
+      const g = new E.Cordee(RULES), L = [];
+      for (const m of data.history) {
+        const buf = new Int32Array(512), n = g.genMoves(buf, false);
+        if (g.winner !== -1 || !Array.from(buf.slice(0, n)).includes(m)) break;
+        const from = m & 63, to = (m >> 6) & 63, promo = (m >> 12) & 7, p = Math.abs(g.board[from]), cap = g.board[to];
+        L.push(NAMES[p] + ' ' + sqName(from) + (cap ? '×' : '→') + sqName(to) + (cap ? ' ' + NAMES[Math.abs(cap)] : '') + (promo ? ' = ' + NAMES[promo] : ''));
+        g.make(m);
+      }
+      game = g; history = data.history.slice(0, L.length); log = L;
+    }
+  } catch (e) { game = new E.Cordee(RULES); history = []; log = []; }
+}
+
+/* ---------- Règles : diagrammes ---------- */
+function buildRules() {
+  const setup = { n: 7, label: 'Position de départ', pieces: [] };
+  const back = [3, 4, 5, 1, 5, 4, 3];
+  for (let x = 0; x < 7; x++) {
+    setup.pieces.push([FILES[x] + '1', 0, back[x]], [FILES[x] + '2', 0, 2], [FILES[x] + '7', 1, back[x]], [FILES[x] + '6', 1, 2]);
+  }
+  $('setupDiagram').innerHTML = mini(setup);
+  $('lawCorde').innerHTML = mini({ label: 'Exemple de corde', pieces: [['c1', 0, 1], ['c2', 0, 2], ['d3', 0, 4], ['a4', 0, 3, 'cut'], ['e4', 0, 2]], ropes: [['c1', 'c2'], ['c2', 'd3'], ['d3', 'e4']] }) ;
+  $('lawSouffle').innerHTML = mini({ label: 'Pièce essoufflée', pieces: [['c1', 0, 1], ['c2', 0, 2], ['c4', 0, 4, 'tired'], ['b3', 0, 2]], ropes: [['c1', 'c2'], ['c2', 'b3'], ['b3', 'c4']], hl: ['a2', 'c4'], arrows: [['a2', 'c4']] });
+  let cards = '';
+  for (const t of [1, 2, 3, 4, 5]) {
+    const P = PIECE_TEXT[t];
+    cards += '<article class="card"><h3>' + pieceSVG(0, t, false) + NAMES[t] + '</h3><p class="meta">' + P.count + '</p><p>' + P.rule + '</p>' + mini(P.mini) + '<p class="cap">' + P.cap + '</p></article>';
+  }
+  $('cards').innerHTML = cards;
+  if (VALUES) {
+    const max = Math.max(...VALUES.rows.map(r => r[1]));
+    $('values').innerHTML = VALUES.rows.map(r => '<div class="vrow"><span>' + r[0] + '</span><span class="vbar"><i style="width:' + (100 * r[1] / max).toFixed(0) + '%"></i></span><span class="num">−' + r[1] + '</span></div>').join('');
+    $('valuesFoot').textContent = VALUES.foot;
+  }
+}
+
+/* ---------- Courbes de niveau de l'en-tête ---------- */
+function drawTopo() {
+  const cv = $('topo'), box = cv.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), W = Math.max(1, box.width), H = Math.max(1, box.height);
+  cv.width = W * dpr; cv.height = H * dpr;
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  const col = getComputedStyle(document.documentElement).getPropertyValue('--contour').trim() || '#9E7A4E';
+  const f = (x, y) => {
+    const u = x / W, v = y / H;
+    const peak = (cx, cy, sx, sy, h) => h * Math.exp(-(((u - cx) / sx) ** 2 + ((v - cy) / sy) ** 2));
+    return peak(.86, .55, .16, .9, 1) + peak(.66, 1.2, .13, .8, .7) + peak(1.02, -.1, .1, .7, .55) + .035 * Math.sin(u * 23 + v * 5) + .03 * Math.sin(v * 9 - u * 11);
+  };
+  const step = 6, nx = Math.ceil(W / step) + 1, ny = Math.ceil(H / step) + 1;
+  const val = new Float32Array(nx * ny);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) val[j * nx + i] = f(i * step, j * step);
+  ctx.strokeStyle = col; ctx.lineCap = 'round';
+  for (let k = 1; k <= 16; k++) {
+    const lv = k * 0.07;
+    ctx.globalAlpha = k % 5 === 0 ? .75 : .42; ctx.lineWidth = k % 5 === 0 ? 1.6 : 1;
+    ctx.beginPath();
+    for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      const a = val[j * nx + i], b = val[j * nx + i + 1], c = val[(j + 1) * nx + i + 1], d = val[(j + 1) * nx + i];
+      const idx = (a > lv ? 8 : 0) | (b > lv ? 4 : 0) | (c > lv ? 2 : 0) | (d > lv ? 1 : 0);
+      if (idx === 0 || idx === 15) continue;
+      const x0 = i * step, y0 = j * step;
+      const t = (p, q) => (lv - p) / (q - p);
+      const T = [x0 + step * t(a, b), y0], R = [x0 + step, y0 + step * t(b, c)], B = [x0 + step * t(d, c), y0 + step], L = [x0, y0 + step * t(a, d)];
+      const seg = (p, q) => { ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); };
+      switch (idx) {
+        case 1: case 14: seg(L, B); break;
+        case 2: case 13: seg(B, R); break;
+        case 3: case 12: seg(L, R); break;
+        case 4: case 11: seg(T, R); break;
+        case 5: seg(L, T); seg(B, R); break;
+        case 6: case 9: seg(T, B); break;
+        case 7: case 8: seg(L, T); break;
+        case 10: seg(T, R); seg(L, B); break;
+      }
+    }
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- Démarrage ---------- */
+function start(data) {
+  let saved = null;
+  if (data && data.history) saved = data;
+  else { try { saved = JSON.parse(localStorage.getItem('cordee-v1') || 'null'); } catch (e) { saved = null; } }
+  restore(saved);
+  syncSettings(); buildRules(); render(); drawTopo(); maybeAI();
+}
+window.addEventListener('resize', () => { clearTimeout(drawTopo._t); drawTopo._t = setTimeout(drawTopo, 120); });
+try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { drawTopo(); }); } catch (e) { }
+new MutationObserver(drawTopo).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => ({ settings, history }));
+if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(start);
+else start((window.claude && window.claude.hot && window.claude.hot.data) || {});
+})();
+</script>
+
+</body></html>
