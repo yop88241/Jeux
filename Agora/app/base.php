@@ -271,6 +271,7 @@ function reglages_defaut(): array
         'hebergeur' => '',
         'contact' => '',
         'entrainement_coupe' => '0',
+        'dialogues_publies' => '{}',
         'voisin_nom' => 'Les Récréations',
         'voisin_url' => '../Recreations/',
         'entretien_le' => '0',

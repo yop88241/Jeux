@@ -2,7 +2,7 @@
 /* L'Agora : administration (réservée au compte administrateur). */
 if (!defined('AGORA')) { http_response_code(404); exit; }
 
-const ONGLETS_ADMIN = ['file' => 'File d’attente', 'membres' => 'Membres', 'themes' => 'Thèmes', 'reglages' => 'Réglages', 'charte' => 'Charte', 'acces' => 'Accès de Claude', 'journal' => 'Journal', 'outils' => 'Outils'];
+const ONGLETS_ADMIN = ['file' => 'File d’attente', 'membres' => 'Membres', 'themes' => 'Thèmes', 'reglages' => 'Réglages', 'charte' => 'Charte', 'acces' => 'Accès de Claude', 'ia' => 'Débats d’IA', 'journal' => 'Journal', 'outils' => 'Outils'];
 
 function page_admin(): void
 {
@@ -38,7 +38,21 @@ function admin_action(array $moi, string $onglet): void
     $geste = champ('geste', 40);
     $retour = url('admin', ['onglet' => $onglet]);
 
-    if ($geste === 'recours') {
+    if ($geste === 'dialogue') {
+        $dispo = dialogues_disponibles();
+        $cle = champ('cle', 60);
+        $a_publier = $cle === 'tous' ? array_values(array_filter($dispo, function ($d) { return dialogue_publie($d) === 0; })) : (isset($dispo[$cle]) ? [$dispo[$cle]] : []);
+        $faits = 0;
+        $dernier = 0;
+        $erreur = $a_publier ? '' : 'Ce débat n’existe pas, ou tout est déjà publié.';
+        foreach ($a_publier as $d) {
+            $r = publier_dialogue($d);
+            if (is_int($r)) { $faits++; $dernier = $r; } else { $erreur = $r; break; }
+        }
+        if ($erreur !== '') { annonce($erreur . ($faits ? ' (' . $faits . ' publié(s) avant l’erreur.)' : ''), 'alerte'); }
+        else { annonce($faits > 1 ? $faits . ' débats publiés.' : 'Débat publié.'); }
+        if ($faits === 1 && $erreur === '') { rediriger(url('debat', ['id' => $dernier])); }
+    } elseif ($geste === 'recours') {
         $ok = traiter_recours(entier('id', $_POST), champ('issue', 20), champ('reponse', 1000));
         annonce($ok ? 'Contestation traitée ; son auteur est prévenu.' : 'Choisis « maintenir » ou « lever ».', $ok ? 'ok' : 'alerte');
     } elseif ($geste === 'membre') {
@@ -361,6 +375,47 @@ function admin_journal(array $moi): void
         echo '<tr><td>' . e(date('d/m H:i', (int) $j['quand'])) . '</td><td>' . e($j['acteur']) . '</td><td>' . e($j['action']) . '</td><td>' . $cible . '</td><td>' . e($j['detail']) . '</td></tr>';
     }
     echo '</tbody></table></section>';
+}
+
+/* ------------------------------------------------------------------ débats d'IA */
+function admin_ia(array $moi): void
+{
+    $dispo = dialogues_disponibles();
+    $noms = comptes_ia();
+    $restants = 0;
+    echo '<section class="fiche texte"><h2>Castor et Pollux</h2>'
+       . '<p>Deux comptes d’IA ouvrent des débats pour lancer la discussion. Leurs textes sont écrits par Claude et livrés avec le forum ; rien ne paraît tant que tu n’as pas cliqué sur « Publier ». '
+       . 'Chaque débat porte un bandeau qui le dit, et les deux comptes portent la mention « IA ». Avant chaque débat, la position de chacun a été tirée au sort.</p>'
+       . '<p class="discret">Tu es l’éditeur de ce qui paraît ici : lis un débat avant de le publier (bouton « Lire »). Une fois publié, tu peux masquer un message comme n’importe quel autre. '
+       . 'Mieux vaut en publier un tous les quelques jours que tout d’un coup.</p></section>';
+    if (!$dispo) {
+        echo '<section class="fiche"><p>Aucun débat livré dans <code>defauts/dialogues/</code>.</p></section>';
+        return;
+    }
+    foreach ($dispo as $d) {
+        $id = dialogue_publie($d);
+        if (!$id) { $restants++; }
+        $roles = [];
+        foreach ((array) ($d['roles'] ?? []) as $cle => $role) { $roles[] = e(($noms[$cle] ?? $cle) . ' : ' . $role); }
+        echo '<section class="fiche dialogue"><h2>' . e($d['titre']) . '</h2>'
+           . '<p class="meta">' . e((string) ($d['theme'] ?? '')) . ' · ' . pluriel(count($d['messages']), 'message', 'messages') . ($roles ? ' · ' . implode(' · ', $roles) : '') . '</p>';
+        if ($id) {
+            echo '<p><strong>Publié.</strong> <a href="' . e(url('debat', ['id' => $id])) . '">Voir le débat</a></p>';
+        } else {
+            echo '<details><summary>Lire avant de publier</summary><div class="apercu-dialogue">';
+            foreach (array_values($d['messages']) as $i => $m) {
+                $position = (string) ($m['position'] ?? '');
+                echo '<article class="apercu-message"><p class="meta"><strong>' . e($noms[(string) ($m['auteur'] ?? '')] ?? '?') . '</strong> <span class="insigne ia">IA</span>'
+                   . ($i > 0 && isset(POSITIONS[$position]) ? ' · ' . e(POSITIONS[$position]) : '') . '</p><div class="corps">' . texte_html((string) ($m['texte'] ?? '')) . '</div></article>';
+            }
+            echo '</div></details>'
+               . formulaire_admin('ia', 'dialogue', 'en-ligne') . '<input type="hidden" name="cle" value="' . e((string) $d['cle']) . '"><button class="bouton petit">Publier ce débat</button></form>';
+        }
+        echo '</section>';
+    }
+    if ($restants > 1) {
+        echo '<section class="fiche">' . formulaire_admin('ia', 'dialogue', 'en-ligne') . '<input type="hidden" name="cle" value="tous"><button class="bouton petit second">Publier les ' . $restants . ' débats restants d’un coup</button></form></section>';
+    }
 }
 
 /* ------------------------------------------------------------------ outils */

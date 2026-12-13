@@ -113,7 +113,7 @@ function mode_message(array $m, ?array $moi): string
 
 function liens_permis(array $m): bool
 {
-    return in_array($m['role'] ?? '', ['admin', 'moderateur'], true) || (int) ($m['auteur_relus'] ?? 0) >= (int) reglage('liens_apres');
+    return in_array($m['role'] ?? '', ['admin', 'moderateur', 'ia'], true) || (int) ($m['auteur_relus'] ?? 0) >= (int) reglage('liens_apres');
 }
 
 /* ------------------------------------------------------------------ écritures */

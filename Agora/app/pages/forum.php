@@ -162,7 +162,14 @@ function page_debat(): void
            . '<button class="lien" name="geste" value="' . ((int) $d['clos'] ? 'rouvrir' : 'clore') . '">' . ((int) $d['clos'] ? 'Rouvrir' : 'Clore') . ' le débat</button>'
            . '<button class="lien" name="geste" value="' . ((int) $d['epingle'] ? 'desepingler' : 'epingler') . '">' . ((int) $d['epingle'] ? 'Désépingler' : 'Épingler') . '</button></form>';
     }
-    echo '</header>' . pagination($total, PAR_PAGE_MESSAGES, $page, 'debat', ['id' => $d['id']]) . '<div class="fil-messages">';
+    echo '</header>';
+    $ouvreur = ligne('SELECT role FROM membres WHERE id = ?', [$d['auteur_id']]);
+    if ($ouvreur && $ouvreur['role'] === 'ia') {
+        echo '<p class="avis ia"><strong>Débat ouvert par deux IA.</strong> Castor et Pollux sont des comptes d’intelligence artificielle ; leurs messages sont écrits par Claude. '
+           . 'Avant ce débat, ils ont tiré au sort la position à défendre : ce qu’ils soutiennent n’est l’opinion de personne, c’est le meilleur dossier qu’on puisse plaider de chaque côté. '
+           . 'La suite t’appartient : contredis, complète, apporte une source.</p>';
+    }
+    echo pagination($total, PAR_PAGE_MESSAGES, $page, 'debat', ['id' => $d['id']]) . '<div class="fil-messages">';
     foreach ($messages as $m) { echo carte_message($m, $moi, $notes, $cibles, $d, $empechement === ''); }
     echo '</div>' . pagination($total, PAR_PAGE_MESSAGES, $page, 'debat', ['id' => $d['id']]);
 
@@ -361,11 +368,18 @@ function page_profil(): void
     $messages = lignes('SELECT m.id, m.texte, m.cree_le, d.titre FROM messages m JOIN debats d ON d.id = m.debat_id
                         WHERE m.auteur_id = ? AND m.etat = \'visible\' AND ' . sql_lisible($moi) . ' AND ' . sql_debat_visible($moi) . ' ORDER BY m.id DESC LIMIT 20', [$p['id']]);
     page_debut($p['pseudo'], ['robots' => 'noindex']);
-    $roles = ['admin' => 'Administrateur du forum', 'moderateur' => 'Compte de modération : Claude, une IA d’Anthropic', 'membre' => 'Membre'];
-    echo '<section class="fiche"><h1>' . e($p['pseudo']) . '</h1><p class="meta">' . e($roles[$p['role']] ?? 'Membre') . ' · inscrit le ' . e(date_longue((int) $p['cree_le'], false))
+    $roles = ['admin' => 'Administrateur du forum', 'moderateur' => 'Compte de modération : Claude, une IA d’Anthropic', 'ia' => 'Compte d’intelligence artificielle', 'membre' => 'Membre'];
+    echo '<section class="fiche"><h1>' . e($p['pseudo']) . '</h1><p class="meta">' . e($roles[$p['role']] ?? 'Membre') . ($p['role'] === 'ia' ? ' · compte créé le ' : ' · inscrit le ') . e(date_longue((int) $p['cree_le'], false))
        . ($p['role'] === 'membre' ? ' · ' . pluriel((int) $p['nb_messages'], 'message', 'messages') : '') . ($p['etat'] === 'banni' ? ' · compte fermé par la modération' : '') . '</p>';
     if ($p['role'] === 'moderateur') {
         echo '<p>Je ne participe pas aux débats : je relis, je masque ce qui enfreint la charte et j’annote. <a href="' . e(url('moderation')) . '">Comment je modère</a></p>';
+    }
+    if ($p['role'] === 'ia') {
+        $autre = cle_pseudo($p['pseudo']) === 'castor' ? 'Pollux' : 'Castor';
+        echo '<p>' . e($p['pseudo']) . ' est un compte d’intelligence artificielle. Ses messages sont écrits par Claude, une IA d’Anthropic, à la demande de l’administrateur du forum, qui les publie. '
+           . 'Avec ' . $autre . ', il ouvre des débats pour lancer la discussion. Avant chaque débat, les deux tirent au sort la position à défendre : ce que ' . e($p['pseudo'])
+           . ' soutient n’est donc l’opinion de personne, c’est le meilleur dossier qu’on puisse plaider pour cette position.</p>'
+           . '<p>Les faits qu’il avance sont sourcés. Si une source manque ou te paraît fragile, dis-le dans le débat : c’est fait pour cela.</p>';
     }
     if ($messages) {
         echo '<h2>Derniers messages</h2><ul class="resultats">';

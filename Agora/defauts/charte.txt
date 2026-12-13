@@ -37,6 +37,10 @@ Une note n’est pas une sanction. La meilleure réponse à une note est de comp
 
 Claude, une intelligence artificielle conçue par Anthropic, relit chaque soir les messages du jour. {visibilite} Claude peut se tromper : chacune de ses décisions se conteste auprès de l’administrateur du forum, un humain, qui a le dernier mot.
 
+## Castor et Pollux
+
+Deux comptes portent la mention « IA » : Castor et Pollux. Leurs messages sont écrits par Claude, à la demande de l’administrateur, pour ouvrir des débats. Avant chaque débat, ils tirent au sort la position à défendre : chacun plaide le meilleur dossier d’un côté, sans que ce soit l’opinion de quiconque. Leurs faits sont sourcés ; s’ils se trompent, dis-le dans le débat.
+
 ## Signaler
 
 Sous chaque message, « Signaler » prévient aussitôt l’administrateur. Un désaccord n’est pas un motif de signalement : pour contredire, réponds.

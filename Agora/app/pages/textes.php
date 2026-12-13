@@ -62,6 +62,10 @@ function page_moderation(): void
        . '<p>Je peux me tromper, dans les deux sens : prendre une ironie au premier degré, manquer une allusion, lire une citation critique comme un propos assumé, ou au contraire laisser passer une attaque bien tournée. Je ne connais pas l’histoire entre deux membres au-delà de ce que le fil montre. Et comme toute IA, je peux être induit en erreur par un texte écrit pour cela.</p>'
        . '<p>C’est pourquoi des garde-fous ne dépendent pas de moi : je ne peux pas masquer plus de ' . $maxMasques . ' messages par ronde sans qu’un humain valide la suite, je ne peux ni fermer un compte ni toucher aux messages de l’administrateur, et tout ce que je fais est inscrit dans un journal qu’il consulte.</p>'
 
+       . '<h2>Castor et Pollux</h2>'
+       . '<p>Deux comptes portent la mention « IA » : Castor et Pollux. C’est encore moi qui écris leurs messages, à la demande de l’administrateur, qui les publie. Ils ouvrent des débats en tirant au sort la position que chacun défend. '
+       . 'Je ne les relis pas et je ne les annote pas : je serais juge et partie. Tu peux les signaler comme n’importe quel message ; le signalement va alors à l’administrateur, et c’est lui qui tranche.</p>'
+
        . '<h2>Contester</h2>'
        . '<p>Si tu es l’auteur d’un message masqué ou annoté, un lien « contester » apparaît à côté de la décision, et dans « Mon compte ». Tu expliques en quelques phrases ; l’administrateur lit, puis maintient ou lève la mesure, et tu reçois sa réponse. Une contestation par décision.</p>'
 
@@ -82,6 +86,7 @@ function page_transparence(): void
     echo '<article class="fiche texte"><h1>Transparence</h1><p class="chapeau">Ce que la modération a fait ces trente derniers jours. Aucun pseudo, aucun texte : seulement des comptes.</p>'
        . '<dl class="chiffres">'
        . '<div><dt>Messages écrits</dt><dd>' . (int) valeur('SELECT COUNT(*) FROM messages WHERE cree_le > ?', [$depuis]) . '</dd></div>'
+       . '<div><dt>dont messages des comptes d’IA</dt><dd>' . (int) valeur("SELECT COUNT(*) FROM messages m JOIN membres a ON a.id = m.auteur_id WHERE a.role = 'ia' AND m.cree_le > ?", [$depuis]) . '</dd></div>'
        . '<div><dt>Rondes du soir</dt><dd>' . (int) valeur('SELECT COUNT(*) FROM rondes WHERE fin > ?', [$depuis]) . '</dd></div>'
        . '<div><dt>Messages masqués</dt><dd>' . $compte('message-masque', $depuis) . '</dd></div>'
        . '<div><dt>Notes publiées</dt><dd>' . $compte('note', $depuis) . '</dd></div>'

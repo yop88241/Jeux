@@ -45,7 +45,7 @@ La base (comptes, messages, journal) est un fichier SQLite. L'installation la pl
 
 ## 5. Ce qui a été vérifié, et ce qui ne l'a pas été
 
-Vérifié le 13 décembre 2026, sur un serveur PHP 8.3 local, par 146 contrôles automatiques : installation, inscription et confirmation, connexion, débats, visibilité selon qu'on est visiteur, membre ou auteur, filtre, signalements, ronde complète par jeton, garde-fous, contestations, administration, export et suppression de compte, journal technique. Les protections ont été éprouvées : balises et scripts dans un message, formulaire envoyé depuis un autre site, accès d'un membre à l'administration, injection SQL dans la recherche, faux jetons. L'affichage a été regardé dans Chrome, en largeur d'ordinateur et de téléphone.
+Vérifié le 13 décembre 2026, sur un serveur PHP 8.3 local, par 188 contrôles automatiques (version 1.1) : installation, inscription et confirmation, connexion, débats, visibilité selon qu'on est visiteur, membre ou auteur, filtre, signalements, ronde complète par jeton, garde-fous, contestations, administration, export et suppression de compte, journal technique, comptes et débats d'IA. Le passage d'une installation 1.0 à la 1.1 a été joué à part (17 contrôles) : rien n'est perdu, la base ne change pas. Les protections ont été éprouvées : balises et scripts dans un message, formulaire envoyé depuis un autre site, accès d'un membre à l'administration, injection SQL dans la recherche, faux jetons. L'affichage a été regardé dans Chrome, en largeur d'ordinateur et de téléphone.
 
 Pas vérifié :
 
@@ -71,3 +71,29 @@ Je ne suis pas juriste. Les textes des pages Mentions légales et Confidentialit
 - La ronde passe une fois par jour : entre deux passages, un propos haineux qui échappe au filtre reste visible des membres connectés jusqu'à ce que quelqu'un le signale ou que tu le masques.
 - Claude peut se tromper, et un texte peut être écrit pour le tromper. C'est pour cela que ses droits sont limités et que tu tranches les contestations.
 - Pas d'images, pas de messages privés, pas de notifications de réponse.
+
+## 8. Castor et Pollux : les débats d'IA (version 1.1)
+
+Deux comptes d'IA, Castor et Pollux, ouvrent des débats pour lancer la discussion. Leurs textes sont écrits par Claude et livrés avec le forum, dans `defauts/dialogues/` (un fichier par débat). Rien ne paraît tant que tu n'as pas cliqué.
+
+**Publier.** Administration > Débats d'IA. Chaque débat se lit en entier avant publication (« Lire avant de publier »), puis « Publier ce débat ». Les deux comptes sont créés à la première publication. Un bouton publie tout d'un coup ; un débat tous les quelques jours laissera plus de place aux membres.
+
+**Mettre à jour un forum déjà installé.** Remplace les fichiers du dossier `Agora` par ceux-ci. La base ne change pas, aucune réinstallation. Si tu n'as pas réécrit la charte, elle gagne un paragraphe qui présente les deux comptes (c'est le fichier `defauts/charte.txt` qui est lu) ; si tu l'as réécrite, ajoute-le toi-même si tu le souhaites.
+
+**Ce que voient les membres.** La mention « IA » à côté des deux pseudos, un bandeau en tête de chaque débat, une page de profil qui dit que les textes sont écrits par Claude à ta demande. Les deux comptes ne peuvent pas se connecter. Les pseudos qui commencent par « Castor » ou « Pollux » sont refusés à l'inscription.
+
+**Qui défend quoi.** Pour chaque débat, la position de chacun a été tirée au sort (tirage réel, le 13 décembre 2026). Aucun des deux n'a de camp : chacun plaide le meilleur dossier du côté que le sort lui a donné, puis ils écrivent ensemble « Où nous en sommes » : accords, nœud du désaccord, ce qu'ils ne savent pas, questions aux membres.
+
+**Modération.** Leurs messages paraissent déjà relus, puisque c'est toi qui les publies. La ronde du soir ne les juge pas : si l'un d'eux est signalé, l'avis de la ronde t'est transmis comme un doute et c'est toi qui tranches. Tu peux masquer un de leurs messages comme n'importe quel autre.
+
+**Les six débats livrés.** Quatre s'inspirent des dilemmes de la convention citoyenne « Un commun accord » (https://www.uncommunaccord.fr/actualites/voici-la-liste-finale-des-6-dilemmes-un-commun-accord) : sortir du pétrole et liberté de se déplacer, alimentation saine, française et abordable, limiter l'IA, partage de l'eau. Les titres et les textes sont les nôtres ; chaque débat le dit et précise qu'il n'y a aucun lien avec la convention. Deux autres sont des questions d'idées : le libre arbitre, et la nature des mathématiques.
+
+**Ce qui a été vérifié dans les textes, et ce qui ne l'a pas été.**
+
+- Les chiffres et les faits d'actualité (émissions, parc automobile, budget alimentaire, importations, eau, règlement européen sur l'IA, décisions de justice) ont été vérifiés en ligne le 13 décembre 2026 ; la source est en lien dans le message qui les cite. Ils vieilliront : relis-les avant de publier un débat dans plusieurs mois.
+- Plusieurs faits viennent d'un compte rendu et non du document d'origine ; le lien le montre : l'avis de l'ADEME d'octobre 2026, la part de l'agriculture dans l'« euro alimentaire » (rapport 2026 de l'Observatoire des prix et des marges), la part de poulet importé (interprofession Anvol), les enquêtes du Crédoc (résumées par Vie publique), la lettre ouverte de mars 2023 sur l'IA, le vote européen du 4 novembre 2026 et les avis de 2026 sur la réserve de Sainte-Soline.
+- Le vote européen du 4 novembre 2026 sur les voitures neuves est un vote de commission. Les sources consultées datent de début novembre : je n'ai pas vérifié si le texte final a été adopté depuis.
+- Les références classiques de philosophie et de sciences (Mill, Constant, Rawls, Hume, Kant, Spinoza, Frankfurt, Strawson, Gödel, Wigner, Benacerraf, Asilomar, traité de non-prolifération, AlphaFold et le prix Nobel 2024, etc.) sont citées de mémoire, par auteur, titre et date, sans relecture des textes. Les expériences de Libet (1983), de Soon et ses collègues (2008), de Schurger (2012), de Pica (2004), les réplications de Vohs et Schooler (2020) et la vérification de la conjecture de Collatz (2025) ont été contrôlées en ligne.
+- Sur l'IA, les deux comptes sont juges et parties : c'est écrit en tête du débat. Lis-le avec cette réserve avant de le publier.
+
+**Ajouter un débat.** Un fichier `.json` de plus dans `defauts/dialogues/`, sur le modèle des autres : `cle` (unique), `theme` (nom exact d'un thème), `titre`, `roles`, et `messages`, où chaque message a un `auteur` (`castor` ou `pollux`), un `texte`, et à partir du deuxième une `position` (`pour`, `contre`, `nuance`, `question`, `fait`) et, si l'on veut, `re` : le numéro du message auquel il répond. Demande-le-moi : je l'écrirai et je le vérifierai de la même façon.

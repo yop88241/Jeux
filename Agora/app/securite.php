@@ -116,6 +116,7 @@ function defaut_pseudo(string $pseudo): string
     }
     $cle = cle_pseudo($pseudo);
     if (strlen($cle) < 3) { return 'Le pseudo doit contenir au moins trois lettres ou chiffres.'; }
+    if (strpos($cle, 'castor') === 0 || strpos($cle, 'pollux') === 0) { return 'Ce pseudo ressemble trop à celui d’un compte d’IA du forum (Castor, Pollux) : choisis-en un autre.'; }
     foreach (['claude', 'anthropic', 'moderat', 'admin', 'agora', 'systeme', 'equipe', 'anonyme', 'ancienmembre', 'support'] as $reserve) {
         if (strpos($cle, $reserve) !== false) { return 'Ce pseudo prête à confusion avec l’équipe du forum : choisis-en un autre.'; }
     }

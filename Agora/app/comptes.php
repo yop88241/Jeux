@@ -14,7 +14,7 @@ function adresse_expediteur(): string
 function envoyer_courriel(string $a, string $sujet, string $corps): bool
 {
     $mode = reglage('courriel_mode');
-    if ($mode === 'aucun') { return false; }
+    if ($mode === 'aucun' || $a === '') { return false; }
     $nom = (string) reglage('nom');
     $corps = rtrim($corps) . "\n\n-- \n" . $nom . "\n" . rtrim((string) reglage('url_base'), '/') . "/\n";
     if ($mode === 'fichier') {     // pour les essais : rien ne part, tout est écrit dans le dossier de données
@@ -195,7 +195,7 @@ function connecter(string $identifiant, string $passe, bool $souvenir): array
         : ligne('SELECT * FROM membres WHERE pseudo_cle = ?', [$cle]);
     // on vérifie toujours un hachage, pour que le temps de réponse ne dise pas si le compte existe
     $hache = $m ? $m['passe'] : '$2y$10$E.V7tx6EqEDBKMmzMMEdk.fooLHll/6X3xYZwxXWHjoRP2M5a3xPS';
-    $bon = password_verify($passe, $hache) && $m !== null;
+    $bon = password_verify($passe, $hache) && $m !== null && $m['role'] !== 'ia';        // un compte d'IA ne se connecte pas
     if (!$bon || in_array($m['etat'], ['banni', 'supprime'], true)) {
         noter_essai('connexion-ip', cle_ip());
         noter_essai('connexion', substr(hash('sha256', $cle), 0, 32));
@@ -255,6 +255,27 @@ function supprimer_compte(array $m, bool $retirerMessages): void
     });
 }
 
+/* ------------------------------------------------------------------ comptes d'IA
+   Castor et Pollux ouvrent des débats écrits par Claude et publiés par l'administrateur.
+   Ils portent la mention « IA », ne se connectent pas et n'ont aucun droit particulier. */
+function comptes_ia(): array
+{
+    return ['castor' => 'Castor', 'pollux' => 'Pollux'];
+}
+
+function compte_ia(string $cle): ?array
+{
+    $noms = comptes_ia();
+    if (!isset($noms[$cle])) { return null; }
+    $m = ligne('SELECT * FROM membres WHERE pseudo_cle = ?', [$cle]);
+    if ($m) { return $m['role'] === 'ia' ? $m : null; }          // un membre porte déjà ce pseudo : on ne le lui prend pas
+    $t = time();
+    $id = inserer('membres', ['pseudo' => $noms[$cle], 'pseudo_cle' => $cle, 'courriel' => '', 'courriel_cle' => 'compte-ia-' . $cle,
+        'passe' => password_hash(nouveau_secret(), PASSWORD_DEFAULT), 'role' => 'ia', 'etat' => 'actif', 'cree_le' => $t, 'confirme_le' => $t]);
+    journaliser('admin', 'compte-ia-cree', 'membre', $id, $noms[$cle]);
+    return ligne('SELECT * FROM membres WHERE id = ?', [$id]);
+}
+
 function lien_membre(array $ligne, string $prefixe = ''): string
 {
     $id = (int) ($ligne[$prefixe . 'auteur_id'] ?? $ligne['id'] ?? 0);
@@ -262,6 +283,7 @@ function lien_membre(array $ligne, string $prefixe = ''): string
     $role = (string) ($ligne[$prefixe . 'role'] ?? '');
     $etat = (string) ($ligne[$prefixe . 'etat_membre'] ?? '');
     if ($etat === 'supprime') { return '<span class="pseudo ancien">Ancien membre</span>'; }
-    $insigne = $role === 'moderateur' ? ' <span class="insigne" title="Modération">🦉</span>' : ($role === 'admin' ? ' <span class="insigne" title="Administration">🏛️</span>' : '');
+    $insigne = $role === 'moderateur' ? ' <span class="insigne" title="Modération">🦉</span>' : ($role === 'admin' ? ' <span class="insigne" title="Administration">🏛️</span>'
+        : ($role === 'ia' ? ' <span class="insigne ia" title="Compte d’intelligence artificielle : ses messages sont écrits par Claude">IA</span>' : ''));
     return '<a class="pseudo" href="' . e(url('profil', ['id' => $id])) . '">' . e($pseudo) . '</a>' . $insigne;
 }

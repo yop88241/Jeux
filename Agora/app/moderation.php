@@ -234,7 +234,7 @@ function ronde_lot(string $acteur, int $max = 25): array
             'debat' => ['id' => (int) $m['did'], 'titre' => $m['titre'], 'theme' => $m['theme_nom']],
             'ouvre_le_debat' => (bool) $m['premier'],
             'auteur' => ['pseudo' => $m['pseudo'], 'inscrit_depuis_jours' => (int) floor((time() - (int) $m['auteur_depuis']) / 86400),
-                         'messages' => (int) $m['auteur_messages'], 'deja_masques' => (int) $m['auteur_masques'], 'sous_surveillance' => (bool) $m['surveille'], 'equipe' => $m['role'] !== 'membre'],
+                         'messages' => (int) $m['auteur_messages'], 'deja_masques' => (int) $m['auteur_masques'], 'sous_surveillance' => (bool) $m['surveille'], 'equipe' => in_array($m['role'], ['admin', 'moderateur'], true), 'compte_ia' => $m['role'] === 'ia'],
             'ecrit_le' => date('c', (int) $m['cree_le']),
             'position_annoncee' => $m['position'] !== '' ? POSITIONS[$m['position']] ?? '' : '',
             'etat' => $m['etat'],
@@ -279,6 +279,16 @@ function ronde_appliquer(array $decisions, string $acteur): array
         if (!$m) { $bilan['refusees'][] = ['id' => $id, 'raison' => 'message absent de la relecture (déjà traité, retiré, ou identifiant inconnu)']; continue; }
         $motif = trim(mb_substr((string) ($d['motif'] ?? ''), 0, 600));
         $ronde = ligne('SELECT * FROM rondes WHERE id = ?', [$ronde['id']]);
+
+        if ($m['role'] === 'ia') {          // textes écrits par Claude : le compte de modération serait juge et partie
+            $avis = trim($quoi . ' ' . ($motif !== '' ? $motif : trim(mb_substr((string) ($d['note'] ?? ''), 0, 400))));
+            q('UPDATE messages SET doute = 1, motif = ? WHERE id = ?', [mb_substr('[compte d’IA : à toi de trancher] avis de la ronde : ' . $avis, 0, 700), $id]);
+            q('UPDATE rondes SET doutes = doutes + 1 WHERE id = ?', [$ronde['id']]);
+            $bilan['converties_en_doute'][] = ['id' => $id, 'raison' => 'message d’un compte d’IA : l’administrateur tranche'];
+            journaliser($acteur, 'doute', 'message', $id, 'compte d’IA');
+            $bilan['appliquees']++;
+            continue;
+        }
 
         if ($quoi === 'ok') {
             moderer_relu($id, $acteur);
@@ -335,6 +345,70 @@ function ronde_finir(string $resume, string $acteur): array
             . ($aTrancher ? "\n\nIl reste $aTrancher décision(s) qui t’attendent : " . url_absolue('admin', ['onglet' => 'file']) : ''));
     }
     return ['ronde' => (int) $r['id'], 'relus' => (int) $r['relus'], 'masques' => (int) $r['masques'], 'notes' => (int) $r['notes'], 'doutes' => (int) $r['doutes'], 'pauses' => (int) $r['pauses']];
+}
+
+/* ------------------------------------------------------------------ débats d'IA
+   Des débats écrits à l'avance entre Castor et Pollux, livrés avec le forum (defauts/dialogues/*.json).
+   L'administrateur les publie d'un clic. Ils sont signalés comme tels, et les membres y répondent comme ailleurs. */
+function dialogues_disponibles(): array
+{
+    $liste = [];
+    foreach (glob(AGORA_RACINE . '/defauts/dialogues/*.json') ?: [] as $f) {
+        $d = json_decode((string) file_get_contents($f), true);
+        if (!is_array($d) || empty($d['cle']) || empty($d['titre']) || empty($d['messages']) || !is_array($d['messages'])) { continue; }
+        $liste[(string) $d['cle']] = $d;
+    }
+    return $liste;
+}
+
+function dialogues_publies(): array
+{
+    $p = json_decode((string) reglage('dialogues_publies', '{}'), true);
+    return is_array($p) ? $p : [];
+}
+
+/** Identifiant du débat du forum où ce dialogue a été publié, ou 0 s'il ne l'est pas (ou plus). */
+function dialogue_publie(array $d): int
+{
+    $id = (int) (dialogues_publies()[(string) $d['cle']] ?? 0);
+    return ($id && valeur('SELECT COUNT(*) FROM debats WHERE id = ?', [$id])) ? $id : 0;
+}
+
+/** Publie un débat d'IA. Renvoie l'identifiant du débat créé (entier), ou un message d'erreur (chaîne). */
+function publier_dialogue(array $d)
+{
+    if (dialogue_publie($d)) { return 'Ce débat est déjà publié.'; }
+    $theme = ligne('SELECT * FROM themes WHERE nom = ?', [(string) ($d['theme'] ?? '')]) ?: ligne('SELECT * FROM themes WHERE ferme = 0 ORDER BY ordre, id LIMIT 1');
+    if (!$theme) { return 'Aucun thème où ranger ce débat.'; }
+    $titre = trim((string) $d['titre']);
+    $auteurs = [];
+    foreach ($d['messages'] as $m) {
+        $cle = (string) ($m['auteur'] ?? '');
+        if (!array_key_exists($cle, $auteurs)) { $auteurs[$cle] = compte_ia($cle); }
+        if (!$auteurs[$cle]) { return 'Compte d’IA indisponible : « ' . $cle . ' » (un membre porte peut-être déjà ce pseudo).'; }
+        if (trim((string) ($m['texte'] ?? '')) === '') { return 'Un message de ce débat est vide.'; }
+    }
+    $id = transaction(function () use ($d, $theme, $titre, $auteurs) {
+        $t = time();
+        $ids = [];
+        $debatId = 0;
+        foreach (array_values($d['messages']) as $i => $m) {
+            $a = $auteurs[(string) $m['auteur']];
+            if ($i === 0) { $debatId = inserer('debats', ['theme_id' => $theme['id'], 'auteur_id' => $a['id'], 'titre' => $titre, 'cree_le' => $t, 'actif_le' => $t]); }
+            $re = (int) ($m['re'] ?? 0);
+            $position = (string) ($m['position'] ?? '');
+            $ids[$i + 1] = inserer('messages', ['debat_id' => $debatId, 'auteur_id' => $a['id'], 'premier' => $i === 0 ? 1 : 0,
+                'reponse_a' => ($re && isset($ids[$re])) ? $ids[$re] : 0, 'position' => ($i > 0 && isset(POSITIONS[$position])) ? $position : '',
+                'texte' => trim((string) $m['texte']), 'cree_le' => $t, 'etat' => 'visible', 'relu' => 1, 'relu_par' => 'admin', 'relu_le' => $t]);
+            q('UPDATE membres SET nb_messages = nb_messages + 1, nb_relus = nb_relus + 1 WHERE id = ?', [$a['id']]);
+        }
+        journaliser('admin', 'dialogue-publie', 'debat', $debatId, (string) $d['cle']);
+        return $debatId;
+    });
+    $publies = dialogues_publies();
+    $publies[(string) $d['cle']] = $id;
+    regler('dialogues_publies', (string) json_encode($publies));
+    return $id;
 }
 
 /** Identifie le compte de modération par son jeton d'accès (en-tête X-Agora-Jeton ou Authorization: Bearer). */
