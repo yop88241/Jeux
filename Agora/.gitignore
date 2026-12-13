@@ -1,0 +1,5 @@
+# Jamais dans le dépôt : la base (adresses, empreintes de mots de passe), les réglages locaux, les sauvegardes.
+donnees/
+config.local.php
+*.sqlite
+*.sqlite-journal

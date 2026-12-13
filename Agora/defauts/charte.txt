@@ -1,0 +1,50 @@
+## L’esprit du lieu
+
+L’Agora est une place publique : on y parle de tout, y compris de ce qui fâche. Elle tient sur deux engagements. Pas de haine. Et des raisons plutôt que des slogans.
+
+## Ce qui est bienvenu
+
+- Défendre une idée, même minoritaire ou dérangeante, en disant pourquoi tu la tiens pour juste.
+- Critiquer une idée, une croyance, une institution, une politique ou une œuvre, aussi vivement que tu le souhaites.
+- Dire d’où tu tiens un fait : un lien, un titre, un chiffre et sa source.
+- Poser une question naïve, reconnaître un bon argument adverse, changer d’avis.
+
+## Ce qui est masqué
+
+- **La haine et la discrimination.** Rabaisser, menacer ou exclure des personnes pour ce qu’elles sont : origine, couleur de peau, religion, sexe, orientation sexuelle, identité de genre, handicap, âge. Critiquer une religion ou une idéologie est permis ; s’en prendre à ceux qui y adhèrent ne l’est pas.
+- **Les insultes et le harcèlement**, envers un membre ou envers quiconque. On vise ce qui est dit, pas celui qui le dit.
+- **Les menaces et les appels à la violence.**
+- **Ce que la loi interdit** : apologie de crimes, négation de crimes contre l’humanité, provocation à la haine, diffamation, contrefaçon.
+- **L’atteinte à la vie privée** : coordonnées, identité ou détails intimes d’une personne, publiés sans son accord.
+- **Le contenu sexuel explicite ou gratuitement choquant.**
+- **La mise en danger** : inciter quelqu’un à se faire du mal, donner un mode d’emploi dangereux.
+- **La publicité et le spam.**
+
+Citer un propos pour le critiquer n’est pas le tenir : le contexte compte.
+
+## Ce qui est annoté
+
+Un message qui respecte ces règles reste en ligne, même s’il est faible. La modération peut cependant y ajouter une note publique. Une note porte toujours sur la forme du message, jamais sur le camp qu’il défend :
+
+- **Source demandée** : un fait vérifiable est avancé sans dire d’où il vient.
+- **Argument attendu** : une affirmation arrive sans ses raisons.
+- **L’idée, pas la personne** : le message glisse vers la remarque personnelle.
+- **Hors du sujet** : le message s’éloigne de la question du débat.
+
+Une note n’est pas une sanction. La meilleure réponse à une note est de compléter ton propos.
+
+## Qui modère, et quand
+
+Claude, une intelligence artificielle conçue par Anthropic, relit chaque soir les messages du jour. {visibilite} Claude peut se tromper : chacune de ses décisions se conteste auprès de l’administrateur du forum, un humain, qui a le dernier mot.
+
+## Signaler
+
+Sous chaque message, « Signaler » prévient aussitôt l’administrateur. Un désaccord n’est pas un motif de signalement : pour contredire, réponds.
+
+## En cas de manquement
+
+Le message est masqué, et son auteur en reçoit l’explication. Dans les cas graves ou répétés, la participation est mise en pause quelques jours. La fermeture d’un compte est décidée par l’administrateur, en dernier recours.
+
+## Comptes
+
+L’Agora est ouverte à partir de {age} ans. Un compte par personne, sans se faire passer pour quelqu’un d’autre. Tu peux supprimer ton compte à tout moment depuis « Mon compte ».

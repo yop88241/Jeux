@@ -1,0 +1,25 @@
+# L'Agora : réglages du serveur pour ce dossier.
+#
+# Si le site répond « 500 Internal Server Error » après la mise en ligne de ce fichier,
+# c'est que l'hébergeur refuse une de ces directives : retirer ce fichier remet tout en marche.
+# Le forum fonctionne sans lui ; ses protections essentielles sont dans le code.
+
+DirectoryIndex index.php
+
+# Fichiers de travail, sans intérêt pour un visiteur
+<FilesMatch "(?i)(\.md|\.sqlite|\.b64|\.log|\.txt|\.gitignore|config\.local\.php)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+# La feuille de style, le script et l'icône peuvent être gardés une heure par le navigateur
+<IfModule mod_headers.c>
+  <FilesMatch "\.(css|js|svg)$">
+    Header set Cache-Control "public, max-age=3600"
+  </FilesMatch>
+</IfModule>
