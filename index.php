@@ -28,6 +28,7 @@ $projets = [
     'EchecsALaCarte'    => ['Échecs à la carte', 'Les échecs joués avec des cartes : chaque carte fait bouger une pièce de ce type, et des trappes s’ouvrent sur l’échiquier. Sept adversaires à battre en tournoi.', 'jouer', 'Jeu de réflexion, partie par partie'],
     'Cordee'            => ['Cordée', 'Deux cordées s’affrontent sur un plateau de 7 × 7 : prends le Guide adverse ou fais traverser le tien, sans jamais lâcher la corde.', 'jouer', 'Jeu de réflexion, seul ou à deux'],
     'ArchipelTycoon'    => ['Archipel Tycoon', 'Fais de l’Île Mère un archipel prospère : explore la brume, récolte, construis et fonde des comptoirs. La production continue jeu fermé.', 'jouer', 'Jeu de gestion au long cours'],
+    'SousLecorce'       => ['Sous l’écorce', 'Descends dans le Grand Chêne : enrobe d’ambre les insectes envoûtés, fais-les rouler dans le puits et remplis ta Cachette de 422 objets.', 'jouer', 'Jeu de plates-formes au long cours'],
 ];
 
 function h(string $s): string { return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
@@ -89,14 +90,14 @@ $moisCal = $moisFr[(int) $maintenant->format('n') - 1];
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Les Récréations : jeux et expériences</title>
-<meta name="description" content="Jeux et expériences de Xav et Tonio : un planétarium, la dérive des continents, l’atome et les molécules, la suite de Collatz, un zoo, un archipel, Cordée et des échecs à la carte. Et un défi chaque jour.">
+<meta name="description" content="Jeux et expériences de Xav et Tonio : un planétarium, la dérive des continents, l’atome et les molécules, la suite de Collatz, un zoo, un archipel, un chêne creux plein d’insectes, Cordée et des échecs à la carte. Et un défi chaque jour.">
 <meta name="theme-color" content="#1c3342">
 <link rel="canonical" href="https://a-n-t-o-i-n-e.fr/jeux/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Les Récréations">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:title" content="Les Récréations : jeux et expériences">
-<meta property="og:description" content="Un planétarium, la dérive des continents, l’atome et les molécules, la suite de Collatz, un zoo, un archipel, Cordée et des échecs à la carte. Et un défi chaque jour.">
+<meta property="og:description" content="Un planétarium, la dérive des continents, l’atome et les molécules, la suite de Collatz, un zoo, un archipel, un chêne creux plein d’insectes, Cordée et des échecs à la carte. Et un défi chaque jour.">
 <meta property="og:url" content="https://a-n-t-o-i-n-e.fr/jeux/">
 <meta property="og:image" content="https://a-n-t-o-i-n-e.fr/jeux/apercu.jpg">
 <meta property="og:image:width" content="1200">
@@ -167,9 +168,11 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
 .feuillage{transform-origin:1000px 690px}
 .orbites{transform-origin:1452px 526px}
 .flamme{transform-origin:1160px 586px;transition:transform .3s}
-.bulle-air,.grelon{opacity:0}
+.bulle-air,.grelon,.luciole{opacity:0}
 .nuage-lueur{opacity:.6;transition:opacity .4s}
 .objet:hover .nuage-lueur,.objet:focus-visible .nuage-lueur{opacity:1}
+.creux-lueur{opacity:.55;transition:opacity .4s}
+.objet:hover .creux-lueur,.objet:focus-visible .creux-lueur{opacity:1}
 @media (prefers-reduced-motion:no-preference){
   .objet:hover .bascule,.objet:focus-visible .bascule{transform:translate(720px,470px) rotate(-55deg)}
   .objet:hover .tete,.objet:focus-visible .tete{transform:rotate(-14deg)}
@@ -189,6 +192,10 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
   .objet:hover .vagues,.objet:focus-visible .vagues{animation:houle 1.6s linear infinite}
   .objet:hover .rouleau,.objet:focus-visible .rouleau{animation:balance 2.6s ease-in-out infinite}
   .objet:hover .cavalier,.objet:focus-visible .cavalier{animation:saut 1.4s ease-in-out infinite alternate}
+  .objet:hover .luciole,.objet:focus-visible .luciole{animation:monte 1.7s ease-in infinite}
+  .objet:hover .luciole:nth-of-type(2),.objet:focus-visible .luciole:nth-of-type(2){animation-delay:.55s}
+  .objet:hover .luciole:nth-of-type(3),.objet:focus-visible .luciole:nth-of-type(3){animation-delay:1.1s}
+  .objet:hover .coccinelle,.objet:focus-visible .coccinelle{animation:trotte 2.4s ease-in-out infinite alternate}
 }
 @keyframes tourne{to{transform:translateX(-192px)}}
 @keyframes balance{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
@@ -199,6 +206,7 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
 @keyframes tangue{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
 @keyframes houle{to{transform:translateX(-16px)}}
 @keyframes saut{0%{transform:translate(0,0)}50%{transform:translate(-5px,-15px)}100%{transform:translate(-10px,-3px)}}
+@keyframes trotte{to{transform:translateX(34px)}}
 
 /* bulle d'information au survol */
 .bulle{position:absolute;z-index:3;left:0;top:0;width:max-content;max-width:min(19rem,calc(100vw - 2rem));padding:.6rem .85rem .7rem;background:#f5e8cc;color:var(--encre);border-radius:6px;box-shadow:0 12px 32px rgba(4,10,18,.5);font-size:.95rem;line-height:1.4;pointer-events:none;opacity:0;transform:translateY(5px);transition:opacity .15s,transform .15s}
@@ -302,7 +310,7 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
 <div class="scene" id="scene">
  <div class="scene-interieur" id="scene-interieur">
   <svg class="piece" viewBox="0 40 1600 860" role="group" aria-labelledby="scene-titre">
-   <title id="scene-titre">Un salon qui sert aussi de laboratoire : une bibliothèque avec un perroquet et un bateau en bouteille, une corde d’alpiniste et son piolet au mur, un fauteuil sous un lampadaire, une table basse avec un échiquier, un globe, un télescope tourné vers la fenêtre étoilée, un arbre en pot, une paillasse de chimie et un calendrier.</title>
+   <title id="scene-titre">Un salon qui sert aussi de laboratoire : une bibliothèque avec un perroquet et un bateau en bouteille, une corde d’alpiniste et son piolet au mur, un fauteuil sous un lampadaire, une table basse avec un échiquier, un globe, un télescope tourné vers la fenêtre étoilée, un arbre en pot, une paillasse de chimie, un bonsaï de chêne creux sur sa sellette et un calendrier.</title>
    <defs>
     <linearGradient id="g-ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#081028"/><stop offset=".7" stop-color="#13234a"/><stop offset="1" stop-color="#1f3561"/></linearGradient>
     <linearGradient id="g-sol" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#46301f"/><stop offset="1" stop-color="#2c1b11"/></linearGradient>
@@ -312,6 +320,7 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
     <radialGradient id="g-halo"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".5"/><stop offset=".45" stop-color="#ffb85c" stop-opacity=".16"/><stop offset="1" stop-color="#ffb85c" stop-opacity="0"/></radialGradient>
     <radialGradient id="g-lune"><stop offset="0" stop-color="#dfe8ff" stop-opacity=".45"/><stop offset="1" stop-color="#dfe8ff" stop-opacity="0"/></radialGradient>
     <radialGradient id="g-nuage"><stop offset="0" stop-color="#c2b2ff" stop-opacity=".95"/><stop offset=".45" stop-color="#7e66e0" stop-opacity=".45"/><stop offset="1" stop-color="#6f5bd6" stop-opacity="0"/></radialGradient>
+    <radialGradient id="g-ambre"><stop offset="0" stop-color="#fff0c2"/><stop offset=".45" stop-color="#f6b13c" stop-opacity=".95"/><stop offset="1" stop-color="#f2a531" stop-opacity="0"/></radialGradient>
     <radialGradient id="g-globe" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient>
     <linearGradient id="g-filante" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".95"/></linearGradient>
     <clipPath id="clip-fenetre"><path d="M505,560 V235 A210,140 0 0 1 925,235 V560 Z"/></clipPath>
@@ -990,6 +999,57 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
     <?= etiquette('NuageElectronique', 1452, 398, 2) ?>
    <?= ferme('NuageElectronique') ?>
 
+   <!-- Sous l'écorce : le bonsaï de chêne creux, sur sa sellette devant la paillasse -->
+   <?= ouvre('SousLecorce', 'bonsai') ?>
+    <rect class="zone" x="1348" y="616" width="208" height="270"/>
+    <g class="forme"><g transform="translate(1452 872) scale(1.2) translate(-1452 -872)">
+     <ellipse cx="1452" cy="873" rx="80" ry="7" fill="#000" opacity=".25"/>
+     <rect x="1398" y="822" width="9" height="50" fill="#5b3822"/><rect x="1497" y="822" width="9" height="50" fill="#5b3822"/>
+     <rect x="1406" y="850" width="92" height="6" fill="#4a2d1a"/>
+     <rect x="1392" y="814" width="120" height="10" fill="#6e4428"/>
+     <rect x="1382" y="806" width="140" height="10" rx="2" fill="#8f5a34"/><rect x="1382" y="806" width="140" height="3" rx="1.5" fill="#a9703f"/>
+     <path d="M1402,784H1502L1495,806H1409Z" fill="#2f5d62"/>
+     <rect x="1397" y="777" width="110" height="9" rx="2.5" fill="#3f7f85"/>
+     <path d="M1414,793H1454" stroke="#fff" stroke-opacity=".2" stroke-width="3" stroke-linecap="round"/>
+     <ellipse cx="1452" cy="778" rx="51" ry="4" fill="#3a2516"/>
+     <ellipse cx="1418" cy="777" rx="15" ry="3.6" fill="#56803b"/><ellipse cx="1488" cy="777" rx="15" ry="3.6" fill="#4a7334"/>
+     <path d="M1418,779C1432,773,1435,760,1433,745C1432,730,1437,721,1441,709L1465,709C1468,722,1474,731,1473,745C1472,760,1474,773,1488,779Z" fill="#a58a66"/>
+     <path d="M1457,709L1465,709C1468,722,1474,731,1473,745C1472,760,1474,773,1488,779L1468,779C1466,757,1465,733,1457,709Z" fill="#846a4b"/>
+     <path d="M1438,771q2,-9,0,-19M1443,741q1,-11,4,-22M1469,768q-2,-9,-1,-17" stroke="#5b4630" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/>
+     <path d="M1452,730C1464,738,1465,763,1453,773C1441,764,1440,739,1452,730Z" fill="#1f120a" stroke="#c9ad85" stroke-width="1.4"/>
+     <ellipse cx="1452" cy="755" rx="8" ry="13" fill="url(#g-ambre)" class="creux-lueur"/>
+     <g fill="#ffd27a"><circle cx="1449" cy="746" r="2.3" class="luciole"/><circle cx="1457" cy="741" r="1.8" class="luciole"/><circle cx="1452" cy="751" r="2" class="luciole"/></g>
+     <g fill="none" stroke="#8f7654" stroke-linecap="round">
+      <path d="M1442,721C1431,715,1421,713,1409,710" stroke-width="6.5"/>
+      <path d="M1464,719C1475,711,1485,706,1497,701" stroke-width="6.5"/>
+      <path d="M1453,711C1453,701,1451,694,1449,687" stroke-width="8"/>
+      <path d="M1471,737C1475,734,1479,732,1484,730" stroke-width="4"/>
+      <path d="M1435,742C1430,740,1425,739,1420,738" stroke-width="4"/>
+     </g>
+     <g>
+      <ellipse cx="1406" cy="707" rx="33" ry="12.5" fill="#33602f"/><ellipse cx="1500" cy="698" rx="33" ry="12.5" fill="#33602f"/>
+      <ellipse cx="1450" cy="683" rx="40" ry="15" fill="#33602f"/><ellipse cx="1485" cy="729" rx="17" ry="7.5" fill="#33602f"/><ellipse cx="1418" cy="737" rx="15" ry="7" fill="#33602f"/>
+      <ellipse cx="1404" cy="702" rx="30" ry="11" fill="#4a7f38"/><ellipse cx="1502" cy="693" rx="30" ry="11" fill="#4a7f38"/>
+      <ellipse cx="1449" cy="677" rx="37" ry="13.5" fill="#4a7f38"/><ellipse cx="1485" cy="726" rx="15" ry="6.3" fill="#4a7f38"/><ellipse cx="1418" cy="734" rx="13" ry="5.8" fill="#4a7f38"/>
+      <g fill="#639a45">
+       <circle cx="1389" cy="698" r="7.5"/><circle cx="1405" cy="695" r="8.5"/><circle cx="1420" cy="699" r="6.5"/>
+       <circle cx="1488" cy="689" r="7.5"/><circle cx="1504" cy="686" r="8.5"/><circle cx="1519" cy="690" r="6.5"/>
+       <circle cx="1431" cy="672" r="8.5"/><circle cx="1449" cy="668" r="9.5"/><circle cx="1467" cy="673" r="7.5"/>
+       <circle cx="1482" cy="723" r="5"/><circle cx="1416" cy="731" r="4.5"/>
+      </g>
+      <g fill="#84b85a"><circle cx="1402" cy="692" r="3.4"/><circle cx="1446" cy="664" r="4"/><circle cx="1501" cy="683" r="3.4"/><circle cx="1464" cy="670" r="2.8"/></g>
+     </g>
+     <g transform="translate(1386 716)"><path d="M0,-6 V-3" stroke="#5b3a26" stroke-width="1.2"/><ellipse cy="1.8" rx="3" ry="3.8" fill="#c79a52"/><path d="M-3.6,0 a3.6,3 0 0 1 7.2,0 Z" fill="#6b4a2a"/></g>
+     <g transform="translate(1516 707)"><path d="M0,-6 V-3" stroke="#5b3a26" stroke-width="1.2"/><ellipse cy="1.8" rx="3" ry="3.8" fill="#c79a52"/><path d="M-3.6,0 a3.6,3 0 0 1 7.2,0 Z" fill="#6b4a2a"/></g>
+     <path d="M1452,772C1449,777,1448.5,780,1452,782C1455.5,780,1455,777,1452,772Z" fill="#f2a531"/><circle cx="1451" cy="778.5" r="0.9" fill="#fff3cf"/>
+     <g transform="translate(1410 773.5)"><g class="coccinelle">
+      <ellipse rx="5.4" ry="4" fill="#d63a2f"/><circle cx="5" cy=".6" r="2.1" fill="#1a1a1a"/>
+      <path d="M0,-4 V1" stroke="#1a1a1a" stroke-width=".7"/><circle cx="-2" cy="-.9" r="1" fill="#1a1a1a"/><circle cx="2.1" cy="-1.3" r="1" fill="#1a1a1a"/>
+     </g></g>
+    </g></g>
+    <?= etiquette('SousLecorce', 1276, 854, -2, [1370, 801]) ?>
+   <?= ferme('SousLecorce') ?>
+
    <!-- Défi du jour : le calendrier -->
    <a class="objet calendrier" href="#defi" data-nom="Le défi du jour" data-desc="Un grêlon de Collatz, une partie d’échecs et un astre du soir : le même tirage pour tout le monde aujourd’hui." aria-label="Le défi du jour : un grêlon de Collatz, une partie d’échecs et un astre du soir.">
     <rect class="zone" x="1374" y="52" width="122" height="150"/>
@@ -1129,7 +1189,8 @@ h1{margin:0 0 .45rem;font-weight:400;font-size:clamp(2.3rem,5.4vw,4.3rem);line-h
     AtomixTycoon: function () { var d = lire('ax_d'), e = lire('ax_e'), nd = d && d.length || 0, ne = e && e.length || 0; if (!nd) return ''; return pl(nd, 'composé découvert', 'composés découverts') + (ne ? ', ' + pl(ne, 'élément') : ''); },
     JardinDeSyracuse: function () { var o = lire('jardin-syracuse/save'); if (!o || !o.st) return ''; var g = o.st.grafts || 0; if (!g && (o.season || 1) < 2) return ''; return 'saison ' + (o.season || 1) + ', ' + pl(g, 'greffe'); },
     Cordee: function () { var o = lire('cordee-v1'), n = o && o.history ? o.history.length : 0; return n ? 'partie en cours, ' + pl(n, 'coup joué', 'coups joués') : ''; },
-    ArchipelTycoon: function () { var o = lire('archipel-tycoon-v1'); if (!o || !o.B) return ''; return (o.P ? 'prestige ' + o.P + ', ' : '') + pl(o.B.length, 'bâtiment'); }
+    ArchipelTycoon: function () { var o = lire('archipel-tycoon-v1'); if (!o || !o.B) return ''; return (o.P ? 'prestige ' + o.P + ', ' : '') + pl(o.B.length, 'bâtiment'); },
+    SousLecorce: function () { var o = lire('sous-lecorce-v1'); if (!o || !o.stats) return ''; var n = 0, k; for (k in (o.items || {})) if (o.items[k] > 0) n++; var niv = o.stats.bestLevel || 0; if (!n && !niv && !o.stats.runs) return ''; return 'niveau ' + niv + ' atteint, ' + pl(n, 'objet trouvé', 'objets trouvés'); }
   };
   function progres(d) { try { return LECTEURS[d] ? LECTEURS[d]() : ''; } catch (e) { return ''; } }
   var lignes = document.querySelectorAll('.progres[data-progres]');
