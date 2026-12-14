@@ -1,0 +1,40 @@
+# a-n-t-o-i-n-e.fr : consignes aux robots des moteurs de recherche.
+# Ce fichier se place à la racine du domaine (https://a-n-t-o-i-n-e.fr/robots.txt), pas dans /jeux/.
+
+User-agent: *
+# Code et données de L'Agora : de toute façon refusés par le serveur
+Disallow: /jeux/Agora/app/
+Disallow: /jeux/Agora/defauts/
+Disallow: /jeux/Agora/donnees/
+# Pages de compte, formulaires et gestes : rien à indexer
+Disallow: /jeux/Agora/*p=connexion
+Disallow: /jeux/Agora/*p=inscription
+Disallow: /jeux/Agora/*p=oubli
+Disallow: /jeux/Agora/*p=nouveau-passe
+Disallow: /jeux/Agora/*p=confirmer
+Disallow: /jeux/Agora/*p=deconnexion
+Disallow: /jeux/Agora/*p=compte
+Disallow: /jeux/Agora/*p=mon-profil
+Disallow: /jeux/Agora/*p=relations
+Disallow: /jeux/Agora/*p=messages
+Disallow: /jeux/Agora/*p=conversation
+Disallow: /jeux/Agora/*p=notifications
+Disallow: /jeux/Agora/*p=admin
+Disallow: /jeux/Agora/*p=ronde
+Disallow: /jeux/Agora/*p=moderer
+Disallow: /jeux/Agora/*p=signaler
+Disallow: /jeux/Agora/*p=contester
+Disallow: /jeux/Agora/*p=publier
+Disallow: /jeux/Agora/*p=nouveau
+Disallow: /jeux/Agora/*p=modifier
+Disallow: /jeux/Agora/*p=retirer
+Disallow: /jeux/Agora/*p=reagir
+Disallow: /jeux/Agora/*p=suivre
+Disallow: /jeux/Agora/*p=bloquer
+Disallow: /jeux/Agora/*p=recherche
+# Pages de jeu introuvables
+Disallow: /jeux/Recreations/introuvable.html
+
+# Plans du site : les jeux (fixe), et L'Agora (tenu à jour par le forum lui-même)
+Sitemap: https://a-n-t-o-i-n-e.fr/jeux/sitemap.xml
+Sitemap: https://a-n-t-o-i-n-e.fr/jeux/Agora/?p=sitemap

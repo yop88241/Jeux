@@ -62,6 +62,7 @@ $routes = [
     'mentions' => ['textes', 'page_mentions'],
     'confidentialite' => ['textes', 'page_confidentialite'],
     'admin' => ['admin', 'page_admin'],
+    'sitemap' => ['plan', 'page_sitemap'],
 ];
 
 agora_entetes();

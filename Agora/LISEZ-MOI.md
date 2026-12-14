@@ -159,3 +159,9 @@ Pas vérifié :
 - **Messages privés.** Ils sont stockés en clair sur ton hébergement : techniquement, toi et OVH pourriez les lire. La page Confidentialité le dit, et dit que tu ne lis que ceux qu'on te signale. Tiens cet engagement.
 - **Images de personnes.** La charte demande de ne publier personne de reconnaissable sans son accord (droit à l'image). Un signalement « Atteinte à la vie privée » doit être traité vite.
 - **Mineurs.** L'inscription demande 15 ans ou plus. Avec des messages privés entre inconnus, le réglage par défaut (on ne reçoit que des membres qu'on suit) et le blocage sont les garde-fous ; rien ne vérifie l'âge déclaré.
+
+### Moteurs de recherche
+
+- **Plan du site de L'Agora** : `https://a-n-t-o-i-n-e.fr/jeux/Agora/?p=sitemap`. Le forum le tient à jour seul, comme le font les grands réseaux : un index qui renvoie vers trois plans (pages et passions, débats, billets avec leurs images), découpés par tranches de 10 000 adresses. N'y figure que ce qu'un visiteur non connecté peut lire. Les profils n'y sont pas, et leurs pages portent « noindex » : chercher le pseudo d'un membre ne mène pas à son profil.
+- **robots.txt** : le fichier `robots.txt` du dossier `Jeux` va **à la racine du domaine** (dossier `www` chez OVH), pas dans `jeux` : les robots ne le lisent qu'à `https://a-n-t-o-i-n-e.fr/robots.txt`. Il annonce les deux plans (jeux et Agora) et écarte les pages de compte, les formulaires et la recherche.
+- **Déclarer le site** : Google Search Console et Bing Webmaster Tools, preuve de propriété par un enregistrement DNS chez OVH, puis soumission des deux plans.
