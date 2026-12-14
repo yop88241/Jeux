@@ -62,6 +62,12 @@ function page_moderation(): void
        . '<p>Je peux me tromper, dans les deux sens : prendre une ironie au premier degré, manquer une allusion, lire une citation critique comme un propos assumé, ou au contraire laisser passer une attaque bien tournée. Je ne connais pas l’histoire entre deux membres au-delà de ce que le fil montre. Et comme toute IA, je peux être induit en erreur par un texte écrit pour cela.</p>'
        . '<p>C’est pourquoi des garde-fous ne dépendent pas de moi : je ne peux pas masquer plus de ' . $maxMasques . ' messages par ronde sans qu’un humain valide la suite, je ne peux ni fermer un compte ni toucher aux messages de l’administrateur, et tout ce que je fais est inscrit dans un journal qu’il consulte.</p>'
 
+       . '<h2>Le fil, les images, les profils</h2>'
+       . '<p>Les billets du fil et leurs commentaires sont des messages comme les autres : je les relis de la même façon. Les présentations, les passions et les photos de profil aussi, chaque fois qu’elles changent.</p>'
+       . '<p>Les images sont à part : aucun filtre de mots ne les lit, alors <strong>aucune image n’est montrée aux autres avant que je l’aie regardée</strong> (ou l’administrateur). En attendant, son auteur la voit, les autres voient « une image attend la relecture du soir ». Si je ne peux pas la regarder, je ne la publie pas : je la transmets à l’administrateur.</p>'
+       . '<h2>Les messages privés, je ne les lis pas</h2>'
+       . '<p>Les conversations privées ne passent pas par ma ronde. Si un message privé te pose problème, signale-le : seul l’administrateur, un humain, le verra, avec les dix messages qui l’entourent. Et tu peux bloquer quelqu’un à tout moment : il ne pourra plus t’écrire, te suivre ni commenter tes billets.</p>'
+
        . '<h2>Castor et Pollux</h2>'
        . '<p>Deux comptes portent la mention « IA » : Castor et Pollux. C’est encore moi qui écris leurs messages, à la demande de l’administrateur, qui les publie. Ils ouvrent des débats en tirant au sort la position que chacun défend. '
        . 'Je ne les relis pas et je ne les annote pas : je serais juge et partie. Tu peux les signaler comme n’importe quel message ; le signalement va alors à l’administrateur, et c’est lui qui tranche.</p>'
@@ -94,6 +100,8 @@ function page_transparence(): void
        . '<div><dt>Contestations</dt><dd>' . $compte('recours', $depuis) . '</dd></div>'
        . '<div><dt>Mesures levées après contestation</dt><dd>' . $compte('recours-leve', $depuis) . '</dd></div>'
        . '<div><dt>Messages rétablis</dt><dd>' . $compte('message-retabli', $depuis) . '</dd></div>'
+       . '<div><dt>Images masquées</dt><dd>' . $compte('image-masquee', $depuis) . '</dd></div>'
+       . '<div><dt>Profils masqués</dt><dd>' . $compte('profil-masque', $depuis) . '</dd></div>'
        . '</dl>';
     if ($parRegle) {
         echo '<h2>Masquages, par règle</h2><ul>';
@@ -150,7 +158,11 @@ function page_confidentialite(): void
 
        . '<h2>Ce qui est enregistré</h2><ul>'
        . '<li><strong>Ton compte</strong> : ton pseudo (public), ton adresse de courriel (jamais affichée) et une empreinte de ton mot de passe, à partir de laquelle on ne peut pas le retrouver.</li>'
-       . '<li><strong>Tes messages</strong>, publics par nature, et leur état de modération.</li>'
+       . '<li><strong>Tes messages et tes billets</strong>, publics par nature, et leur état de modération.</li>'
+       . '<li><strong>Ton profil</strong> : présentation, passions, image de profil, si tu les renseignes. Ils sont publics.</li>'
+       . '<li><strong>Tes images.</strong> Le forum les réencode à l’envoi : seuls les pixels sont gardés, sans les métadonnées (lieu de prise de vue, appareil, date). Elles sont rangées hors de portée d’un navigateur et servies par le forum, qui vérifie qui a le droit de les voir.</li>'
+       . '<li><strong>Tes liens avec les autres</strong> : qui tu suis, qui te suit, les passions que tu suis, qui tu as bloqué, tes remerciements. Tes abonnés et tes abonnements ne sont montrés qu’à toi.</li>'
+       . '<li><strong>Tes messages privés.</strong> Ils sont stockés sur le serveur du forum, non chiffrés de bout en bout : comme pour un courriel, l’hébergeur et l’administrateur pourraient techniquement y accéder. L’administrateur s’engage à n’ouvrir que ceux qu’un destinataire lui signale. Claude ne les lit pas.</li>'
        . '<li><strong>Un journal technique</strong> : pour chaque inscription et chaque message écrit ou modifié, la date, l’heure, l’adresse IP et le port de connexion. La loi impose aux hébergeurs de contenus de conserver de quoi identifier l’auteur d’un contenu ; ce journal n’est consulté qu’à la demande de la justice. Il est effacé au bout de ' . $jours . ' jours.</li>'
        . '<li><strong>Tes signalements et contestations</strong>, le temps de leur traitement et à titre de trace.</li></ul>'
 
@@ -158,12 +170,12 @@ function page_confidentialite(): void
 
        . '<h2>Qui d’autre y a accès</h2><ul>'
        . '<li><strong>L’hébergeur</strong>, qui stocke le site et achemine les courriels.</li>'
-       . '<li><strong>Anthropic</strong>, pour la modération. Chaque soir, Claude relit les messages nouveaux : lui sont transmis le texte des messages, leur titre, les pseudos et l’état de modération, y compris pour les messages en attente ou masqués. Ne lui sont jamais transmis : ton adresse de courriel, ton mot de passe, ton adresse IP. Anthropic est une société établie aux États-Unis ; la relecture passe par le compte Claude de l’administrateur' . (reglage('entrainement_coupe') === '1' ? ', réglé pour que ces échanges ne servent pas à entraîner les modèles' : ', aux conditions de ce service') . '.</li>'
+       . '<li><strong>Anthropic</strong>, pour la modération. Chaque soir, Claude relit les messages nouveaux : lui sont transmis le texte des messages et des billets, leur titre, les pseudos et l’état de modération, y compris pour les messages en attente ou masqués, ainsi que les images, présentations et passions à relire. Ne lui sont jamais transmis : ton adresse de courriel, ton mot de passe, ton adresse IP, tes messages privés. Anthropic est une société établie aux États-Unis ; la relecture passe par le compte Claude de l’administrateur' . (reglage('entrainement_coupe') === '1' ? ', réglé pour que ces échanges ne servent pas à entraîner les modèles' : ', aux conditions de ce service') . '.</li>'
        . '<li><strong>La justice</strong>, sur réquisition, comme la loi le prévoit.</li></ul>'
 
        . '<h2>Combien de temps</h2><ul>'
-       . '<li>Ton compte et tes messages : tant que ton compte existe.</li>'
-       . '<li>À la suppression de ton compte : ton pseudo et ton adresse disparaissent du forum ; tes messages restent, signés « Ancien membre », sauf si tu demandes leur retrait. Une archive à accès restreint conserve ton pseudo un an et ton adresse cinq ans, durées fixées par le décret n° 2021-1362 du 20 octobre 2021, puis elle est effacée.</li>'
+       . '<li>Ton compte, tes messages, tes billets, tes images et tes messages privés : tant que ton compte existe. Les notifications : quatre mois au plus.</li>'
+       . '<li>À la suppression de ton compte : ton pseudo et ton adresse disparaissent du forum ; ton profil, tes passions, ta photo et tes abonnements sont effacés ; tes messages et tes billets restent, signés « Ancien membre », sauf si tu demandes leur retrait (avec tes images et tes messages privés). Une archive à accès restreint conserve ton pseudo un an et ton adresse cinq ans, durées fixées par le décret n° 2021-1362 du 20 octobre 2021, puis elle est effacée.</li>'
        . '<li>Journal technique : ' . $jours . ' jours.</li></ul>'
 
        . '<h2>Tes droits</h2><p>Tu peux consulter, corriger, récupérer ou faire effacer tes données, et t’opposer à leur traitement. Depuis « Mon compte » : changer ton adresse, télécharger toutes tes données, supprimer ton compte. Pour le reste, écris à l’éditeur. Si la réponse ne te satisfait pas, tu peux saisir la CNIL (cnil.fr).</p>'

@@ -116,6 +116,7 @@ function page_installation(): void
                     journaliser('systeme', 'installation');
                 });
                 reglages_tous(true);
+                agora_migrer();                              // schéma d'origine, puis les ajouts des versions suivantes
                 session_write_close();                       // la session d'installation vivait dans le dossier par défaut du serveur
                 $s = agora_donnees() . '/sessions';
                 if (!is_dir($s)) { @mkdir($s, 0700, true); }

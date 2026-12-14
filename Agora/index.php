@@ -2,7 +2,7 @@
 /* L'Agora : point d'entrée unique. Toutes les pages passent par ici (./?p=nom-de-page). */
 define('AGORA', 1);
 require __DIR__ . '/app/amorce.php';
-foreach (['base', 'securite', 'texte', 'comptes', 'forum', 'moderation', 'vues'] as $f) {
+foreach (['base', 'securite', 'texte', 'comptes', 'forum', 'moderation', 'reseau', 'vues'] as $f) {
     require __DIR__ . '/app/' . $f . '.php';
 }
 
@@ -15,6 +15,8 @@ if (!agora_donnees()) {                       // pas encore de base : on install
     exit;
 }
 
+agora_migrer();                               // met la base à niveau après une mise à jour du code
+
 $routes = [
     'accueil' => ['forum', 'page_accueil'],
     'theme' => ['forum', 'page_theme'],
@@ -24,7 +26,24 @@ $routes = [
     'modifier' => ['forum', 'page_modifier'],
     'retirer' => ['forum', 'page_retirer'],
     'recherche' => ['forum', 'page_recherche'],
-    'profil' => ['forum', 'page_profil'],
+    'fil' => ['reseau', 'page_fil'],
+    'publier' => ['reseau', 'page_publier'],
+    'billet' => ['reseau', 'page_billet'],
+    'reagir' => ['reseau', 'page_reagir'],
+    'suivre' => ['reseau', 'page_suivre'],
+    'bloquer' => ['reseau', 'page_bloquer'],
+    'profil' => ['reseau', 'page_profil'],
+    'mon-profil' => ['reseau', 'page_mon_profil'],
+    'relations' => ['reseau', 'page_relations'],
+    'passions' => ['reseau', 'page_passions'],
+    'passion' => ['reseau', 'page_passion'],
+    'messages' => ['reseau', 'page_messages'],
+    'conversation' => ['reseau', 'page_conversation'],
+    'notifications' => ['reseau', 'page_notifications'],
+    'image' => ['reseau', 'page_image'],
+    'signaler-profil' => ['reseau', 'page_signaler_profil'],
+    'signaler-prive' => ['reseau', 'page_signaler_prive'],
+    'moderer-reseau' => ['moderation', 'page_moderer_reseau'],
     'inscription' => ['comptes', 'page_inscription'],
     'confirmer' => ['comptes', 'page_confirmer'],
     'connexion' => ['comptes', 'page_connexion'],
@@ -49,5 +68,5 @@ agora_entetes();
 if (!isset($routes[$p])) {
     page_erreur(404, 'Page introuvable', 'Cette page n’existe pas, ou plus.');
 }
-require __DIR__ . '/app/pages/' . $routes[$p][0] . '.php';
+require_once __DIR__ . '/app/pages/' . $routes[$p][0] . '.php';
 $routes[$p][1]();

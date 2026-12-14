@@ -22,6 +22,18 @@ L’Agora est une place publique : on y parle de tout, y compris de ce qui fâch
 
 Citer un propos pour le critiquer n’est pas le tenir : le contexte compte.
 
+## Le fil des passions
+
+À côté des débats, le fil accueille ce que chacun partage de ses passions : une technique, une expérience, une œuvre, une question, un projet en cours. On y vient pour apprendre et pour montrer, **sans être jugé** : un débutant y a sa place autant qu’un expert. Une critique se fait sur l’ouvrage, avec bienveillance, et seulement si elle aide.
+
+Pas de compteur de popularité : on peut remercier un billet, et seul son auteur voit qui l’a fait.
+
+Les mêmes règles valent pour les billets, les commentaires, les présentations, les passions et les images. **Une image n’est montrée aux autres qu’après relecture.** Ne publie que des images que tu as le droit de montrer, et jamais une personne reconnaissable sans son accord.
+
+## Les messages privés
+
+Les messages privés restent entre vous : la modération ne les lit pas. La charte y vaut quand même. Si un message te pose problème, signale-le : l’administrateur seul le verra, avec ceux qui l’entourent. Tu peux bloquer quelqu’un à tout moment, sans qu’il en soit prévenu, et choisir qui peut t’écrire.
+
 ## Ce qui est annoté
 
 Un message qui respecte ces règles reste en ligne, même s’il est faible. La modération peut cependant y ajouter une note publique. Une note porte toujours sur la forme du message, jamais sur le camp qu’il défend :
@@ -35,7 +47,7 @@ Une note n’est pas une sanction. La meilleure réponse à une note est de comp
 
 ## Qui modère, et quand
 
-Claude, une intelligence artificielle conçue par Anthropic, relit chaque soir les messages du jour. {visibilite} Claude peut se tromper : chacune de ses décisions se conteste auprès de l’administrateur du forum, un humain, qui a le dernier mot.
+Claude, une intelligence artificielle conçue par Anthropic, relit chaque soir les messages, billets, profils et images du jour. {visibilite} Claude peut se tromper : chacune de ses décisions se conteste auprès de l’administrateur du forum, un humain, qui a le dernier mot.
 
 ## Castor et Pollux
 

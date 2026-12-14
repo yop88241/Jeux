@@ -38,12 +38,12 @@ function sql_debat_visible(?array $moi): string
 /* ------------------------------------------------------------------ lectures */
 function themes(): array
 {
-    return lignes('SELECT * FROM themes ORDER BY ordre, id');
+    return lignes('SELECT * FROM themes WHERE interne = 0 ORDER BY ordre, id');
 }
 
 function theme(int $id): ?array
 {
-    return ligne('SELECT * FROM themes WHERE id = ?', [$id]);
+    return ligne('SELECT * FROM themes WHERE id = ? AND interne = 0', [$id]);
 }
 
 function debats(?array $moi, int $themeId = 0, int $limite = 20, int $decalage = 0): array
@@ -53,24 +53,24 @@ function debats(?array $moi, int $themeId = 0, int $limite = 20, int $decalage =
               (SELECT COUNT(*) FROM messages m WHERE m.debat_id = d.id AND $lisible) AS nb,
               (SELECT COUNT(*) FROM messages m WHERE m.debat_id = d.id AND m.etat = 'visible' AND m.relu = 0) AS nb_non_relus
             FROM debats d JOIN themes t ON t.id = d.theme_id JOIN membres a ON a.id = d.auteur_id
-            WHERE " . sql_debat_visible($moi) . ($themeId ? ' AND d.theme_id = ' . (int) $themeId : '') . '
+            WHERE d.genre = 'debat' AND " . sql_debat_visible($moi) . ($themeId ? ' AND d.theme_id = ' . (int) $themeId : '') . '
             ORDER BY ' . ($themeId ? 'd.epingle DESC, ' : '') . 'd.actif_le DESC, d.id DESC LIMIT ' . (int) $limite . ' OFFSET ' . (int) $decalage;
     return lignes($sql);
 }
 
 function nombre_debats(?array $moi, int $themeId = 0): int
 {
-    return (int) valeur('SELECT COUNT(*) FROM debats d WHERE ' . sql_debat_visible($moi) . ($themeId ? ' AND d.theme_id = ' . (int) $themeId : ''));
+    return (int) valeur("SELECT COUNT(*) FROM debats d WHERE d.genre = 'debat' AND " . sql_debat_visible($moi) . ($themeId ? ' AND d.theme_id = ' . (int) $themeId : ''));
 }
 
 function debat(int $id, ?array $moi): ?array
 {
-    return ligne('SELECT d.*, t.nom AS theme_nom, t.embleme, t.ferme AS theme_ferme FROM debats d JOIN themes t ON t.id = d.theme_id WHERE d.id = ? AND ' . sql_debat_visible($moi), [$id]);
+    return ligne('SELECT d.*, t.nom AS theme_nom, t.embleme, t.ferme AS theme_ferme, t.interne AS theme_interne FROM debats d JOIN themes t ON t.id = d.theme_id WHERE d.id = ? AND ' . sql_debat_visible($moi), [$id]);
 }
 
 function messages_du_debat(int $debatId, ?array $moi, int $limite, int $decalage): array
 {
-    return lignes('SELECT m.*, a.pseudo, a.role, a.etat AS etat_membre, a.nb_relus AS auteur_relus
+    return lignes('SELECT m.*, a.pseudo, a.role, a.etat AS etat_membre, a.nb_relus AS auteur_relus, a.avatar
                    FROM messages m JOIN membres a ON a.id = m.auteur_id
                    WHERE m.debat_id = ? AND ' . sql_present($moi) . ' ORDER BY m.id LIMIT ' . (int) $limite . ' OFFSET ' . (int) $decalage, [$debatId]);
 }
@@ -90,7 +90,7 @@ function rang_message(array $message, ?array $moi): int
 
 function message_brut(int $id): ?array
 {
-    return ligne('SELECT m.*, a.pseudo, a.role, a.etat AS etat_membre FROM messages m JOIN membres a ON a.id = m.auteur_id WHERE m.id = ?', [$id]);
+    return ligne('SELECT m.*, a.pseudo, a.role, a.etat AS etat_membre, d.genre, d.auteur_id AS sujet_auteur FROM messages m JOIN membres a ON a.id = m.auteur_id JOIN debats d ON d.id = m.debat_id WHERE m.id = ?', [$id]);
 }
 
 function notes_des_messages(array $ids): array
@@ -186,6 +186,7 @@ function ajouter_message(array $auteur, array $debat, string $texte, int $repons
         return $mid;
     });
     noter_essai('message', 'm' . (int) $auteur['id']);
+    notifier_message($id);
     return $id;
 }
 
@@ -201,6 +202,9 @@ function modifier_message(array $m, array $auteur, string $texte): void
     if ($m['etat'] === 'attente' && $etat === 'visible') { $etat = 'attente'; $regle = $m['regle']; }   // une attente ne se lève pas en modifiant
     $relu = est_admin($auteur) ? 1 : 0;
     q('UPDATE messages SET texte = ?, modifie_le = ?, etat = ?, regle = ?, relu = ?, doute = 0 WHERE id = ?', [$texte, time(), $etat, $regle, $relu, $m['id']]);
+    if ((int) $m['premier'] && valeur("SELECT 1 FROM debats WHERE id = ? AND genre = 'billet'", [$m['debat_id']])) {
+        q('UPDATE debats SET titre = ? WHERE id = ?', [titre_billet($texte), $m['debat_id']]);
+    }
     tracer((int) $auteur['id'], 'modification', (int) $m['id']);
 }
 
@@ -223,7 +227,7 @@ function chercher(string $termes, ?array $moi, int $limite = 40): array
         $p[] = $motif;
         $p[] = $motif;
     }
-    return lignes('SELECT m.id, m.texte, m.cree_le, m.premier, m.relu, d.id AS debat_id, d.titre, a.pseudo, a.role, a.etat AS etat_membre, m.auteur_id
+    return lignes('SELECT m.id, m.texte, m.cree_le, m.premier, m.relu, d.id AS debat_id, d.titre, d.genre, a.pseudo, a.role, a.etat AS etat_membre, m.auteur_id
                    FROM messages m JOIN debats d ON d.id = m.debat_id JOIN membres a ON a.id = m.auteur_id
                    WHERE ' . implode(' AND ', $cond) . " AND m.etat = 'visible' AND " . sql_lisible($moi) . ' AND ' . sql_debat_visible($moi) . '
                    ORDER BY m.id DESC LIMIT ' . (int) $limite, $p);

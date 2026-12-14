@@ -18,7 +18,9 @@ function chouette(string $classe = 'chouette'): string
 
 function file_admin_compte(): int
 {
-    return (int) valeur("SELECT (SELECT COUNT(*) FROM messages WHERE etat = 'attente' OR doute = 1) + (SELECT COUNT(DISTINCT message_id) FROM signalements WHERE ouvert = 1) + (SELECT COUNT(*) FROM recours WHERE ouvert = 1)");
+    return (int) valeur("SELECT (SELECT COUNT(*) FROM messages WHERE etat = 'attente' OR doute = 1) + (SELECT COUNT(DISTINCT message_id) FROM signalements WHERE ouvert = 1) + (SELECT COUNT(*) FROM recours WHERE ouvert = 1)
+                           + (SELECT COUNT(*) FROM images WHERE doute = 1 AND efface = 0) + (SELECT COUNT(*) FROM membres WHERE profil_doute = 1 OR profil_etat = 'attente')
+                           + (SELECT COUNT(DISTINCT genre || cible_id) FROM signalements_divers WHERE ouvert = 1)");
 }
 
 function page_debut(string $titre, array $o = []): void
@@ -41,17 +43,25 @@ function page_debut(string $titre, array $o = []): void
        . '<header class="bandeau"><div class="largeur">'
        . '<a class="enseigne" href="' . e(url()) . '">' . chouette() . '<span>' . e($nom) . '</span></a>'
        . '<nav class="menu" aria-label="Menu principal">'
-       . '<a href="' . e(url()) . '">Débats</a>'
-       . '<a href="' . e(url('charte')) . '">Charte</a>'
+       . '<a href="' . e(url('fil')) . '"' . ($page === 'fil' || $page === 'billet' ? ' aria-current="page"' : '') . '>Le fil</a>'
+       . '<a href="' . e(url()) . '"' . (in_array($page, ['accueil', 'theme', 'debat'], true) ? ' aria-current="page"' : '') . '>Débats</a>'
+       . '<a href="' . e(url('passions')) . '"' . (in_array($page, ['passions', 'passion'], true) ? ' aria-current="page"' : '') . '>Passions</a>'
        . '<a href="' . e(url('recherche')) . '">Chercher</a>';
     if ($moi) {
+        $nMp = nb_prives_non_lus($moi);
+        $nNo = nb_notifications($moi);
+        if (mp_actifs()) {
+            echo '<a class="icone" href="' . e(url('messages')) . '" title="Messages privés"><span aria-hidden="true">✉️</span><span class="invisible">Messages privés</span>' . ($nMp ? ' <span class="pastille">' . $nMp . '<span class="invisible"> non lus</span></span>' : '') . '</a>';
+        }
+        echo '<a class="icone" href="' . e(url('notifications')) . '" title="Notifications"><span aria-hidden="true">🔔</span><span class="invisible">Notifications</span>' . ($nNo ? ' <span class="pastille">' . $nNo . '<span class="invisible"> nouvelles</span></span>' : '') . '</a>';
         if (est_admin($moi)) {
             $n = file_admin_compte();
             echo '<a href="' . e(url('admin')) . '">Administration' . ($n ? ' <span class="pastille">' . $n . '</span>' : '') . '</a>';
         } elseif (est_equipe($moi)) {
             echo '<a href="' . e(url('ronde')) . '">Ronde</a>';
         }
-        echo '<a href="' . e(url('compte')) . '">' . e($moi['pseudo']) . '</a>'
+        echo '<a class="moi" href="' . e(url('profil', ['id' => $moi['id']])) . '">' . avatar_html($moi, $moi, 'mini') . '<span>' . e($moi['pseudo']) . '</span></a>'
+           . '<a href="' . e(url('compte')) . '">Compte</a>'
            . '<form method="post" action="' . e(url('deconnexion')) . '" class="en-ligne">' . champ_jeton() . '<button class="lien">Quitter</button></form>';
     } else {
         echo '<a href="' . e(url('connexion')) . '">Connexion</a>';
@@ -72,6 +82,7 @@ function page_fin(): void
        . '<a href="' . e(url('moderation')) . '">Comment je modère</a></p>'
        . '<nav aria-label="Pied de page">'
        . '<a href="' . e(url('charte')) . '">Charte</a>'
+       . '<a href="' . e(url('recherche')) . '">Chercher</a>'
        . '<a href="' . e(url('moderation')) . '">Modération</a>'
        . '<a href="' . e(url('transparence')) . '">Transparence</a>'
        . '<a href="' . e(url('mentions')) . '">Mentions légales</a>'
@@ -169,7 +180,7 @@ function outils_moderation(array $m, ?array $moi, string $retour = '', bool $ouv
 }
 
 /** Un message dans un débat. $cibles : messages auxquels on répond, indexés par id (ou absents si illisibles). */
-function carte_message(array $m, ?array $moi, array $notes, array $cibles, array $debat, bool $peutRepondre): string
+function carte_message(array $m, ?array $moi, array $notes, array $cibles, array $debat, bool $peutRepondre, array $o = []): string
 {
     $mode = mode_message($m, $moi);
     $id = (int) $m['id'];
@@ -183,9 +194,10 @@ function carte_message(array $m, ?array $moi, array $notes, array $cibles, array
     $aMoi = $moi && (int) $moi['id'] === (int) $m['auteur_id'];
     $classes = 'message' . ((int) $m['premier'] ? ' premier' : '') . ($m['etat'] !== 'visible' ? ' ' . $m['etat'] : '') . (!(int) $m['relu'] ? ' non-relu' : '');
     $h = '<article class="' . $classes . '" id="m' . $id . '"><header>'
-       . '<span class="auteur">' . lien_membre($m) . '</span>';
+       . '<span class="auteur">' . avatar_html($m, $moi, 'mini') . lien_membre($m) . '</span>';
     if ($m['position'] !== '' && isset(POSITIONS[$m['position']])) { $h .= '<span class="position ' . e($m['position']) . '">' . e(POSITIONS[$m['position']]) . '</span>'; }
     $h .= '<a class="date" href="' . e(url('message', ['id' => $id])) . '" title="Lien vers ce message">#' . $id . ' · ' . balise_date((int) $m['cree_le']) . '</a>';
+    $genre = (string) ($debat['genre'] ?? 'debat');
     if ((int) $m['modifie_le']) { $h .= '<span class="discret">modifié</span>'; }
     if ($m['etat'] === 'visible' && !(int) $m['relu']) {
         $h .= '<span class="etiquette non-relu" title="La ronde du soir ne l’a pas encore relu. Les visiteurs non connectés ne le voient pas.">pas encore relu</span>';
@@ -215,13 +227,60 @@ function carte_message(array $m, ?array $moi, array $notes, array $cibles, array
 
     $gestes = [];
     if ($peutRepondre && $m['etat'] === 'visible') {
-        $gestes[] = '<a class="repondre" data-repondre="' . $id . '" data-pseudo="' . e($m['pseudo']) . '" href="' . e(url('debat', ['id' => $debat['id'], 're' => $id], 'repondre')) . '">Répondre</a>';
+        $gestes[] = '<a class="repondre" data-repondre="' . $id . '" data-pseudo="' . e($m['pseudo']) . '" href="' . e(url_sujet((int) $debat['id'], $genre, ['re' => $id], 'repondre')) . '">Répondre</a>';
     }
+    if ($genre === 'billet' && $m['etat'] === 'visible') { $h .= gestes_reactions($m, $moi, $o['miennes'] ?? [], $o['recues'] ?? []); }
     if (modifiable($m, $moi)) { $gestes[] = '<a href="' . e(url('modifier', ['id' => $id])) . '">Modifier</a>'; }
     if ($aMoi && in_array($m['etat'], ['visible', 'attente'], true)) { $gestes[] = '<a href="' . e(url('retirer', ['id' => $id])) . '">Retirer</a>'; }
     if (!$aMoi && $m['etat'] === 'visible') { $gestes[] = '<a href="' . e(url('signaler', ['id' => $id])) . '" rel="nofollow">Signaler</a>'; }
     $h .= '<footer class="gestes">' . implode('', $gestes) . outils_moderation($m, $moi) . '</footer></article>';
     return $h;
+}
+
+function aide_mise_en_forme(): string
+{
+    return '<p class="aide">Mise en forme : <code>**gras**</code>, <code>*italique*</code>, <code>&gt; citation</code> en début de ligne, <code>- liste</code>, '
+         . '<code>#12</code> pour renvoyer au message 12. Les adresses <code>https://…</code> deviennent des liens une fois tes premiers messages relus.</p>';
+}
+
+function annonce_apres_envoi(int $messageId): void
+{
+    $m = ligne('SELECT etat, regle, relu FROM messages WHERE id = ?', [$messageId]);
+    if (!$m) { return; }
+    if ($m['etat'] === 'attente') {
+        $raisons = ['filtre' => 'il contient un terme de la liste de vigilance', 'surveillance' => 'un de tes messages a été masqué récemment', 'quarantaine' => 'c’est l’un de tes premiers messages'];
+        annonce('Ton message est enregistré, mais il attend la relecture (' . ($raisons[$m['regle']] ?? 'vérification') . '). Il sera relu à la prochaine ronde du soir, ou plus tôt par l’administrateur.', 'info');
+    } elseif (!(int) $m['relu']) {
+        $politique = reglage('non_relus');
+        annonce($politique === 'tous' ? 'Message publié. Il sera relu à la prochaine ronde du soir.'
+            : ($politique === 'membres' ? 'Message publié. Les membres connectés le voient tout de suite ; les visiteurs le verront une fois relu, à la prochaine ronde du soir.'
+            : 'Message enregistré. Il sera visible des autres une fois relu, à la prochaine ronde du soir.'));
+    } else {
+        annonce('Message publié.');
+    }
+}
+
+/** Les trois réactions sous un billet ou un commentaire. L'auteur voit qui l'a remercié ; les autres, seulement leur propre geste. */
+function gestes_reactions(array $m, ?array $moi, array $miennes, array $recues): string
+{
+    $id = (int) $m['id'];
+    $aMoi = $moi && (int) $moi['id'] === (int) $m['auteur_id'];
+    if ($aMoi) {
+        $r = $recues[$id] ?? [];
+        if (!$r) { return ''; }
+        $h = '<p class="recues">';
+        foreach (REACTIONS as $k => $x) {
+            if (!empty($r[$k])) { $h .= '<span title="' . e(implode(', ', $r[$k])) . '">' . $x[0] . ' ' . e($x[1]) . ' : ' . e(implode(', ', array_slice($r[$k], 0, 6))) . (count($r[$k]) > 6 ? ' et ' . (count($r[$k]) - 6) . ' autres' : '') . '</span>'; }
+        }
+        return $h . ' <span class="discret">(toi seul le vois)</span></p>';
+    }
+    if (!$moi || empechement_ecrire($moi) !== '') { return ''; }
+    $h = '<form method="post" action="' . e(url('reagir')) . '" class="reactions">' . champ_jeton() . '<input type="hidden" name="id" value="' . $id . '">';
+    foreach (REACTIONS as $k => $x) {
+        $fait = !empty($miennes[$id][$k]);
+        $h .= '<button name="type" value="' . e($k) . '" class="reaction' . ($fait ? ' faite' : '') . '" aria-pressed="' . ($fait ? 'true' : 'false') . '" title="' . e($x[1]) . '"><span aria-hidden="true">' . $x[0] . '</span> ' . e($x[1]) . '</button>';
+    }
+    return $h . '</form>';
 }
 
 function illustration_agora(): string

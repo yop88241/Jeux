@@ -231,6 +231,19 @@ function page_compte(): void
                 'compte' => ['pseudo' => $moi['pseudo'], 'courriel' => $moi['courriel'], 'inscrit_le' => date('c', (int) $moi['cree_le'])],
                 'messages' => array_map(function ($m) { return ['id' => (int) $m['id'], 'debat' => $m['titre'], 'ecrit_le' => date('c', (int) $m['cree_le']), 'etat' => $m['etat'], 'texte' => $m['texte']]; },
                     lignes('SELECT m.id, m.cree_le, m.etat, m.texte, d.titre FROM messages m JOIN debats d ON d.id = m.debat_id WHERE m.auteur_id = ? ORDER BY m.id', [$moi['id']])),
+                'profil' => ['presentation' => $moi['bio'], 'passions' => array_map(function ($p) { return $p['nom']; }, lignes('SELECT p.nom FROM passions p JOIN membres_passions mp ON mp.passion_id = p.id WHERE mp.membre_id = ? ORDER BY mp.ordre', [$moi['id']])),
+                             'qui_peut_m_ecrire' => $moi['mp_qui']],
+                'billets' => array_map(function ($d) { return ['id' => (int) $d['id'], 'publie_le' => date('c', (int) $d['cree_le']), 'passion' => $d['nom']]; },
+                    lignes("SELECT d.id, d.cree_le, p.nom FROM debats d LEFT JOIN passions p ON p.id = d.passion_id WHERE d.auteur_id = ? AND d.genre = 'billet' ORDER BY d.id", [$moi['id']])),
+                'images' => array_map(function ($i) { return ['id' => (int) $i['id'], 'usage' => $i['usage'], 'message' => (int) $i['message_id'], 'envoyee_le' => date('c', (int) $i['cree_le']), 'etat' => $i['etat'], 'largeur' => (int) $i['largeur'], 'hauteur' => (int) $i['hauteur']]; },
+                    lignes('SELECT * FROM images WHERE membre_id = ? AND efface = 0 ORDER BY id', [$moi['id']])),
+                'je_suis' => array_map(function ($a) { return $a['pseudo']; }, lignes('SELECT a.pseudo FROM abonnements s JOIN membres a ON a.id = s.suivi_id WHERE s.membre_id = ?', [$moi['id']])),
+                'me_suivent' => array_map(function ($a) { return $a['pseudo']; }, lignes("SELECT a.pseudo FROM abonnements s JOIN membres a ON a.id = s.membre_id WHERE s.suivi_id = ? AND a.etat = 'actif'", [$moi['id']])),
+                'passions_suivies' => array_map(function ($p) { return $p['nom']; }, lignes('SELECT p.nom FROM abonnements_passions s JOIN passions p ON p.id = s.passion_id WHERE s.membre_id = ?', [$moi['id']])),
+                'membres_bloques' => array_map(function ($a) { return $a['pseudo']; }, lignes('SELECT a.pseudo FROM blocages b JOIN membres a ON a.id = b.bloque_id WHERE b.membre_id = ?', [$moi['id']])),
+                'reactions_donnees' => lignes('SELECT message_id, type, cree_le FROM reactions WHERE membre_id = ? ORDER BY cree_le', [$moi['id']]),
+                'messages_prives' => array_map(function ($p) use ($moi) { return ['conversation' => (int) $p['conversation_id'], 'de' => (int) $p['auteur_id'] === (int) $moi['id'] ? 'moi' : $p['pseudo'], 'le' => date('c', (int) $p['cree_le']), 'etat' => $p['etat'], 'texte' => $p['texte']]; },
+                    lignes('SELECT p.*, a.pseudo FROM prives p JOIN membres a ON a.id = p.auteur_id JOIN conversations c ON c.id = p.conversation_id WHERE c.a_id = ? OR c.b_id = ? ORDER BY p.id', [$moi['id'], $moi['id']])),
                 'journal_de_connexion_technique' => array_map(function ($t) { return ['quand' => date('c', (int) $t['quand']), 'action' => $t['action'], 'ip' => $t['ip'], 'port' => (int) $t['port']]; },
                     lignes('SELECT quand, action, ip, port FROM traces WHERE membre_id = ? ORDER BY id', [$moi['id']])),
             ];
@@ -251,13 +264,14 @@ function page_compte(): void
         }
     }
 
-    $messages = lignes("SELECT m.id, m.texte, m.cree_le, m.etat, m.relu, m.regle, m.motif, d.titre FROM messages m JOIN debats d ON d.id = m.debat_id
+    $messages = lignes("SELECT m.id, m.texte, m.cree_le, m.etat, m.relu, m.regle, m.motif, CASE WHEN d.genre = 'billet' THEN (CASE WHEN m.premier = 1 THEN 'Mon billet' ELSE 'Commentaire d’un billet' END) ELSE d.titre END AS titre FROM messages m JOIN debats d ON d.id = m.debat_id
                         WHERE m.auteur_id = ? AND m.etat <> 'retire' ORDER BY m.id DESC LIMIT 40", [$moi['id']]);
     $recours = [];
     foreach (lignes('SELECT * FROM recours WHERE membre_id = ? ORDER BY id DESC LIMIT 20', [$moi['id']]) as $r) { $recours[(int) $r['message_id'] . '-' . (int) $r['note_id']] = $r; }
 
     page_debut('Mon compte', ['robots' => 'noindex']);
-    echo '<header class="tete"><h1>Mon compte</h1><p>Pseudo : <strong>' . e($moi['pseudo']) . '</strong> · inscrit le ' . e(date_longue((int) $moi['cree_le'], false)) . '</p></header>';
+    echo '<header class="tete"><h1>Mon compte</h1><p>Pseudo : <strong>' . e($moi['pseudo']) . '</strong> · inscrit le ' . e(date_longue((int) $moi['cree_le'], false)) . '</p>'
+       . '<p class="actions"><a class="bouton petit" href="' . e(url('mon-profil')) . '">Mon profil, mes passions, qui peut m’écrire</a> <a class="bouton petit second" href="' . e(url('relations')) . '">Abonnés, abonnements, blocages</a></p></header>';
     if (($e = empechement_ecrire($moi)) !== '') { echo '<p class="avis masque">' . e($e) . '</p>'; }
 
     echo '<section class="fiche" id="mes-messages"><h2>Mes messages</h2>';
@@ -299,9 +313,9 @@ function page_compte(): void
        . '<a href="' . e(url('confidentialite')) . '">En savoir plus</a></p>' . $f . '<input type="hidden" name="geste" value="export"><p><button class="bouton second">Télécharger mes données</button></p></form></section>';
 
     if (!est_equipe($moi)) {
-        echo '<section class="fiche"><h2>Supprimer mon compte</h2><p>Ton pseudo et ton adresse sont effacés. Tes messages restent dans les débats, signés « Ancien membre », sauf si tu demandes leur retrait.</p>'
+        echo '<section class="fiche"><h2>Supprimer mon compte</h2><p>Ton pseudo, ton adresse, ton profil, tes passions, tes abonnements et ta photo sont effacés. Tes messages et tes billets restent, signés « Ancien membre », sauf si tu demandes leur retrait (avec tes images et tes messages privés).</p>'
            . $f . '<input type="hidden" name="geste" value="supprimer">'
-           . '<label class="case"><input type="checkbox" name="retirer" value="1"> Retirer aussi tous mes messages</label>'
+           . '<label class="case"><input type="checkbox" name="retirer" value="1"> Retirer aussi tous mes messages, billets, images et messages privés</label>'
            . '<label for="actuel-s">Mot de passe actuel</label><input id="actuel-s" name="actuel" type="password" required autocomplete="current-password">'
            . erreur_champ($erreurs, 'supprimer') . '<p><button class="bouton danger">Supprimer définitivement</button></p></form></section>';
     }

@@ -67,7 +67,7 @@ function page_signaler(): void
         if ($erreur === '') {
             page_debut('Signalement reçu', ['robots' => 'noindex']);
             echo '<section class="fiche etroite"><h1>Signalement reçu</h1><p>Merci. L’administrateur est prévenu tout de suite, et le message sera examiné au plus tard à la prochaine ronde du soir. '
-               . 'Si plusieurs membres le signalent, il est retiré de la vue en attendant.</p><p><a class="bouton" href="' . e(url('debat', ['id' => $m['debat_id']])) . '">Revenir au débat</a></p></section>';
+               . 'Si plusieurs membres le signalent, il est retiré de la vue en attendant.</p><p><a class="bouton" href="' . e(url('message', ['id' => $m['id']])) . '">Revenir ' . ($m['genre'] === 'billet' ? 'au billet' : 'au débat') . '</a></p></section>';
             page_fin();
             return;
         }
@@ -181,7 +181,17 @@ function page_ronde_api(): void
     if (!est_post()) {
         if ($action === 'etat') { $sortir(200, ronde_etat()); }
         if ($action === 'lot') { $sortir(200, ronde_lot($acteur, entier('max') ?: 25)); }
-        $sortir(400, ['erreur' => 'Action inconnue. En lecture : etat, lot. En écriture (POST) : decisions, fin.']);
+        if ($action === 'image') {
+            // l'image telle qu'elle sera montrée (taille moyenne), pour être regardée avant d'être publiée
+            $i = ligne('SELECT * FROM images WHERE id = ? AND efface = 0', [entier('id')]);
+            $f = $i ? image_chemin($i, $i['usage'] === 'avatar' ? 'a' : 'v') : '';
+            if (!$i || !is_file($f)) { $sortir(404, ['erreur' => 'Image introuvable.']); }
+            header('Content-Type: ' . ($i['format'] === 'png' ? 'image/png' : 'image/jpeg'));
+            header('Content-Length: ' . filesize($f));
+            readfile($f);
+            exit;
+        }
+        $sortir(400, ['erreur' => 'Action inconnue. En lecture : etat, lot, image. En écriture (POST) : decisions, fin.']);
     }
     $brut = file_get_contents('php://input', false, null, 0, 400000);
     $corps = json_decode((string) $brut, true);
@@ -193,4 +203,89 @@ function page_ronde_api(): void
     }
     if ($action === 'fin') { $sortir(200, ronde_finir((string) ($corps['resume'] ?? ''), $acteur)); }
     $sortir(400, ['erreur' => 'Action inconnue. En écriture : decisions, fin.']);
+}
+
+/* ------------------------------------------------------------------ gestes de l'équipe sur une image ou un profil */
+function page_moderer_reseau(): void
+{
+    exiger_formulaire();
+    $moi = membre();
+    if (!est_equipe($moi)) { page_erreur(404, 'Page introuvable', 'Cette page n’existe pas, ou plus.'); }
+    $geste = champ('geste', 30);
+    $id = entier('id', $_POST);
+    $retour = champ('retour', 200);
+    $regle = champ('regle', 30);
+    $motif = champ('motif', 600);
+    [$genre, $quoi] = array_pad(explode('-', $geste, 2), 2, '');
+    if (!est_admin($moi)) {
+        // le compte de modération passe par la ronde et ses garde-fous
+        $b = ronde_appliquer([[$genre === 'image' ? 'image' : 'profil' => $id, 'decision' => $quoi, 'regle' => $regle, 'motif' => $motif]], 'claude');
+        annonce($b['refusees'] ? 'Refusé : ' . $b['refusees'][0]['raison'] : 'C’est fait.', $b['refusees'] ? 'alerte' : 'ok');
+    } elseif ($genre === 'image' && $quoi === 'effacer') {
+        $i = ligne('SELECT * FROM images WHERE id = ? AND efface = 0', [$id]);
+        if ($i && champ('confirmer', 10) === 'oui') {
+            image_effacer_fichiers($i);
+            journaliser('admin', 'image-effacee', 'image', $id, $i['empreinte']);
+            annonce('Fichier de l’image effacé définitivement. Son empreinte reste dans le journal.');
+        } else {
+            annonce('Coche la case de confirmation pour effacer le fichier.', 'alerte');
+        }
+    } elseif ($genre === 'image' || $genre === 'profil') {
+        $err = $genre === 'image' ? moderer_image($id, $quoi, $regle, $motif, 'admin') : moderer_profil($id, $quoi, $regle, $motif, 'admin');
+        annonce($err === '' ? 'C’est fait.' : 'Refusé : ' . $err, $err === '' ? 'ok' : 'alerte');
+    } elseif ($genre === 'prive' && in_array($quoi, ['classer', 'masquer'], true)) {
+        $pv = ligne('SELECT * FROM prives WHERE id = ?', [$id]);
+        if ($pv) {
+            if ($quoi === 'masquer') { q("UPDATE prives SET etat = 'masque' WHERE id = ?", [$id]); }
+            clore_signalements_divers('prive', $id, 'admin', $quoi === 'masquer' ? 'masqué' : 'conservé');
+            journaliser('admin', 'prive-' . $quoi, 'prive', $id);
+            annonce($quoi === 'masquer' ? 'Message privé masqué.' : 'Signalement classé.');
+        }
+    } elseif ($genre === 'passion' && in_array($quoi, ['masquer', 'retablir'], true)) {
+        q('UPDATE passions SET masque = ?, relu = 1 WHERE id = ?', [$quoi === 'masquer' ? 1 : 0, $id]);
+        journaliser('admin', 'passion-' . $quoi, 'passion', $id);
+        annonce($quoi === 'masquer' ? 'Passion masquée : elle n’apparaît plus nulle part.' : 'Passion rétablie.');
+    }
+    rediriger(suite_sure($retour));
+}
+
+/** Outils de l'équipe sous une image (relire, masquer, et pour l'administrateur : effacer le fichier). */
+function outils_image(array $i, ?array $moi, string $retour): string
+{
+    if (!est_equipe($moi) || (int) $i['efface']) { return ''; }
+    $base = '<form method="post" action="' . e(url('moderer-reseau')) . '" class="%s">' . champ_jeton() . '<input type="hidden" name="id" value="' . (int) $i['id'] . '"><input type="hidden" name="retour" value="' . e($retour) . '">';
+    $h = '<details class="outils"><summary>Modérer l’image</summary><div class="outils-corps">';
+    if ($i['etat'] === 'visible' && (!(int) $i['relu'] || (int) $i['doute'])) {
+        $h .= sprintf($base, 'en-ligne') . '<input type="hidden" name="geste" value="image-ok"><button class="bouton petit">Rien à redire : publier l’image</button></form>';
+    }
+    if ($i['etat'] !== 'masque') {
+        $h .= sprintf($base, 'pile') . '<input type="hidden" name="geste" value="image-masquer"><label>Masquer pour <select name="regle">';
+        foreach (regles() as $k => $r) { $h .= '<option value="' . e($k) . '">' . e($r[0]) . '</option>'; }
+        $h .= '</select></label><textarea name="motif" rows="2" maxlength="600" required placeholder="Explication donnée à l’auteur."></textarea><button class="bouton petit danger">Masquer l’image</button></form>';
+    } elseif (est_admin($moi)) {
+        $h .= sprintf($base, 'en-ligne') . '<input type="hidden" name="geste" value="image-ok"><button class="bouton petit">Rétablir l’image</button></form>';
+    }
+    if (est_admin($moi)) {
+        $h .= sprintf($base, 'pile') . '<input type="hidden" name="geste" value="image-effacer">'
+            . '<label class="case"><input type="checkbox" name="confirmer" value="oui" required> Effacer le fichier pour de bon (image illégale grave : pense à la signaler sur internet-signalement.gouv.fr)</label>'
+            . '<button class="bouton petit danger">Effacer le fichier</button></form>';
+    }
+    return $h . '</div></details>';
+}
+
+/** Outils de l'équipe sur un profil. */
+function outils_profil(array $p, ?array $moi, string $retour): string
+{
+    if (!est_equipe($moi) || $p['role'] !== 'membre') { return ''; }
+    $base = '<form method="post" action="' . e(url('moderer-reseau')) . '" class="%s">' . champ_jeton() . '<input type="hidden" name="id" value="' . (int) $p['id'] . '"><input type="hidden" name="retour" value="' . e($retour) . '">';
+    $h = '<details class="outils"><summary>Modérer le profil</summary><div class="outils-corps">';
+    if (!(int) $p['profil_relu'] || $p['profil_etat'] !== 'visible' || (int) $p['profil_doute']) {
+        $h .= sprintf($base, 'en-ligne') . '<input type="hidden" name="geste" value="profil-ok"><button class="bouton petit">Rien à redire : montrer le profil</button></form>';
+    }
+    if ($p['profil_etat'] !== 'masque') {
+        $h .= sprintf($base, 'pile') . '<input type="hidden" name="geste" value="profil-masquer"><label>Masquer pour <select name="regle">';
+        foreach (regles() as $k => $r) { $h .= '<option value="' . e($k) . '">' . e($r[0]) . '</option>'; }
+        $h .= '</select></label><textarea name="motif" rows="2" maxlength="600" required placeholder="Explication donnée au membre."></textarea><button class="bouton petit danger">Masquer le profil</button></form>';
+    }
+    return $h . '</div></details>';
 }

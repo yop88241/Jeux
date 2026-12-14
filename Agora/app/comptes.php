@@ -245,7 +245,17 @@ function supprimer_compte(array $m, bool $retirerMessages): void
         $id = (int) $m['id'];
         if ($retirerMessages) {
             q("UPDATE messages SET etat = 'retire' WHERE auteur_id = ? AND etat IN ('visible', 'attente')", [$id]);
+            q("UPDATE images SET etat = 'retire' WHERE membre_id = ?", [$id]);
+            q("UPDATE prives SET etat = 'retire' WHERE auteur_id = ?", [$id]);
         }
+        // le profil et les liens avec les autres disparaissent dans tous les cas
+        q("UPDATE images SET etat = 'retire' WHERE membre_id = ? AND usage = 'avatar'", [$id]);
+        q("UPDATE membres SET bio = '', avatar = 0, profil_etat = 'visible', profil_relu = 1, profil_doute = 0 WHERE id = ?", [$id]);
+        foreach (['membres_passions', 'abonnements_passions', 'notifications'] as $t) { q("DELETE FROM $t WHERE membre_id = ?", [$id]); }
+        q('DELETE FROM abonnements WHERE membre_id = ? OR suivi_id = ?', [$id, $id]);
+        q('DELETE FROM blocages WHERE membre_id = ? OR bloque_id = ?', [$id, $id]);
+        q('DELETE FROM reactions WHERE membre_id = ?', [$id]);
+        q('DELETE FROM notifications WHERE acteur_id = ?', [$id]);
         // La loi demande de garder de quoi identifier l'auteur d'un contenu : pseudonyme un an, adresse cinq ans après la clôture.
         q('INSERT OR REPLACE INTO archives (membre_id, pseudo, courriel, cree_le, clos_le) VALUES (?, ?, ?, ?, ?)', [$id, $m['pseudo'], $m['courriel'], $m['cree_le'], time()]);
         q("UPDATE membres SET pseudo = ?, pseudo_cle = ?, courriel = '', courriel_cle = ?, passe = ?, etat = 'supprime', motif = '' WHERE id = ?",

@@ -2,7 +2,7 @@
 /* L'Agora : base de données (SQLite par PDO), schéma et réglages. */
 if (!defined('AGORA')) { http_response_code(404); exit; }
 
-const AGORA_SCHEMA = 1;
+const AGORA_SCHEMA = 2;
 
 function bd(): PDO
 {
@@ -53,14 +53,18 @@ function inserer(string $table, array $champs): int
 
 function transaction(callable $f)
 {
+    static $profondeur = 0;                       // PDO ne voit pas un BEGIN lancé par exec : on compte nous-mêmes
     $pdo = bd();
-    if ($pdo->inTransaction()) { return $f(); }
+    if ($profondeur > 0) { return $f(); }
     $pdo->exec('BEGIN IMMEDIATE');
+    $profondeur++;
     try {
         $r = $f();
+        $profondeur--;
         $pdo->exec('COMMIT');
         return $r;
     } catch (Throwable $x) {
+        $profondeur--;
         $pdo->exec('ROLLBACK');
         throw $x;
     }
@@ -237,11 +241,172 @@ CREATE TABLE rondes (
 SQL;
 }
 
+/* ------------------------------------------------------------------ migrations
+   Le schéma d'origine (agora_schema) est celui de la version 1. Chaque version suivante
+   ajoute ce qui lui manque, une seule fois, à la première requête après la mise à jour. */
+function agora_migrations(): array
+{
+    return [
+        2 => <<<'SQL'
+ALTER TABLE membres ADD COLUMN bio TEXT NOT NULL DEFAULT '';
+ALTER TABLE membres ADD COLUMN avatar INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE membres ADD COLUMN profil_etat TEXT NOT NULL DEFAULT 'visible';
+ALTER TABLE membres ADD COLUMN profil_relu INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE membres ADD COLUMN profil_doute INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE membres ADD COLUMN profil_regle TEXT NOT NULL DEFAULT '';
+ALTER TABLE membres ADD COLUMN profil_motif TEXT NOT NULL DEFAULT '';
+ALTER TABLE membres ADD COLUMN profil_le INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE membres ADD COLUMN mp_qui TEXT NOT NULL DEFAULT 'suivis';
+ALTER TABLE themes ADD COLUMN interne INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE debats ADD COLUMN genre TEXT NOT NULL DEFAULT 'debat';
+ALTER TABLE debats ADD COLUMN passion_id INTEGER NOT NULL DEFAULT 0;
+CREATE INDEX debats_genre ON debats(genre, actif_le);
+CREATE INDEX debats_auteur ON debats(auteur_id, genre);
+
+CREATE TABLE passions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nom TEXT NOT NULL,
+  cle TEXT NOT NULL UNIQUE,
+  cree_par INTEGER NOT NULL DEFAULT 0,
+  cree_le INTEGER NOT NULL,
+  relu INTEGER NOT NULL DEFAULT 0,
+  masque INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE membres_passions (
+  membre_id INTEGER NOT NULL REFERENCES membres(id) ON DELETE CASCADE,
+  passion_id INTEGER NOT NULL REFERENCES passions(id) ON DELETE CASCADE,
+  ordre INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (membre_id, passion_id)
+);
+CREATE INDEX membres_passions_passion ON membres_passions(passion_id);
+
+CREATE TABLE abonnements (
+  membre_id INTEGER NOT NULL REFERENCES membres(id) ON DELETE CASCADE,
+  suivi_id INTEGER NOT NULL REFERENCES membres(id) ON DELETE CASCADE,
+  cree_le INTEGER NOT NULL,
+  PRIMARY KEY (membre_id, suivi_id)
+);
+CREATE INDEX abonnements_suivi ON abonnements(suivi_id);
+CREATE TABLE abonnements_passions (
+  membre_id INTEGER NOT NULL REFERENCES membres(id) ON DELETE CASCADE,
+  passion_id INTEGER NOT NULL REFERENCES passions(id) ON DELETE CASCADE,
+  cree_le INTEGER NOT NULL,
+  PRIMARY KEY (membre_id, passion_id)
+);
+CREATE TABLE blocages (
+  membre_id INTEGER NOT NULL REFERENCES membres(id) ON DELETE CASCADE,
+  bloque_id INTEGER NOT NULL REFERENCES membres(id) ON DELETE CASCADE,
+  cree_le INTEGER NOT NULL,
+  PRIMARY KEY (membre_id, bloque_id)
+);
+CREATE INDEX blocages_bloque ON blocages(bloque_id);
+
+CREATE TABLE reactions (
+  message_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+  membre_id INTEGER NOT NULL REFERENCES membres(id) ON DELETE CASCADE,
+  type TEXT NOT NULL,
+  cree_le INTEGER NOT NULL,
+  PRIMARY KEY (message_id, membre_id, type)
+);
+
+CREATE TABLE images (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  membre_id INTEGER NOT NULL,
+  message_id INTEGER NOT NULL DEFAULT 0,
+  usage TEXT NOT NULL DEFAULT 'billet',
+  fichier TEXT NOT NULL,
+  format TEXT NOT NULL,
+  largeur INTEGER NOT NULL,
+  hauteur INTEGER NOT NULL,
+  poids INTEGER NOT NULL,
+  empreinte TEXT NOT NULL DEFAULT '',
+  ordre INTEGER NOT NULL DEFAULT 0,
+  etat TEXT NOT NULL DEFAULT 'visible',
+  relu INTEGER NOT NULL DEFAULT 0,
+  relu_par TEXT NOT NULL DEFAULT '',
+  doute INTEGER NOT NULL DEFAULT 0,
+  regle TEXT NOT NULL DEFAULT '',
+  motif TEXT NOT NULL DEFAULT '',
+  efface INTEGER NOT NULL DEFAULT 0,
+  cree_le INTEGER NOT NULL
+);
+CREATE INDEX images_message ON images(message_id);
+CREATE INDEX images_relu ON images(relu, etat);
+
+CREATE TABLE conversations (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  a_id INTEGER NOT NULL REFERENCES membres(id),
+  b_id INTEGER NOT NULL REFERENCES membres(id),
+  cree_le INTEGER NOT NULL,
+  actif_le INTEGER NOT NULL,
+  a_lu INTEGER NOT NULL DEFAULT 0,
+  b_lu INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (a_id, b_id)
+);
+CREATE TABLE prives (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  conversation_id INTEGER NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  auteur_id INTEGER NOT NULL REFERENCES membres(id),
+  texte TEXT NOT NULL,
+  cree_le INTEGER NOT NULL,
+  etat TEXT NOT NULL DEFAULT 'visible'
+);
+CREATE INDEX prives_conversation ON prives(conversation_id, id);
+
+CREATE TABLE signalements_divers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  genre TEXT NOT NULL,
+  cible_id INTEGER NOT NULL,
+  membre_id INTEGER NOT NULL DEFAULT 0,
+  regle TEXT NOT NULL,
+  detail TEXT NOT NULL DEFAULT '',
+  cree_le INTEGER NOT NULL,
+  ouvert INTEGER NOT NULL DEFAULT 1,
+  traite_par TEXT NOT NULL DEFAULT '',
+  traite_le INTEGER NOT NULL DEFAULT 0,
+  suite TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX signalements_divers_ouverts ON signalements_divers(genre, ouvert, cible_id);
+
+CREATE TABLE notifications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  membre_id INTEGER NOT NULL REFERENCES membres(id) ON DELETE CASCADE,
+  type TEXT NOT NULL,
+  acteur_id INTEGER NOT NULL DEFAULT 0,
+  cible_id INTEGER NOT NULL DEFAULT 0,
+  detail TEXT NOT NULL DEFAULT '',
+  cree_le INTEGER NOT NULL,
+  lue INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX notifications_membre ON notifications(membre_id, lue, id);
+
+INSERT INTO themes (nom, embleme, description, ordre, ferme, interne) VALUES ('Billets', '✍️', 'Rangement technique des billets du fil : n’apparaît pas dans la liste des thèmes.', 999, 1, 1);
+SQL
+    ];
+}
+
+/** Met la base à niveau si le code est plus récent qu'elle. Sans effet le reste du temps. */
+function agora_migrer(): void
+{
+    $lire = function () { return (int) (valeur("SELECT valeur FROM reglages WHERE cle = 'schema'") ?? 1); };
+    if ($lire() >= AGORA_SCHEMA) { return; }
+    transaction(function () use ($lire) {
+        $v = $lire();                                   // relu sous verrou : une autre requête a peut-être déjà migré
+        foreach (agora_migrations() as $cible => $sql) {
+            if ($cible <= $v || $cible > AGORA_SCHEMA) { continue; }
+            foreach (array_filter(array_map('trim', explode(";\n", $sql))) as $instruction) { bd()->exec($instruction); }
+            q("INSERT OR REPLACE INTO reglages (cle, valeur) VALUES ('schema', ?)", [(string) $cible]);
+            journaliser('systeme', 'migration', 'schema', $cible);
+        }
+    });
+    reglages_tous(true);
+}
+
 /* ------------------------------------------------------------------ réglages */
 function reglages_defaut(): array
 {
     return [
-        'schema' => (string) AGORA_SCHEMA,
+        'schema' => '1',                     // la migration l'élève (voir agora_migrer)
         'nom' => 'L’Agora',
         'devise' => 'On y parle de tout. Sans haine, et sur le fond.',
         'url_base' => '',
@@ -275,6 +440,10 @@ function reglages_defaut(): array
         'voisin_nom' => 'Les Récréations',
         'voisin_url' => '../Recreations/',
         'entretien_le' => '0',
+        'reseau_images' => '1',              // images dans les billets et photos de profil
+        'reseau_mp' => '1',                  // messages privés
+        'billet_max' => '3000',
+        'images_par_billet' => '4',
     ];
 }
 
@@ -309,6 +478,11 @@ function entretien(): void
     q("UPDATE archives SET pseudo = '' WHERE clos_le < ?", [$t - 365 * 86400]);          // pseudonyme : un an après la clôture
     q('DELETE FROM archives WHERE clos_le < ?', [$t - 5 * 365 * 86400]);                  // adresse : cinq ans après la clôture
     q("DELETE FROM membres WHERE etat = 'attente' AND cree_le < ? AND nb_messages = 0", [$t - 7 * 86400]);
+    if ((int) valeur("SELECT valeur FROM reglages WHERE cle = 'schema'") >= 2) {
+        q('DELETE FROM notifications WHERE cree_le < ? OR (lue = 1 AND cree_le < ?)', [$t - 120 * 86400, $t - 30 * 86400]);
+        q("DELETE FROM passions WHERE NOT EXISTS (SELECT 1 FROM membres_passions mp WHERE mp.passion_id = passions.id) AND NOT EXISTS (SELECT 1 FROM debats d WHERE d.passion_id = passions.id) AND cree_le < ?", [$t - 86400]);
+        images_orphelines();
+    }
     regler('entretien_le', (string) $t);
 }
 

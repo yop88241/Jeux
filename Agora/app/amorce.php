@@ -2,7 +2,7 @@
 /* L'Agora : amorce. Chemins, réglages de PHP, en-têtes de sécurité, session, petits outils. */
 if (!defined('AGORA')) { http_response_code(404); exit; }
 
-const AGORA_VERSION = '1.1';
+const AGORA_VERSION = '2.0';
 define('AGORA_RACINE', dirname(__DIR__));
 
 error_reporting(E_ALL);

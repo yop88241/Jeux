@@ -5,29 +5,6 @@ if (!defined('AGORA')) { http_response_code(404); exit; }
 const PAR_PAGE_MESSAGES = 25;
 const PAR_PAGE_DEBATS = 20;
 
-function aide_mise_en_forme(): string
-{
-    return '<p class="aide">Mise en forme : <code>**gras**</code>, <code>*italique*</code>, <code>&gt; citation</code> en début de ligne, <code>- liste</code>, '
-         . '<code>#12</code> pour renvoyer au message 12. Les adresses <code>https://…</code> deviennent des liens une fois tes premiers messages relus.</p>';
-}
-
-function annonce_apres_envoi(int $messageId): void
-{
-    $m = ligne('SELECT etat, regle, relu FROM messages WHERE id = ?', [$messageId]);
-    if (!$m) { return; }
-    if ($m['etat'] === 'attente') {
-        $raisons = ['filtre' => 'il contient un terme de la liste de vigilance', 'surveillance' => 'un de tes messages a été masqué récemment', 'quarantaine' => 'c’est l’un de tes premiers messages'];
-        annonce('Ton message est enregistré, mais il attend la relecture (' . ($raisons[$m['regle']] ?? 'vérification') . '). Il sera relu à la prochaine ronde du soir, ou plus tôt par l’administrateur.', 'info');
-    } elseif (!(int) $m['relu']) {
-        $politique = reglage('non_relus');
-        annonce($politique === 'tous' ? 'Message publié. Il sera relu à la prochaine ronde du soir.'
-            : ($politique === 'membres' ? 'Message publié. Les membres connectés le voient tout de suite ; les visiteurs le verront une fois relu, à la prochaine ronde du soir.'
-            : 'Message enregistré. Il sera visible des autres une fois relu, à la prochaine ronde du soir.'));
-    } else {
-        annonce('Message publié.');
-    }
-}
-
 /* ------------------------------------------------------------------ accueil */
 function page_accueil(): void
 {
@@ -37,10 +14,11 @@ function page_accueil(): void
        . '<div class="fronton-texte"><h1>' . e(reglage('nom')) . '</h1><p>' . e(reglage('devise')) . '</p></div></section>';
 
     echo '<section class="fiche accroche"><p>Ici, on débat de tout : on attaque les idées, jamais les personnes, et on donne ses raisons. '
+       . 'À côté des débats, <a href="' . e(url('fil')) . '">le fil</a> accueille ce que chacun partage de ses passions, en techniques, en sciences ou en arts, sans jugement. '
        . 'Chaque soir, Claude, une IA, relit les messages du jour : il masque la haine et l’illégal, et annote ce qui manque d’argument ou de source. '
        . '<a href="' . e(url('charte')) . '">Lire la charte</a></p><p class="actions">';
     if ($moi) {
-        echo '<a class="bouton" href="' . e(url('nouveau')) . '">Ouvrir un débat</a>';
+        echo '<a class="bouton" href="' . e(url('nouveau')) . '">Ouvrir un débat</a> <a class="bouton second" href="' . e(url('fil')) . '">Le fil des passions</a>';
     } else {
         if (reglage('inscriptions') === 'ouvertes') { echo '<a class="bouton" href="' . e(url('inscription')) . '">S’inscrire</a> '; }
         echo '<a class="bouton second" href="' . e(url('connexion')) . '">Se connecter</a>';
@@ -59,6 +37,18 @@ function page_accueil(): void
            . '<span class="compte">' . ($c ? pluriel((int) $c['n'], 'débat', 'débats') . ' · actif ' . e(quand((int) $c['actif'])) : 'Aucun débat pour l’instant') . '</span></a></li>';
     }
     echo '</ul></section>';
+
+    $billets = billets($moi, 'tous', 0, 4, 0);
+    if ($billets) {
+        echo '<section aria-labelledby="t-fil"><h2 id="t-fil" class="intertitre">Sur le fil</h2><ul class="fiche liste-debats apercu-fil">';
+        foreach ($billets as $b) {
+            echo '<li class="ligne-debat"><a class="titre" href="' . e(url('billet', ['id' => $b['id']])) . '">' . e($b['titre']) . '</a><p class="meta">'
+               . lien_membre(['auteur_id' => $b['auteur_id'], 'pseudo' => $b['pseudo'], 'role' => $b['role'], 'etat_membre' => $b['etat_membre']])
+               . (!empty($b['passion_nom']) ? ' · #' . e($b['passion_nom']) : '') . ' · ' . balise_date((int) $b['cree_le'])
+               . ((int) $b['nb_commentaires'] ? ' · ' . pluriel((int) $b['nb_commentaires'], 'commentaire', 'commentaires') : '') . '</p></li>';
+        }
+        echo '</ul><p><a href="' . e(url('fil')) . '">Tout le fil</a> · <a href="' . e(url('passions')) . '">Les passions</a></p></section>';
+    }
 
     $recents = debats($moi, 0, 12);
     echo '<section aria-labelledby="t-recents"><h2 id="t-recents" class="intertitre">Débats en cours</h2>';
@@ -107,6 +97,7 @@ function page_debat(): void
     $moi = membre();
     $d = debat(entier('id'), $moi);
     if (!$d) { page_erreur(404, 'Débat introuvable', 'Ce débat n’existe pas, ou il n’est pas encore visible.'); }
+    if ($d['genre'] === 'billet' && !(est_post() && est_admin($moi))) { rediriger(url('billet', ['id' => $d['id']])); }
     $ferme = (int) $d['clos'] || (int) $d['theme_ferme'];
     $empechement = $ferme ? 'Ce débat est clos.' : empechement_ecrire($moi);
     $erreur = '';
@@ -122,7 +113,7 @@ function page_debat(): void
             if ($geste === 'clore' || $geste === 'rouvrir') { q('UPDATE debats SET clos = ? WHERE id = ?', [$geste === 'clore' ? 1 : 0, $d['id']]); }
             else { q('UPDATE debats SET epingle = ? WHERE id = ?', [$geste === 'epingler' ? 1 : 0, $d['id']]); }
             journaliser('admin', 'debat-' . $geste, 'debat', (int) $d['id']);
-            rediriger(url('debat', ['id' => $d['id']]));
+            rediriger(url_sujet((int) $d['id'], $d['genre']));
         }
         $texte = champ('texte', 20000);
         $position = champ('position', 20);
@@ -267,6 +258,10 @@ function page_message(): void
         }
         page_erreur(404, 'Message introuvable', 'Ce message n’existe pas, ou il n’est pas visible.');
     }
+    if ($d['genre'] === 'billet') {
+        $page = (int) $m['premier'] ? 1 : (int) floor(max(0, $rang - 1) / 50) + 1;
+        rediriger(url('billet', ['id' => $m['debat_id']] + ($page > 1 ? ['page' => $page] : []), 'm' . (int) $m['id']));
+    }
     $page = (int) floor($rang / PAR_PAGE_MESSAGES) + 1;
     rediriger(url('debat', ['id' => $m['debat_id']] + ($page > 1 ? ['page' => $page] : []), 'm' . (int) $m['id']));
 }
@@ -284,7 +279,7 @@ function page_modifier(): void
     if (est_post()) {
         exiger_formulaire();
         $texte = champ('texte', 20000);
-        $erreur = defaut_texte($texte, (bool) $m['premier']);
+        $erreur = ($m['genre'] === 'billet' && (int) $m['premier']) ? defaut_billet($texte) : defaut_texte($texte, $m['genre'] !== 'billet' && (bool) $m['premier']);
         if ($erreur === '') {
             modifier_message($m, $moi, $texte);
             annonce('Message modifié. Il sera relu à la prochaine ronde.');
@@ -306,13 +301,16 @@ function page_retirer(): void
     if (!$m || (int) $m['auteur_id'] !== (int) $moi['id'] || !in_array($m['etat'], ['visible', 'attente'], true)) {
         page_erreur(403, 'Retrait impossible', 'Seul l’auteur peut retirer son message.');
     }
-    $suivis = (int) $m['premier'] ? (int) valeur("SELECT COUNT(*) FROM messages WHERE debat_id = ? AND premier = 0 AND etat = 'visible'", [$m['debat_id']]) : 0;
+    $billet = $m['genre'] === 'billet';
+    // un billet se retire même commenté : il est à son auteur, et ses commentaires disparaissent avec lui
+    $suivis = ((int) $m['premier'] && !$billet) ? (int) valeur("SELECT COUNT(*) FROM messages WHERE debat_id = ? AND premier = 0 AND etat = 'visible'", [$m['debat_id']]) : 0;
     if (est_post()) {
         exiger_formulaire();
         if ($suivis) { page_erreur(403, 'Retrait impossible', 'D’autres ont répondu : écris à l’administrateur pour retirer le débat entier.'); }
         retirer_message($m, $moi);
-        annonce('Message retiré.');
-        rediriger((int) $m['premier'] ? url() : url('debat', ['id' => $m['debat_id']]));
+        if ($billet && (int) $m['premier']) { q("UPDATE images SET etat = 'retire' WHERE message_id = ?", [$m['id']]); }
+        annonce($billet && (int) $m['premier'] ? 'Billet retiré.' : 'Message retiré.');
+        rediriger((int) $m['premier'] ? ($billet ? url('fil') : url()) : url_sujet((int) $m['debat_id'], $m['genre']));
     }
     page_debut('Retirer un message', ['robots' => 'noindex']);
     echo '<section class="fiche etroite"><h1>Retirer ce message ?</h1><blockquote>' . e(extrait($m['texte'], 400)) . '</blockquote>';
@@ -320,7 +318,7 @@ function page_retirer(): void
         echo '<p>Ce message ouvre un débat auquel d’autres ont répondu : tu ne peux pas le retirer seul, ce serait effacer leurs réponses. Écris à l’administrateur si tu y tiens.</p>'
            . '<p><a class="bouton second" href="' . e(url('message', ['id' => $m['id']])) . '">Revenir au débat</a></p>';
     } else {
-        echo '<p>Il ne sera plus lisible par personne. Ce geste est définitif.</p><form method="post" action="' . e(url('retirer', ['id' => $m['id']])) . '">' . champ_jeton()
+        echo '<p>' . ($billet && (int) $m['premier'] ? 'Ton billet, ses images et ses commentaires ne seront plus lisibles par personne.' : 'Il ne sera plus lisible par personne.') . ' Ce geste est définitif.</p><form method="post" action="' . e(url('retirer', ['id' => $m['id']])) . '">' . champ_jeton()
            . '<p><button class="bouton danger">Retirer le message</button> <a class="bouton second" href="' . e(url('message', ['id' => $m['id']])) . '">Annuler</a></p></form>';
     }
     echo '</section>';
@@ -354,39 +352,6 @@ function page_recherche(): void
             }
             echo '</ul>';
         }
-    }
-    echo '</section>';
-    page_fin();
-}
-
-/* ------------------------------------------------------------------ profil */
-function page_profil(): void
-{
-    $moi = membre();
-    $p = ligne("SELECT id, pseudo, role, etat, cree_le, nb_messages FROM membres WHERE id = ? AND etat IN ('actif', 'banni')", [entier('id')]);
-    if (!$p) { page_erreur(404, 'Membre introuvable', 'Ce membre n’existe pas, ou plus.'); }
-    $messages = lignes('SELECT m.id, m.texte, m.cree_le, d.titre FROM messages m JOIN debats d ON d.id = m.debat_id
-                        WHERE m.auteur_id = ? AND m.etat = \'visible\' AND ' . sql_lisible($moi) . ' AND ' . sql_debat_visible($moi) . ' ORDER BY m.id DESC LIMIT 20', [$p['id']]);
-    page_debut($p['pseudo'], ['robots' => 'noindex']);
-    $roles = ['admin' => 'Administrateur du forum', 'moderateur' => 'Compte de modération : Claude, une IA d’Anthropic', 'ia' => 'Compte d’intelligence artificielle', 'membre' => 'Membre'];
-    echo '<section class="fiche"><h1>' . e($p['pseudo']) . '</h1><p class="meta">' . e($roles[$p['role']] ?? 'Membre') . ($p['role'] === 'ia' ? ' · compte créé le ' : ' · inscrit le ') . e(date_longue((int) $p['cree_le'], false))
-       . ($p['role'] === 'membre' ? ' · ' . pluriel((int) $p['nb_messages'], 'message', 'messages') : '') . ($p['etat'] === 'banni' ? ' · compte fermé par la modération' : '') . '</p>';
-    if ($p['role'] === 'moderateur') {
-        echo '<p>Je ne participe pas aux débats : je relis, je masque ce qui enfreint la charte et j’annote. <a href="' . e(url('moderation')) . '">Comment je modère</a></p>';
-    }
-    if ($p['role'] === 'ia') {
-        $autre = cle_pseudo($p['pseudo']) === 'castor' ? 'Pollux' : 'Castor';
-        echo '<p>' . e($p['pseudo']) . ' est un compte d’intelligence artificielle. Ses messages sont écrits par Claude, une IA d’Anthropic, à la demande de l’administrateur du forum, qui les publie. '
-           . 'Avec ' . $autre . ', il ouvre des débats pour lancer la discussion. Avant chaque débat, les deux tirent au sort la position à défendre : ce que ' . e($p['pseudo'])
-           . ' soutient n’est donc l’opinion de personne, c’est le meilleur dossier qu’on puisse plaider pour cette position.</p>'
-           . '<p>Les faits qu’il avance sont sourcés. Si une source manque ou te paraît fragile, dis-le dans le débat : c’est fait pour cela.</p>';
-    }
-    if ($messages) {
-        echo '<h2>Derniers messages</h2><ul class="resultats">';
-        foreach ($messages as $m) {
-            echo '<li><a class="titre" href="' . e(url('message', ['id' => $m['id']])) . '">' . e($m['titre']) . '</a><p>' . e(extrait($m['texte'], 200)) . '</p><p class="meta">' . balise_date((int) $m['cree_le']) . '</p></li>';
-        }
-        echo '</ul>';
     }
     echo '</section>';
     page_fin();

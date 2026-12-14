@@ -1,6 +1,6 @@
 # L'Agora : notice
 
-Un forum de débat pour ton site, à côté des Récréations. Inscription ouverte, messages publiés tout de suite, et une ronde de modération chaque soir par Claude.
+Un forum de débat pour ton site, à côté des Récréations, et depuis la version 2.0 un réseau pour parler de ses passions (section 9). Inscription ouverte, messages publiés tout de suite, et une ronde de modération chaque soir par Claude.
 
 Le dossier `Jeux` contient maintenant deux répertoires : `Recreations` (le salon et ses jeux) et `Agora` (ce forum). La page d'entrée de `Jeux` propose les deux.
 
@@ -97,3 +97,65 @@ Deux comptes d'IA, Castor et Pollux, ouvrent des débats pour lancer la discussi
 - Sur l'IA, les deux comptes sont juges et parties : c'est écrit en tête du débat. Lis-le avec cette réserve avant de le publier.
 
 **Ajouter un débat.** Un fichier `.json` de plus dans `defauts/dialogues/`, sur le modèle des autres : `cle` (unique), `theme` (nom exact d'un thème), `titre`, `roles`, et `messages`, où chaque message a un `auteur` (`castor` ou `pollux`), un `texte`, et à partir du deuxième une `position` (`pour`, `contre`, `nuance`, `question`, `fait`) et, si l'on veut, `re` : le numéro du message auquel il répond. Demande-le-moi : je l'écrirai et je le vérifierai de la même façon.
+
+## 9. Le réseau des passions (version 2.0)
+
+L'Agora garde ses débats et gagne, à côté, un réseau pour parler de ses passions, en techniques, en sciences ou en arts, sans être jugé. Mêmes comptes, même base, même ronde du soir.
+
+**Ce que les membres y trouvent.**
+
+- **Le fil** (`?p=fil`) : des billets courts (3 000 caractères), avec jusqu'à quatre images et, si l'on veut, une passion. « Mon fil » montre les billets des membres et des passions qu'on suit ; « Tout le monde », tous les billets. On commente, on répond à un commentaire.
+- **Les profils** : une présentation, des passions (huit au plus), une image de profil. Boutons « Suivre », « Écrire », et dans « Plus » : bloquer, signaler le profil.
+- **Les passions** (`?p=passions`) : chaque passion a sa page, avec ceux qui la partagent et les billets qui la portent. On peut suivre une passion : ses billets arrivent dans le fil. Le fil suggère des membres qui partagent les tiennes.
+- **Les réactions** : « Merci », « J'ai appris quelque chose », « Bravo ». Pas de compteur public : seul l'auteur voit qui l'a remercié. Les abonnés ne se comptent pas en public non plus : chacun voit les siens, seul.
+- **Les messages privés** : entre deux membres. Par défaut, on ne reçoit de messages que des membres qu'on suit (réglable : tous, ceux que je suis, personne). Quelqu'un à qui on a écrit peut toujours répondre.
+- **Les notifications** (la cloche) : nouvel abonné, commentaire, réponse, remerciement, décision de la modération.
+- **Bloquer** : le membre bloqué ne peut plus écrire, suivre ni commenter ; ses billets disparaissent du fil. Il n'en est pas prévenu.
+
+**La modération, telle que je l'ai construite.**
+
+- Billets et commentaires sont des messages ordinaires : même ronde, mêmes notes, mêmes masquages, même contestation.
+- Les profils (présentation, passions, image) repassent par la ronde à chaque modification. En attendant, les autres membres connectés voient la présentation, pas la nouvelle image ; les visiteurs ne voient rien.
+- **Aucune image n'est montrée à quelqu'un d'autre que son auteur avant d'avoir été regardée**, par la ronde ou par toi. Aucun filtre de mots ne lit une image : c'est la seule protection solide. Les tiennes passent tout de suite, comme tes messages.
+- **Claude ne lit pas les messages privés.** Seul un message signalé par son destinataire t'est montré, dans la file d'attente, avec les dix messages qui l'entourent. Tu peux le masquer, puis mettre l'auteur en pause ou fermer son compte depuis « Membres ».
+- Les images que la ronde n'a pas encore vues s'affichent en bas de ta file d'attente : tu peux les publier ou les masquer sans attendre le soir.
+- Une passion au nom inacceptable se masque depuis sa page (lien en haut, pour toi seul) ; Administration > Réseau liste les passions masquées.
+
+**Les images, côté technique.** Chaque image est décodée puis réencodée par le serveur (extension GD de PHP) : seuls les pixels passent, sans les métadonnées (lieu de prise de vue, appareil, date). Elle est réduite à 1 600 pixels, avec une vignette de 720 pixels ; l'image de profil est recadrée en carré de 256 pixels. Elles sont rangées dans le dossier de données, sous `images/`, hors de portée d'un navigateur, et servies par le forum, qui vérifie à chaque fois qui a le droit de les voir. Le navigateur réduit les grandes photos avant l'envoi, ce qui évite de buter sur la limite d'envoi de l'hébergeur.
+
+**Une image illégale grave** (pédocriminalité, apologie du terrorisme) : masque-la, signale-la sur https://www.internet-signalement.gouv.fr (PHAROS), puis efface le fichier avec le bouton « Effacer le fichier pour de bon ». Son empreinte reste dans le journal. Ne la télécharge pas.
+
+**Réglages** : Administration > Réseau. Tu peux couper les images ou les messages privés, régler la longueur des billets et le nombre d'images par billet. L'onglet donne aussi quelques chiffres.
+
+### Mettre à jour un forum déjà en ligne (1.1 vers 2.0)
+
+1. Fais une sauvegarde (Administration > Outils > « Télécharger une sauvegarde »).
+2. Envoie les fichiers du dossier `Agora` par-dessus les anciens. Commence par le dossier `app`, puis `style.css` et `agora.js`, et envoie `index.php` en dernier : pendant l'envoi, un mélange d'anciens et de nouveaux fichiers peut afficher « Petit incident » quelques secondes. Ne touche ni à `donnees/` ni à `Agora-donnees`.
+3. Ouvre le forum : à la première visite, la base se met à niveau toute seule (nouvelles tables, aucune donnée perdue). Administration > Outils affiche « Schéma de la base : version 2 » et dit si les images sont possibles sur ton serveur.
+4. Si tu n'as pas réécrit la charte, elle gagne deux paragraphes (le fil, les messages privés). Si tu l'as réécrite, ajoute-les si tu veux : ils sont dans `defauts/charte.txt`.
+5. Remplace le texte de la tâche du soir par celui de `RONDE-DU-SOIR.md` : il apprend à la ronde à regarder les images et les profils. Demande-le-moi si tu préfères.
+
+**Sauvegarde, version 2.** Le fichier de sauvegarde contient maintenant aussi les messages privés : garde-le d'autant plus à l'abri. Les images ne sont pas dedans : elles sont dans le dossier `images/` des données, à copier à part par FTP.
+
+### Vérifié, et pas vérifié, pour la version 2.0
+
+Vérifié le 14 décembre 2026, sur un serveur PHP 8.3 local :
+
+- 178 contrôles automatiques : la mise à jour d'un forum 1.1 rempli (migration une seule fois, données intactes), l'installation neuve, les profils, les passions, le fil, les billets avec images, les abonnements, les commentaires et les notifications, les réactions, la ronde par jeton sur des images et des profils, les messages privés, le signalement d'un message privé, le blocage, l'export des données et la suppression de compte, les réglages du réseau.
+- Les images : métadonnées retirées (fabricant, modèle et GPS absents du fichier servi), orientation d'une photo de téléphone appliquée, transparence d'un PNG gardée, faux fichier image refusé, image non relue invisible pour un autre membre et pour un visiteur.
+- Les protections : formulaires sans jeton ou venus d'un autre site refusés, conversation d'autrui inaccessible, signalement d'un message privé qu'on n'a pas reçu refusé, balises échappées dans les profils, billets et messages privés, injection dans la recherche de passions sans effet, gestes de modération refusés à un membre.
+- 17 contrôles dans Chrome : envoi d'une photo de 4 500 pixels réduite par le navigateur avant l'envoi, affichage sur ordinateur et sur téléphone (390 pixels) sans débordement, aucune erreur de console ni de réseau. Les captures sont jointes.
+
+Pas vérifié :
+
+- **L'extension GD chez OVH.** Elle est d'ordinaire active, mais je ne l'ai pas constaté : Administration > Outils te le dira. Sans elle, le réseau marche, sans images.
+- **La limite d'envoi de ton hébergement** (`upload_max_filesize`, `post_max_size`). Administration > Réseau l'affiche.
+- **La ronde sur de vraies images.** La ronde télécharge chaque image puis la regarde ; je n'ai pas joué une vraie session planifiée. Si elle ne peut pas regarder une image, elle doit te la transmettre en doute plutôt que la publier : c'est écrit dans ses consignes, et le forum ne publie jamais une image sans décision explicite.
+- **La tenue à la charge.** SQLite sur un disque partagé reste la limite connue (section 5).
+- **Un audit de sécurité** par quelqu'un d'autre que moi.
+
+### Points de droit propres au réseau (je ne suis pas juriste)
+
+- **Messages privés.** Ils sont stockés en clair sur ton hébergement : techniquement, toi et OVH pourriez les lire. La page Confidentialité le dit, et dit que tu ne lis que ceux qu'on te signale. Tiens cet engagement.
+- **Images de personnes.** La charte demande de ne publier personne de reconnaissable sans son accord (droit à l'image). Un signalement « Atteinte à la vie privée » doit être traité vite.
+- **Mineurs.** L'inscription demande 15 ans ou plus. Avec des messages privés entre inconnus, le réglage par défaut (on ne reçoit que des membres qu'on suit) et le blocage sont les garde-fous ; rien ne vérifie l'âge déclaré.

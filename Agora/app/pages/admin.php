@@ -2,7 +2,10 @@
 /* L'Agora : administration (réservée au compte administrateur). */
 if (!defined('AGORA')) { http_response_code(404); exit; }
 
-const ONGLETS_ADMIN = ['file' => 'File d’attente', 'membres' => 'Membres', 'themes' => 'Thèmes', 'reglages' => 'Réglages', 'charte' => 'Charte', 'acces' => 'Accès de Claude', 'ia' => 'Débats d’IA', 'journal' => 'Journal', 'outils' => 'Outils'];
+require_once __DIR__ . '/moderation.php';
+require_once __DIR__ . '/reseau.php';
+
+const ONGLETS_ADMIN = ['file' => 'File d’attente', 'membres' => 'Membres', 'themes' => 'Thèmes', 'reseau' => 'Réseau', 'reglages' => 'Réglages', 'charte' => 'Charte', 'acces' => 'Accès de Claude', 'ia' => 'Débats d’IA', 'journal' => 'Journal', 'outils' => 'Outils'];
 
 function page_admin(): void
 {
@@ -103,6 +106,12 @@ function admin_action(array $moi, string $onglet): void
         foreach (['confirmation_courriel', 'prevenir_auteur', 'entrainement_coupe'] as $k) { regler($k, empty($_POST[$k]) ? '0' : '1'); }
         journaliser('admin', 'reglages');
         annonce('Réglages enregistrés.');
+    } elseif ($geste === 'reseau') {
+        foreach (['reseau_images', 'reseau_mp'] as $k) { regler($k, empty($_POST[$k]) ? '0' : '1'); }
+        regler('billet_max', (string) max(200, min(8000, entier('billet_max', $_POST))));
+        regler('images_par_billet', (string) max(1, min(8, entier('images_par_billet', $_POST))));
+        journaliser('admin', 'reglages-reseau');
+        annonce('Réglages du réseau enregistrés.');
     } elseif ($geste === 'charte') {
         $t = champ('charte', 12000);
         if (mb_strlen($t) < 200) {
@@ -171,8 +180,14 @@ function admin_file(array $moi): void
     $attente = lignes($base . "WHERE m.etat = 'attente' AND m.doute = 0 ORDER BY m.id");
     $signales = lignes($base . "WHERE m.doute = 0 AND m.etat = 'visible' AND EXISTS (SELECT 1 FROM signalements s WHERE s.message_id = m.id AND s.ouvert = 1) ORDER BY m.id");
     $recours = lignes('SELECT r.*, m.texte, m.etat, m.regle, m.motif, m.debat_id, a.pseudo FROM recours r JOIN messages m ON m.id = r.message_id JOIN membres a ON a.id = r.membre_id WHERE r.ouvert = 1 ORDER BY r.id');
-    if (!$doutes && !$attente && !$signales && !$recours) {
+    $profils = lignes("SELECT * FROM membres WHERE profil_doute = 1 OR profil_etat = 'attente' OR (etat = 'actif' AND EXISTS (SELECT 1 FROM signalements_divers s WHERE s.genre = 'profil' AND s.cible_id = membres.id AND s.ouvert = 1)) ORDER BY id");
+    $imgDoutes = lignes("SELECT i.*, a.pseudo, a.role, a.etat AS etat_membre FROM images i JOIN membres a ON a.id = i.membre_id WHERE i.doute = 1 AND i.efface = 0 ORDER BY i.id");
+    $imgAttente = lignes("SELECT i.*, a.pseudo FROM images i JOIN membres a ON a.id = i.membre_id WHERE i.relu = 0 AND i.doute = 0 AND i.etat = 'visible' AND i.efface = 0 ORDER BY i.id LIMIT 24");
+    $prives = lignes("SELECT p.*, a.pseudo, c.a_id, c.b_id FROM prives p JOIN membres a ON a.id = p.auteur_id JOIN conversations c ON c.id = p.conversation_id
+                      WHERE EXISTS (SELECT 1 FROM signalements_divers s WHERE s.genre = 'prive' AND s.cible_id = p.id AND s.ouvert = 1) ORDER BY p.id");
+    if (!$doutes && !$attente && !$signales && !$recours && !$profils && !$imgDoutes && !$prives) {
         echo '<p class="fiche vide">Rien ne t’attend. La place est calme.</p>';
+        if ($imgAttente) { admin_images_en_attente($imgAttente, $moi); }
         return;
     }
     if ($doutes) {
@@ -195,6 +210,47 @@ function admin_file(array $moi): void
             echo bloc_file($m, $moi, $h . '</ul>');
         }
     }
+    if ($imgDoutes) {
+        echo '<h2 class="intertitre">Images en doute</h2>';
+        foreach ($imgDoutes as $i) {
+            echo '<article class="message file"><header><span class="auteur">' . lien_membre(['auteur_id' => $i['membre_id']] + $i) . '</span>'
+               . ($i['usage'] === 'billet' ? '<a class="date" href="' . e(url('message', ['id' => $i['message_id']])) . '">dans le billet #' . (int) $i['message_id'] . '</a>' : '<span class="discret">image de profil</span>') . '</header>'
+               . '<p class="avis doute"><strong>Ce qui fait hésiter Claude :</strong> ' . e($i['motif']) . '</p>'
+               . '<p><img class="apercu-image" src="' . e(url_image((int) $i['id'], 'v')) . '" alt="Image en doute"></p><footer class="gestes">' . outils_image($i, $moi, url('admin', ['onglet' => 'file'])) . '</footer></article>';
+        }
+    }
+    if ($profils) {
+        echo '<h2 class="intertitre">Profils</h2>';
+        foreach ($profils as $p) {
+            $sig = lignes("SELECT s.*, a.pseudo FROM signalements_divers s LEFT JOIN membres a ON a.id = s.membre_id WHERE s.genre = 'profil' AND s.cible_id = ? AND s.ouvert = 1", [$p['id']]);
+            $h = (int) $p['profil_doute'] ? '<p class="avis doute"><strong>Ce qui fait hésiter Claude :</strong> ' . e($p['profil_motif']) . '</p>' : '';
+            if ($p['profil_etat'] === 'attente') { $h .= '<p class="avis attente">En attente : terme de la liste de vigilance, ou profil masqué puis modifié.</p>'; }
+            foreach ($sig as $x) { $h .= '<p class="avis">Signalé : <strong>' . e(regles()[$x['regle']][0] ?? $x['regle']) . '</strong>' . ($x['detail'] !== '' ? ' : ' . e($x['detail']) : '') . ' <span class="discret">(' . e($x['pseudo'] ?? '?') . ', ' . e(quand((int) $x['cree_le'])) . ')</span></p>'; }
+            $passions = implode(', ', array_map(function ($x) { return $x['nom']; }, lignes('SELECT pa.nom FROM passions pa JOIN membres_passions mp ON mp.passion_id = pa.id WHERE mp.membre_id = ?', [$p['id']])));
+            echo '<article class="message file"><header>' . avatar_html($p, $moi, 'mini') . '<span class="auteur"><a class="pseudo" href="' . e(url('profil', ['id' => $p['id']])) . '">' . e($p['pseudo']) . '</a></span></header>' . $h
+               . '<div class="corps">' . texte_html((string) $p['bio'], false) . '</div>' . ($passions !== '' ? '<p class="meta">Passions : ' . e($passions) . '</p>' : '')
+               . '<footer class="gestes">' . outils_profil($p, $moi, url('admin', ['onglet' => 'file'])) . '</footer></article>';
+        }
+    }
+    if ($prives) {
+        echo '<h2 class="intertitre">Messages privés signalés</h2><p class="discret">Tu ne vois que le message signalé et les dix qui l’entourent, avec l’accord du signalant. Claude ne les lit pas.</p>';
+        foreach ($prives as $pv) {
+            $sig = lignes("SELECT s.*, a.pseudo FROM signalements_divers s LEFT JOIN membres a ON a.id = s.membre_id WHERE s.genre = 'prive' AND s.cible_id = ? AND s.ouvert = 1", [$pv['id']]);
+            $autour = lignes('SELECT * FROM (SELECT p.*, a.pseudo FROM prives p JOIN membres a ON a.id = p.auteur_id WHERE p.conversation_id = ? AND p.id < ? ORDER BY p.id DESC LIMIT 6) ORDER BY id', [$pv['conversation_id'], $pv['id']]);
+            $apres = lignes('SELECT p.*, a.pseudo FROM prives p JOIN membres a ON a.id = p.auteur_id WHERE p.conversation_id = ? AND p.id > ? ORDER BY p.id LIMIT 5', [$pv['conversation_id'], $pv['id']]);
+            $h = '';
+            foreach ($sig as $x) { $h .= '<p class="avis">Signalé par ' . e($x['pseudo'] ?? '?') . ' : <strong>' . e(regles()[$x['regle']][0] ?? $x['regle']) . '</strong>' . ($x['detail'] !== '' ? ' : ' . e($x['detail']) : '') . '</p>'; }
+            $h .= '<div class="conversation extrait-conversation">';
+            foreach (array_merge($autour, [$pv + ['signale' => 1]], $apres) as $x) {
+                $h .= '<div class="bulle' . (!empty($x['signale']) ? ' signale' : '') . '"><p class="meta"><strong>' . e($x['pseudo']) . '</strong> · ' . e(date_longue((int) $x['cree_le'])) . '</p><div class="corps">' . texte_html($x['texte'], false) . '</div></div>';
+            }
+            $f = '<form method="post" action="' . e(url('moderer-reseau')) . '" class="en-ligne">' . champ_jeton() . '<input type="hidden" name="id" value="' . (int) $pv['id'] . '"><input type="hidden" name="retour" value="' . e(url('admin', ['onglet' => 'file'])) . '">';
+            echo '<article class="message file"><header><span class="auteur">Message de ' . e($pv['pseudo']) . '</span></header>' . $h . '</div><footer class="gestes rangee">'
+               . $f . '<button class="bouton petit" name="geste" value="prive-classer">Rien à redire : classer</button></form>'
+               . $f . '<button class="bouton petit danger" name="geste" value="prive-masquer">Masquer ce message</button></form>'
+               . '<a href="' . e(url('admin', ['onglet' => 'membres', 'q' => $pv['pseudo']])) . '">Mettre l’auteur en pause ou fermer son compte</a></footer></article>';
+        }
+    }
     if ($recours) {
         echo '<h2 class="intertitre">Contestations</h2>';
         foreach ($recours as $r) {
@@ -210,6 +266,49 @@ function admin_file(array $moi): void
                . '<label>Ta réponse à l’auteur <textarea name="reponse" rows="2" maxlength="1000"></textarea></label><p><button class="bouton petit">Trancher</button></p></form></article>';
         }
     }
+    if ($imgAttente) { admin_images_en_attente($imgAttente, $moi); }
+}
+
+/** Images que la ronde n'a pas encore vues : l'administrateur peut les publier sans attendre le soir. */
+function admin_images_en_attente(array $images, array $moi): void
+{
+    echo '<h2 class="intertitre">Images en attente de relecture</h2><p class="discret">La ronde du soir les regardera. Tu peux trancher avant.</p><div class="galerie admin">';
+    foreach ($images as $i) {
+        echo '<figure><a href="' . e(url_image((int) $i['id'], 'g')) . '"><img src="' . e(url_image((int) $i['id'], 'v')) . '" alt="Image de ' . e($i['pseudo']) . '" loading="lazy"></a>'
+           . '<figcaption>' . e($i['pseudo']) . ($i['usage'] === 'billet' ? ' · <a href="' . e(url('message', ['id' => $i['message_id']])) . '">billet</a>' : ' · profil') . '</figcaption>'
+           . outils_image($i, $moi, url('admin', ['onglet' => 'file'])) . '</figure>';
+    }
+    echo '</div>';
+}
+
+/* ------------------------------------------------------------------ réseau */
+function admin_reseau(array $moi): void
+{
+    $r = reglages_tous();
+    $n = function (string $sql) { return (int) valeur($sql); };
+    echo '<section class="fiche texte"><h2>Le réseau en chiffres</h2><ul>'
+       . '<li>' . $n("SELECT COUNT(*) FROM debats WHERE genre = 'billet'") . ' billets, ' . $n("SELECT COUNT(*) FROM messages m JOIN debats d ON d.id = m.debat_id WHERE d.genre = 'billet' AND m.premier = 0") . ' commentaires</li>'
+       . '<li>' . $n('SELECT COUNT(*) FROM passions WHERE masque = 0') . ' passions, ' . $n('SELECT COUNT(DISTINCT membre_id) FROM membres_passions') . ' membres en ont indiqué</li>'
+       . '<li>' . $n('SELECT COUNT(*) FROM abonnements') . ' abonnements entre membres, ' . $n('SELECT COUNT(*) FROM abonnements_passions') . ' à des passions, ' . $n('SELECT COUNT(*) FROM blocages') . ' blocages</li>'
+       . '<li>' . $n("SELECT COUNT(*) FROM images WHERE efface = 0 AND etat <> 'retire'") . ' images (' . number_format($n("SELECT COALESCE(SUM(poids), 0) FROM images WHERE efface = 0") / 1048576, 1, ',', ' ') . ' Mo en grand format)</li>'
+       . '<li>' . $n('SELECT COUNT(*) FROM conversations') . ' conversations privées, ' . $n('SELECT COUNT(*) FROM prives') . ' messages privés. Tu ne les lis pas, sauf ceux qu’on te signale.</li></ul></section>';
+    echo formulaire_admin('reseau', 'reseau') . '<section class="fiche"><h2>Réglages</h2>'
+       . '<label class="case"><input type="checkbox" name="reseau_images" value="1"' . ($r['reseau_images'] === '1' ? ' checked' : '') . (images_possibles() ? '' : ' disabled') . '> Images dans les billets et photos de profil</label>'
+       . (images_possibles() ? '<p class="aide">Chaque image est réencodée (sans métadonnées) et n’est montrée aux autres qu’après relecture. Limite d’envoi du serveur : ' . (int) (limite_envoi() / 1048576) . ' Mo par fichier ; le navigateur réduit les grandes photos avant l’envoi.</p>'
+            : '<p class="aide"><strong>Ton serveur n’a pas l’extension GD de PHP : les images sont impossibles.</strong> Elle s’active en général dans la configuration PHP de l’hébergement.</p>')
+       . '<label class="case"><input type="checkbox" name="reseau_mp" value="1"' . ($r['reseau_mp'] === '1' ? ' checked' : '') . '> Messages privés entre membres</label>'
+       . '<p class="aide">Claude ne lit pas les messages privés. Seuls ceux qu’un destinataire signale te sont montrés.</p>'
+       . '<label for="r-billet_max">Longueur maximale d’un billet (caractères)</label><input id="r-billet_max" name="billet_max" type="number" class="court" value="' . (int) $r['billet_max'] . '">'
+       . '<label for="r-images_par_billet">Images par billet, au plus</label><input id="r-images_par_billet" name="images_par_billet" type="number" class="court" min="1" max="8" value="' . (int) $r['images_par_billet'] . '">'
+       . '<p><button class="bouton">Enregistrer</button></p></section></form>';
+    $masquees = lignes('SELECT * FROM passions WHERE masque = 1 ORDER BY nom');
+    echo '<section class="fiche"><h2>Passions masquées</h2>';
+    if (!$masquees) { echo '<p>Aucune. Pour masquer une passion au nom inacceptable, ouvre sa page.</p>'; }
+    foreach ($masquees as $p) {
+        echo '<form method="post" action="' . e(url('moderer-reseau')) . '" class="rangee">' . champ_jeton() . '<input type="hidden" name="id" value="' . (int) $p['id'] . '"><input type="hidden" name="retour" value="' . e(url('admin', ['onglet' => 'reseau'])) . '">'
+           . '<span>' . e($p['nom']) . '</span><button class="bouton petit second" name="geste" value="passion-retablir">Rétablir</button></form>';
+    }
+    echo '</section>';
 }
 
 /* ------------------------------------------------------------------ membres */
@@ -428,10 +527,11 @@ function admin_outils(array $moi): void
        . '<li>L’Agora ' . AGORA_VERSION . ', PHP ' . e(PHP_VERSION) . ', SQLite ' . e((string) valeur('SELECT sqlite_version()')) . '</li>'
        . '<li>Données : <code>' . e($d) . '</code> ' . ($dansLeSite ? '<strong>(dans le dossier du site : protégé par .htaccess et un nom de fichier imprévisible, mais un emplacement hors du site serait plus sûr)</strong>' : '(hors du dossier du site : bien)') . '</li>'
        . '<li>Base : ' . number_format(filesize($f) / 1024, 0, ',', ' ') . ' Ko · ' . (int) valeur('SELECT COUNT(*) FROM messages') . ' messages · ' . (int) valeur("SELECT COUNT(*) FROM membres WHERE etat = 'actif'") . ' comptes actifs</li>'
+       . '<li>Schéma de la base : version ' . (int) valeur("SELECT valeur FROM reglages WHERE cle = 'schema'") . ' · images : ' . (images_possibles() ? 'possibles (GD présent)' : '<strong>impossibles (extension GD absente)</strong>') . ', dossier <code>' . e(dossier_images()) . '</code></li>'
        . '<li>Connexion ' . (agora_https() ? 'chiffrée (HTTPS)' : '<strong>non chiffrée : active HTTPS chez ton hébergeur avant d’ouvrir les inscriptions</strong>') . '</li>'
        . '<li>Dernier entretien : ' . ((int) reglage('entretien_le') ? e(quand((int) reglage('entretien_le'))) : 'jamais') . '</li></ul>'
        . '<div class="rangee">' . formulaire_admin('outils', 'sauvegarde', 'en-ligne') . '<button class="bouton petit">Télécharger une sauvegarde de la base</button></form>'
        . formulaire_admin('outils', 'courriel-essai', 'en-ligne') . '<button class="bouton petit second">M’envoyer un courriel d’essai</button></form>'
        . formulaire_admin('outils', 'entretien', 'en-ligne') . '<button class="bouton petit second">Lancer l’entretien</button></form></div>'
-       . '<p class="discret">La sauvegarde contient les adresses des membres et les empreintes de mots de passe : range-la en lieu sûr, jamais dans un dépôt de code.</p></section>';
+       . '<p class="discret">La sauvegarde contient les adresses des membres, les empreintes de mots de passe et les messages privés : range-la en lieu sûr, jamais dans un dépôt de code. Les images n’y sont pas : elles sont dans le dossier ci-dessus, à copier à part (par FTP).</p></section>';
 }
